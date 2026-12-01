@@ -30,6 +30,32 @@ type Article = {
 
 const ARTICLES: Article[] = [
   {
+    slug: "meilleur-outil-uniquifier-videos-en-masse",
+    slugEn: "best-bulk-video-uniquifier",
+    locale: "fr",
+    title: "Les meilleurs outils pour rendre des vidéos uniques en masse en 2026",
+    titleEn: "The best bulk video uniquifiers in 2026, compared",
+    excerpt:
+      "DuupFlow, MetaGhost, Reeep, Duplyfi, UniqVid et Video Unique Booster comparés : traitement en masse, fichier, variations visuelles, prix et pour qui.",
+    excerptEn:
+      "DuupFlow, MetaGhost, Reeep, Duplyfi, UniqVid and Video Unique Booster compared: bulk processing, file changes, visual variation, price and who each is for.",
+    publishedAt: "2026-11-30",
+    readingMinutes: 8,
+  },
+  {
+    slug: "reels-d-essai-variantes-en-masse",
+    slugEn: "trial-reels-variations-at-scale",
+    locale: "fr",
+    title: "Comment créer des variantes de reels d'essai en masse",
+    titleEn: "How to create trial reels variations at scale",
+    excerpt:
+      "Une vidéo gagnante, 10 à 50 variantes uniques, quelques reels d'essai par jour à heures fixes : la méthode pas à pas, et les erreurs à éviter.",
+    excerptEn:
+      "One winning video, 10 to 50 unique variants, a few trial reels a day at fixed times: the step-by-step method, and the mistakes to avoid.",
+    publishedAt: "2026-11-30",
+    readingMinutes: 7,
+  },
+  {
     slug: "agence-onlyfans-reels-instagram-plusieurs-comptes",
     slugEn: "onlyfans-agency-instagram-reels-multiple-accounts",
     locale: "fr",

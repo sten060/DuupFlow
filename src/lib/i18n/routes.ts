@@ -50,6 +50,8 @@ const SLUG_PAIRS: SlugPair[] = [
     ["automatiser-production-contenu-api-duupflow", "automate-content-production-duupflow-api"],
     ["reposter-meme-video-plusieurs-comptes-tiktok-instagram", "repost-same-video-multiple-tiktok-instagram-accounts"],
     ["agence-onlyfans-reels-instagram-plusieurs-comptes", "onlyfans-agency-instagram-reels-multiple-accounts"],
+    ["meilleur-outil-uniquifier-videos-en-masse", "best-bulk-video-uniquifier"],
+    ["reels-d-essai-variantes-en-masse", "trial-reels-variations-at-scale"],
   ] as const).map(([fr, en]) => ({ fr: `/blog/${fr}`, en: `/blog/${en}`, enInternal: `/blog/${fr}` })),
   // Blog — articles qui ont déjà un dossier par langue.
   { fr: "/blog/editeur-video-ia", en: "/blog/ai-video-editor", enInternal: "/blog/ai-video-editor" },

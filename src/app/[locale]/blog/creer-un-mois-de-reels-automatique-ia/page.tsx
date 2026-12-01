@@ -421,7 +421,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
 
       <main className="px-6 py-12 md:py-16">
-        <div className="max-w-6xl mx-auto grid grid-cols-12 gap-10 lg:gap-14">
+        <div className="max-w-6xl mx-auto grid grid-cols-12 gap-y-10 lg:gap-x-14">
           <article className="col-span-12 lg:col-span-8 [&_h2]:scroll-mt-28 [&_h3]:scroll-mt-28">
             <nav className="text-xs text-[#8a8a8a] mb-6" aria-label="Breadcrumb">
               <Link href="/blog" className="hover:text-[#3f4453] transition">Blog</Link>
