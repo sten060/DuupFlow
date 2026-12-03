@@ -27,7 +27,7 @@ async function markUserPaid(
   plan: PaidPlan,
   customerId?: string,
   subscriptionId?: string
-) {
+): Promise<boolean> {
   const admin = createAdminClient();
   const { error } = await admin
     .from("profiles")
@@ -52,12 +52,38 @@ async function markUserPaid(
       error.message,
       error.code,
     );
+    return false;
   }
 
   const info = await getUserInfo(userId);
   if (info) {
     moveToActiveClient(info.email, info.firstName).catch(console.error);
   }
+  return true;
+}
+
+/**
+ * Réponse « réessaie plus tard » à Stripe. Tant qu'on répond 200, Stripe
+ * considère l'événement traité et ne le renverra JAMAIS : un client qui a payé
+ * mais dont le profil n'a pas pu être écrit restait bloqué en Free. En
+ * répondant 500, Stripe renvoie l'événement (pendant ~3 jours) — tous les
+ * traitements ci-dessous sont rejouables sans effet double.
+ */
+function retryLater(reason: string) {
+  console.error(`[webhook] échec → Stripe réessaiera : ${reason}`);
+  return NextResponse.json({ error: reason }, { status: 500 });
+}
+
+/** Une recharge a-t-elle déjà été créditée pour cette session Stripe ? */
+async function topupAlreadyCredited(sessionId: string): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from("ai_token_ledger")
+    .select("id")
+    .eq("reason", "topup")
+    .eq("metadata->>stripe_session_id", sessionId)
+    .limit(1);
+  if (error) throw new Error(`lecture du registre des tokens : ${error.message}`);
+  return (data?.length ?? 0) > 0;
 }
 
 async function markUserUnpaid(userId: string) {
@@ -340,6 +366,16 @@ async function revertFailedUpgrade(
   return true;
 }
 
+/** Relit l'abonnement chez Stripe ; garde la photo de l'événement si Stripe ne répond pas. */
+async function freshSubscription(evtSub: Stripe.Subscription): Promise<Stripe.Subscription> {
+  try {
+    return await getStripe().subscriptions.retrieve(evtSub.id, { expand: ["items.data.price"] });
+  } catch (err) {
+    console.warn("[webhook] relecture de l'abonnement impossible, photo de l'événement utilisée:", evtSub.id, err);
+    return evtSub;
+  }
+}
+
 function resolvePlanFromPriceId(priceId: string, metadataPlan?: string): PaidPlan {
   const fromPrice = planFromPriceId(priceId);
   if (fromPrice) return fromPrice;
@@ -388,6 +424,16 @@ export async function POST(request: NextRequest) {
         const amountCents = Number(session.metadata?.amount_cents);
         console.log("[webhook] ai_topup uid:", uid, "amount_cents:", amountCents);
         if (uid && Number.isInteger(amountCents) && amountCents > 0) {
+          // Anti-doublon : Stripe peut livrer le même événement plusieurs fois
+          // (réessais, réseau). Sans ce contrôle, la recharge était créditée
+          // autant de fois qu'elle était reçue.
+          let already: boolean;
+          try { already = await topupAlreadyCredited(session.id); }
+          catch (err) { return retryLater(String(err)); }
+          if (already) {
+            console.log("[webhook] ai_topup déjà créditée pour", session.id, "— ignorée");
+            return NextResponse.json({ received: true, duplicate: true });
+          }
           const result = await recordTransaction({
             userId: uid,
             deltaCents: amountCents,
@@ -398,7 +444,7 @@ export async function POST(request: NextRequest) {
             },
           });
           if (!result.ok) {
-            console.error("[webhook] ai_topup credit failed:", result.error);
+            return retryLater(`ai_topup credit failed: ${result.error}`);
           } else {
             console.log("[webhook] ai_topup credited; new balance:", result.balanceCents);
           }
@@ -424,7 +470,20 @@ export async function POST(request: NextRequest) {
         console.log("[webhook] checkout uid:", uid, "plan:", plan, "affiliate_code:", session.metadata?.affiliate_code);
 
         if (uid) {
-          // Cancel ALL other active subscriptions for this customer in Stripe.
+          // Nouvel abonnement = nouveau cycle → compteurs à zéro (avant d'écrire
+          // le nouvel id sur le profil : c'est ce qui rend l'opération idempotente).
+          await resetUsageForNewSubscription(uid, sub.id).catch((err) =>
+            console.error("[webhook] resetUsageForNewSubscription failed:", err),
+          );
+          if (!(await markUserPaid(uid, plan, customerId, sub.id))) {
+            return retryLater(`markUserPaid user=${uid}`);
+          }
+
+          // Résilier les AUTRES abonnements de ce client — APRÈS avoir écrit le
+          // nouveau sur le profil. Dans l'ordre inverse, la résiliation de
+          // l'ancien déclenchait « subscription.deleted » pendant que le profil
+          // pointait encore dessus → le client qui venait de payer était
+          // repassé en Free.
           if (customerId) {
             try {
               const activeSubs = await getStripe().subscriptions.list({
@@ -445,13 +504,6 @@ export async function POST(request: NextRequest) {
               console.error("[webhook] failed to list active subscriptions:", listErr);
             }
           }
-
-          // Nouvel abonnement = nouveau cycle → compteurs à zéro (avant d'écrire
-          // le nouvel id sur le profil : c'est ce qui rend l'opération idempotente).
-          await resetUsageForNewSubscription(uid, sub.id).catch((err) =>
-            console.error("[webhook] resetUsageForNewSubscription failed:", err),
-          );
-          await markUserPaid(uid, plan, customerId, sub.id);
 
           // Welcome tokens for new Solo/Pro subscribers (3 images worth).
           // Idempotent — won't double-credit if the user already received
@@ -516,11 +568,10 @@ export async function POST(request: NextRequest) {
           }
           // ─────────────────────────────────────────────────────────────
         }
-      } else if (session.client_reference_id) {
-        await markUserPaid(session.client_reference_id, "pro");
-        creditWelcomeTokens(session.client_reference_id, "pro").catch((err) =>
-          console.error("[webhook] welcome credit (fallback) failed:", err),
-        );
+      } else {
+        // Paiement sans abonnement et qui n'est pas une recharge : n'ouvre
+        // AUCUN plan (avant : Pro d'office, sans rien à résilier ensuite).
+        console.warn("[webhook] checkout sans abonnement ni type connu — ignoré:", session.id, session.mode);
       }
       break;
     }
@@ -568,11 +619,7 @@ export async function POST(request: NextRequest) {
         .update(updatePayload)
         .eq("id", uid);
       if (invoiceUpdateErr) {
-        console.error(
-          `[webhook] invoice.paid profile update FAILED user=${uid} plan=${plan}:`,
-          invoiceUpdateErr.message,
-          invoiceUpdateErr.code,
-        );
+        return retryLater(`invoice.paid profile update user=${uid} plan=${plan}: ${invoiceUpdateErr.message}`);
       }
 
       // If this payment recovers a previously failed cycle, clear the
@@ -666,7 +713,7 @@ export async function POST(request: NextRequest) {
 
     // Nouvel abonnement (inclut le démarrage d'un essai Solo) → sync l'état brut
     case "customer.subscription.created": {
-      const sub = event.data.object as Stripe.Subscription;
+      const sub = await freshSubscription(event.data.object as Stripe.Subscription);
       const uid = sub.metadata?.supabase_user_id;
       if (uid) {
         await syncSubscriptionState(uid, sub).catch((err) =>
@@ -715,7 +762,10 @@ export async function POST(request: NextRequest) {
     // intentionally deferred to the next invoice.paid cycle so the user
     // keeps Pro access until the end of the current billing period.
     case "customer.subscription.updated": {
-      const sub = event.data.object as Stripe.Subscription;
+      // État ACTUEL chez Stripe, pas la photo jointe à l'événement : deux
+      // événements peuvent arriver dans le désordre (ex. « actif » livré après
+      // « impayé ») et le plus ancien écrasait le plus récent.
+      const sub = await freshSubscription(event.data.object as Stripe.Subscription);
       const uid = sub.metadata?.supabase_user_id;
 
       // Persist raw subscription state (trialing/active/canceled, trial_end,

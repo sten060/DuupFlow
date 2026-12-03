@@ -247,6 +247,12 @@ export async function POST(req: Request) {
           let doneDl = 0;
           await Promise.all(storagePaths.map(async (storagePath, i) => {
             const fileName = fileNames[i] || path.basename(storagePath);
+            // Uniquement les fichiers de CE compte : sans ce contrôle, n'importe
+            // quel utilisateur connecté pouvait faire traiter (et récupérer) le
+            // fichier d'un autre en donnant son chemin.
+            if (!storagePath.startsWith(`${usageUserId}/`) || storagePath.includes("..")) {
+              throw new Error("Fichier introuvable dans ton espace.");
+            }
             const { data, error } = await supabase.storage.from(INPUT_BUCKET).download(storagePath);
             if (error || !data) {
               throw new Error(`Récupération storage échouée : ${error?.message ?? "inconnu"}`);
