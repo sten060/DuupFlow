@@ -791,7 +791,15 @@ async function runFFmpegSafe(
 
   const args: string[] = ["-y", "-hide_banner", "-loglevel", "error"];
   if (onTick) args.push("-stats");
-  args.push("-i", input);
+  // Plafonne TOUS les fils de ce ffmpeg, pas seulement l'encodeur. Sans ça, le
+  // décodeur (HEVC 4K ≈ 16 fils), le graphe de filtres (1 fil PAR cœur vu = 48)
+  // et le pool x265 (48) s'ouvraient en grand : 8 copies 4K en parallèle
+  // montaient à ~1 000 fils, le conteneur refusait d'en créer d'autres et les
+  // rendus de l'Éditeur IA mouraient en 1–6 s sur « Resource temporarily
+  // unavailable » (incident Sofia du 03/12/2026).
+  const t = String(Math.max(1, threads));
+  args.push("-filter_threads", t, "-filter_complex_threads", t);
+  args.push("-threads", t, "-i", input);
   // -max_muxing_queue_size must come AFTER -i (output option, not input option)
   args.push("-max_muxing_queue_size", "1024");
 
@@ -833,7 +841,7 @@ async function runFFmpegSafe(
         "-c:v", "libx265",
         "-tag:v", "hvc1",
         "-preset", "veryfast",
-        "-x265-params", "log-level=none", // pas de bannière x265 dans stderr
+        "-x265-params", `log-level=none:pools=${Math.max(1, threads)}:frame-threads=${Math.min(2, Math.max(1, threads))}`, // pas de bannière + pool x265 borné (sinon 1 fil par cœur)
         "-threads", String(threads),
         "-crf", "20",                // x265 CRF 20 ≈ x264 CRF 18 en qualité perçue
         "-pix_fmt", "yuv420p",

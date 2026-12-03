@@ -17,7 +17,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { briefBlock, type EditorScope } from "@/lib/ai-editor/scope";
-import { getLatestProject, createProject } from "@/lib/ai-editor/store";
+import { getActiveProject, createProject } from "@/lib/ai-editor/store";
 import { builtinTools, runToolInScope, type Content } from "@/lib/ai-editor/mcp-tools";
 import { getRenderJob, cancelRenderJob } from "@/lib/ai-editor/render-jobs";
 import { chatContext as context } from "@/lib/ai-editor/chat-context";
@@ -75,7 +75,7 @@ function toToolResultContent(content: Content[]): Anthropic.Beta.BetaToolResultB
 export async function GET(req: NextRequest) {
   const c = await context(req);
   if ("error" in c) return c.error;
-  const project = await getLatestProject(c.scope.storeKey);
+  const project = await getActiveProject(c.scope.storeKey);
   const allowance = await allowanceFor(c.ownerId, c.plan);
   if (!project) return NextResponse.json({ lines: [], running: false, allowance });
   const chat = await readChat(c.scope.storeKey, project.id);
@@ -91,7 +91,7 @@ export async function GET(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const c = await context(req);
   if ("error" in c) return c.error;
-  const project = await getLatestProject(c.scope.storeKey);
+  const project = await getActiveProject(c.scope.storeKey);
   if (project) {
     if (isRunning(c.scope.storeKey, project.id)) return NextResponse.json({ error: "Claude est encore en train de répondre.", code: "BUSY" }, { status: 409 });
     await clearChat(c.scope.storeKey, project.id);
@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
   if (imageIds.length > MAX_CHAT_IMAGES) return NextResponse.json({ error: `${MAX_CHAT_IMAGES} images maximum par message.`, code: "TOO_MANY_IMAGES" }, { status: 400 });
   if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: "Claude intégré n'est pas configuré sur le serveur.", code: "NOT_CONFIGURED" }, { status: 503 });
 
-  const project = (await getLatestProject(scope.storeKey)) ?? (await createProject(scope.storeKey));
+  const project = (await getActiveProject(scope.storeKey)) ?? (await createProject(scope.storeKey));
   const storeKey = scope.storeKey;
   // Le verrou est pris AVANT tout await : deux onglets (ou le proprio et un VA
   // sur le même créateur) ne peuvent pas lancer deux tours sur la même

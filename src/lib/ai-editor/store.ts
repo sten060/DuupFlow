@@ -57,6 +57,9 @@ export type Project = {
   reference: ProjectReference | null;
   materials: ProjectMaterial[];
   variants: ProjectVariant[];
+  /** "auto" = conteneur d'une session « IA automatique » : jamais choisi comme
+   *  projet courant de l'Éditeur IA (sinon il masquait la matière du créateur). */
+  origin?: "auto";
 };
 
 const ID_RE = /^[a-z0-9]{6,}$/;
@@ -100,12 +103,12 @@ function withLock<T>(userId: string, projectId: string, fn: () => Promise<T>): P
   return run;
 }
 
-export async function createProject(userId: string): Promise<Project> {
+export async function createProject(userId: string, opts?: { origin?: "auto" }): Promise<Project> {
   const id = newProjectId();
   await fs.mkdir(path.join(projectDir(userId, id), "material"), { recursive: true });
   await fs.mkdir(path.join(projectDir(userId, id), "variants"), { recursive: true });
   const now = Date.now();
-  const p: Project = { id, createdAt: now, updatedAt: now, reference: null, materials: [], variants: [] };
+  const p: Project = { id, createdAt: now, updatedAt: now, reference: null, materials: [], variants: [], ...(opts?.origin ? { origin: opts.origin } : {}) };
   await write(userId, p);
   return p;
 }
@@ -122,17 +125,33 @@ export async function getProject(userId: string, projectId: string): Promise<Pro
   }
 }
 
-export async function getLatestProject(userId: string): Promise<Project | null> {
+async function listProjects(userId: string): Promise<Project[]> {
   try {
     const entries = await fs.readdir(userRoot(userId), { withFileTypes: true });
     const projects = (
       await Promise.all(entries.filter((e) => e.isDirectory()).map((e) => getProject(userId, e.name)))
-    ).filter((x): x is Project => !!x);
+    ).filter((x): x is Project => !!x && x.origin !== "auto");
     projects.sort((a, b) => b.updatedAt - a.updatedAt);
-    return projects[0] ?? null;
+    return projects;
   } catch {
-    return null;
+    return [];
   }
+}
+
+const isBlank = (p: Project) => !p.reference && !p.materials.length && !p.variants.length;
+
+/** Projet le plus récent (page Éditeur IA : un « Nouveau projet » vierge s'affiche bien vide). */
+export async function getLatestProject(userId: string): Promise<Project | null> {
+  return (await listProjects(userId))[0] ?? null;
+}
+
+/** Projet de TRAVAIL pour le MCP / Claude intégré : le plus récent qui contient
+ *  quelque chose. Un projet vierge (clic « Nouveau projet », « Change » de la réf,
+ *  rechargement) ne doit plus masquer la réf et la matière du créateur — vu le
+ *  03/12 : 11 vidéos « disparues » en plein travail. Repli : le plus récent. */
+export async function getActiveProject(userId: string): Promise<Project | null> {
+  const all = await listProjects(userId);
+  return all.find((p) => !isBlank(p)) ?? all[0] ?? null;
 }
 
 /** Copie la vidéo de référence dans le projet + enregistre son analyse/recette. */

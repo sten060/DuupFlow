@@ -80,7 +80,29 @@ export function ffmpegBinPath(): string { return getFfmpegBin(); }
 // Lance ffmpeg et retourne { code, stderr }. ffmpeg écrit ses infos de probe
 // sur stderr — on le parse plutôt que d'embarquer ffprobe (non fourni par
 // @ffmpeg-installer). Exporté pour les passes d'analyse (analysis.ts).
-export function runFFmpeg(
+// « Resource temporarily unavailable » (EAGAIN) = le conteneur n'a
+// MOMENTANÉMENT plus de fil/process à donner (pic de duplication 4K en
+// parallèle). Ce n'est ni la vidéo ni la commande : on réessaie après une
+// courte pause au lieu de faire échouer tout le rendu en 1–6 s.
+const EAGAIN_RE = /Resource temporarily unavailable|Cannot allocate memory|pthread_create failed/i;
+const EAGAIN_DELAYS_MS = [3_000, 8_000, 20_000];
+
+export async function runFFmpeg(
+  args: string[],
+  timeoutMs = 10 * 60 * 1000,
+  maxStderrBytes = 64_000,
+  signal?: AbortSignal
+): Promise<{ code: number; stderr: string }> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await runFFmpegOnce(args, timeoutMs, maxStderrBytes, signal);
+    if (res.code === 0 || attempt >= EAGAIN_DELAYS_MS.length || !EAGAIN_RE.test(res.stderr)) return res;
+    console.warn(`[ffmpeg] ressources saturées (EAGAIN) — nouvel essai ${attempt + 1}/${EAGAIN_DELAYS_MS.length} dans ${EAGAIN_DELAYS_MS[attempt] / 1000}s`);
+    await new Promise((r) => setTimeout(r, EAGAIN_DELAYS_MS[attempt]));
+    if (signal?.aborted) throw new Error("rendu annulé");
+  }
+}
+
+function runFFmpegOnce(
   args: string[],
   timeoutMs = 10 * 60 * 1000,
   // Taille max de stderr conservée. Les passes d'ANALYSE (ebur128 ≈ 10

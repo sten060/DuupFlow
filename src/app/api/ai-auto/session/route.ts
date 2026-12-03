@@ -16,6 +16,6 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: "Non authentifié." }, { status: 401 });
 
   const { storeKey } = await editorScopeForUser(user.id, req);
-  const project = await createProject(storeKey);
+  const project = await createProject(storeKey, { origin: "auto" });
   return NextResponse.json({ projectId: project.id });
 }

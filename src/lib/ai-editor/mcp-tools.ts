@@ -6,7 +6,7 @@
 // matière. La génération viendra avec le moteur de rendu.
 
 import { isUserOnFreePlan } from "@/lib/plan-gate";
-import { getLatestProject, projectPaths } from "./store";
+import { getActiveProject, projectPaths } from "./store";
 import type { Project } from "./store";
 import { renderVariant, variantKeyframes, materialKeyframes, ENGINE_BUILD } from "./render";
 import { startRenderJob, getRenderJob, cancelRenderJob, waitForJob, runningJobsFor, jobElapsed, jobRenderElapsed, isQueued, queuePosition, queueSnapshot, type RenderJob } from "./render-jobs";
@@ -1006,7 +1006,7 @@ async function firstWait(job: RenderJob): Promise<RenderJob> {
 }
 
 async function callToolScoped(userId: string, storeKey: string, name: string, args?: Record<string, unknown>): Promise<{ content: Content[]; isError?: boolean }> {
-  const project: Project | null = await getLatestProject(storeKey);
+  const project: Project | null = await getActiveProject(storeKey);
 
   if (!project) {
     return { content: [{ type: "text", text: "Aucun projet : le user doit d'abord uploader une référence dans l'Éditeur IA de DuupFlow." }], isError: true };
@@ -1856,10 +1856,10 @@ async function addMaterialTool(storeKey: string, creator: string | null, a: Reco
   if ((fileId || folderId) && !serviceAccountEmail()) {
     return { content: [{ type: "text", text: "La lecture Google Drive n'est pas configurée sur le serveur DuupFlow (compte de service absent). Utilise un lien https direct (url), ou demande au user d'uploader le fichier." }], isError: true };
   }
-  const { getLatestProject, createProject } = await import("./store");
+  const { getActiveProject, createProject } = await import("./store");
   const ing = await import("./material-ingest");
   const fsp = await import("fs/promises");
-  const project = (await getLatestProject(storeKey)) ?? (await createProject(storeKey));
+  const project = (await getActiveProject(storeKey)) ?? (await createProject(storeKey));
 
   // Liste des fichiers à ajouter (un seul, sauf dossier).
   let targets: { kind: "drive"; id: string; name?: string }[] | { kind: "url"; url: string }[];
@@ -1927,8 +1927,8 @@ async function driveExportTool(
   };
 
   if (name === "export_to_drive") {
-    const { getLatestProject } = await import("./store");
-    const project = await getLatestProject(storeKey);
+    const { getActiveProject } = await import("./store");
+    const project = await getActiveProject(storeKey);
     if (!project) return { content: [{ type: "text", text: "Aucun projet : rien à exporter." }], isError: true };
     const ids = Array.isArray(a.variant_ids) ? a.variant_ids.filter((x): x is string => typeof x === "string") : [];
     const { getWorkspaceContext } = await import("@/lib/workspaces");

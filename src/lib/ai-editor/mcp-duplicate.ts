@@ -19,7 +19,7 @@
 import fs from "fs/promises";
 import os from "os";
 import path from "path";
-import { getLatestProject, createProject, materialAbsPath, type ProjectMaterial } from "./store";
+import { getActiveProject, createProject, materialAbsPath, type ProjectMaterial } from "./store";
 import { downloadPublicUrl, ingestMaterialFile } from "./material-ingest";
 import { reserveUsage, releaseUsage, logUsageEvent } from "@/lib/usage";
 import { isUserOnFreePlan } from "@/lib/plan-gate";
@@ -49,7 +49,7 @@ async function resolveSources(
   if (ids.length + urls.length > MAX_SOURCES) return { sources, errors: [`Maximum ${MAX_SOURCES} fichiers sources par appel.`] };
 
   if (ids.length) {
-    const project = await getLatestProject(storeKey);
+    const project = await getActiveProject(storeKey);
     for (const id of ids) {
       const m: ProjectMaterial | undefined = project?.materials.find((x) => x.id === id);
       if (!project || !m) { errors.push(`Matière « ${id} » introuvable dans le projet (list_material donne les ids).`); continue; }
@@ -285,7 +285,7 @@ export async function ingestDuplicates(
   desc: string,
   logTag: string,
 ): Promise<{ projectId: string; results: SentResult[] }> {
-  const project = (await getLatestProject(storeKey)) ?? (await createProject(storeKey));
+  const project = (await getActiveProject(storeKey)) ?? (await createProject(storeKey));
   const one = async (f: { absPath: string; name: string }): Promise<SentResult> => {
     try { await fs.access(f.absPath); } catch { return { name: f.name, ok: false, error: "introuvable (copie expirée ? Les copies sont gardées environ 1 h)." }; }
     const ext = extOf(f.name);
