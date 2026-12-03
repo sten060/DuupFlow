@@ -25,6 +25,13 @@ export async function register() {
 
     liftRequestTimeout();
 
+    // Plafond des fils de sharp (libvips) pour TOUT le serveur, dès le boot.
+    // Avant, il n'était posé qu'au premier import du limiteur d'images : les
+    // modules qui importaient sharp directement ouvraient un fil par cœur vu.
+    await import("@/lib/imageProcessingLimiter").catch((err: unknown) => {
+      console.warn("[instrumentation] plafond sharp non appliqué :", err);
+    });
+
     // One-off ffmpeg speed self-test (logs `[ffmpeg][selftest] …`), delayed so it
     // never competes with the boot itself. FFMPEG_SELFTEST=0 disables it.
     const delay = parseInt(process.env.FFMPEG_SELFTEST_DELAY_MS ?? "60000", 10);

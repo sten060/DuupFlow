@@ -21,7 +21,8 @@ import { createHash } from "crypto";
 import os from "os";
 import path from "path";
 import { runFFmpeg, ffmpegBinPath } from "@/lib/studio/pipeline";
-import { acquireHeavySlot, releaseHeavySlot, heavyStats, deprioritize } from "@/lib/cpu-budget";
+import { acquireHeavySlot, releaseHeavySlot, heavyStats } from "@/lib/cpu-budget";
+import { capFfmpegThreads, runGatedFfmpeg } from "@/lib/ffmpeg-gate";
 import { FONT_FAMILY, resolveFontKey } from "./font-catalog";
 import { getProject, materialAbsPath, addVariant, projectPaths } from "./store";
 import type { ProjectVariant } from "./store";
@@ -144,19 +145,8 @@ const FF_THREADS = Math.max(1, parseInt(process.env.AI_EDITOR_FFMPEG_THREADS ?? 
 /** Injecte les limites de fils : décodeurs (avant chaque -i), encodeur (avant
  *  le fichier de sortie = dernier argument) et graphe de filtres (global). */
 function ffThreaded(args: string[]): string[] {
-  // -filter_threads / -filter_complex_threads sont GLOBAUX (avant tout).
-  const out: string[] = ["-filter_threads", String(FF_THREADS), "-filter_complex_threads", String(FF_THREADS)];
-  // Le dernier argument est un fichier de SORTIE… sauf sur les commandes de
-  // simple lecture (`-i fichier`), où il suit `-i`. Y insérer des options
-  // d'encodeur casserait la commande (bug attrapé par le harnais : toutes les
-  // durées tombaient à 0).
-  const lastIsOutput = args.length >= 2 && args[args.length - 2] !== "-i";
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === "-i") out.push("-threads", String(FF_THREADS));       // décodeur
-    if (lastIsOutput && i === args.length - 1) out.push("-threads", String(FF_THREADS)); // encodeur
-    out.push(args[i]);
-  }
-  return out;
+  // Délègue au guichet unique (lib/ffmpeg-gate) — mêmes règles partout.
+  return capFfmpegThreads(args, FF_THREADS);
 }
 /* Deadline GLOBALE d'un rendu. Sans elle, un plan lourd (rushs 4K + composites)
    pouvait occuper un créneau de concurrence pendant très longtemps : le client
@@ -2607,19 +2597,25 @@ async function sdrProxyInner(abs: string, hdrTrc: string | null): Promise<string
   if (!bin) return abs;
   // Fils : plus généreux que le rendu (c'est un travail unique et bloquant) mais
   // borné, pour ne pas étouffer la duplication vidéo qui tourne en parallèle.
-  const proxyThreads = String(FF_THREADS * 2);
-  const args = ["-y", "-hide_banner", "-loglevel", "error", "-threads", proxyThreads, "-i", abs, "-vf", isHDR ? hdrFiltersFor(hdrTrc!) : DOWNSCALE_FILTER,
-    "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-threads", proxyThreads,
+  // Écrit sous un nom TEMPORAIRE puis renommé : un proxy à moitié écrit (ffmpeg
+  // tué, redéploiement) ne doit jamais passer pour un proxy valide au prochain appel.
+  const tmp = proxy.replace(/\.mp4$/, ".part.mp4");
+  const args = ["-y", "-hide_banner", "-loglevel", "error", "-i", abs, "-vf", isHDR ? hdrFiltersFor(hdrTrc!) : DOWNSCALE_FILTER,
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p",
     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
-    "-c:a", "copy", "-movflags", "+faststart", proxy];
+    "-c:a", "copy", "-movflags", "+faststart", tmp];
   const t0 = Date.now();
-  const { execFile } = await import("child_process");
-  const ok = await new Promise<boolean>((resolve) => {
-    const child = execFile(bin, args, { timeout: 10 * 60 * 1000, maxBuffer: 1 << 20 }, (err) => resolve(!err));
-    deprioritize(child); // transcodage complet → priorité basse
-    child.on("error", () => resolve(false));
-  });
-  if (!ok) { console.warn("[ai-editor/render] préparation du proxy échouée → rush d'origine conservé"); await fs.rm(proxy, { force: true }).catch(() => {}); return abs; }
+  // Guichet unique : file d'attente + fils bornés + kill garanti à 10 min.
+  const ok = await runGatedFfmpeg(bin, args, { timeoutMs: 10 * 60 * 1000, threads: FF_THREADS * 2, maxStderrBytes: 8_000 })
+    .then((r) => r.code === 0)
+    .catch(() => false);
+  if (ok) { try { await fs.rename(tmp, proxy); } catch { /* traité ci-dessous */ } }
+  if (!ok || !(await fs.stat(proxy).then((st) => st.size > 1000).catch(() => false))) {
+    console.warn("[ai-editor/render] préparation du proxy échouée → rush d'origine conservé");
+    await fs.rm(tmp, { force: true }).catch(() => {});
+    await fs.rm(proxy, { force: true }).catch(() => {});
+    return abs;
+  }
   console.log(`[ai-editor/render] proxy ${isHDR ? "SDR (HDR converti)" : "allégé"} créé en ${((Date.now() - t0) / 1000).toFixed(1)}s : ${path.basename(proxy)}`);
   return proxy;
 }

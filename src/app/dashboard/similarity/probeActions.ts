@@ -10,6 +10,7 @@ import exifReader from "exif-reader";
 import { getFFmpegBin } from "@/app/dashboard/videos/processVideos";
 import { probeInfo } from "@/lib/ffmpeg-probe";
 import { deprioritize } from "@/lib/cpu-budget";
+import { acquireFfmpegProc, capFfmpegThreads } from "@/lib/ffmpeg-gate";
 
 /** Map short format names to long names (matches ffprobe output) */
 const FORMAT_LONG_NAMES: Record<string, string> = {
@@ -182,17 +183,23 @@ const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".tiff", ".tif", "
 const FRAME_POSITIONS = [0.1, 0.3, 0.5, 0.7, 0.9];
 const FRAME_WIDTH = 320;
 
-function grabFrame(ffmpegBin: string, file: string, atSec: number): Promise<string | null> {
+async function grabFrame(ffmpegBin: string, file: string, atSec: number): Promise<string | null> {
+  // Guichet unique : place parmi les ffmpeg lourds + fils bornés (1 image = 2 fils suffisent).
+  const releaseProc = await acquireFfmpegProc();
+  try { return await grabFrameInner(ffmpegBin, file, atSec); } finally { releaseProc(); }
+}
+
+function grabFrameInner(ffmpegBin: string, file: string, atSec: number): Promise<string | null> {
   return new Promise((resolve) => {
     let settled = false;
     const done = (v: string | null) => { if (!settled) { settled = true; clearTimeout(timer); resolve(v); } };
     // -ss AVANT -i : recherche rapide (l'option de sortie décoderait tout depuis
     // le début, ce qui serait ruineux sur une 4K).
-    const p = spawn(ffmpegBin, [
+    const p = spawn(ffmpegBin, capFfmpegThreads([
       "-v", "error", "-ss", atSec.toFixed(3), "-i", file,
       "-frames:v", "1", "-vf", `scale=${FRAME_WIDTH}:-2`,
       "-f", "image2", "-c:v", "mjpeg", "-",
-    ], { stdio: ["ignore", "pipe", "ignore"] });
+    ], 2), { stdio: ["ignore", "pipe", "ignore"] });
     deprioritize(p);
     const chunks: Buffer[] = [];
     p.stdout.on("data", (d: Buffer) => chunks.push(d));

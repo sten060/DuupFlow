@@ -25,6 +25,7 @@ import { runImageOp } from "@/lib/imageProcessingLimiter";
 import { getFFmpegBin, acquireEncodeSlot, releaseEncodeSlot, encodeThreadsPerTask } from "@/app/dashboard/videos/processVideos";
 import { probeInfo, parseDuration } from "@/lib/ffmpeg-probe";
 import { deprioritize } from "@/lib/cpu-budget";
+import { acquireFfmpegProc, capFfmpegThreads } from "@/lib/ffmpeg-gate";
 import { compressJobRegistry } from "./jobRegistry";
 import { compressImage, LEVELS, type CompressLevel } from "@/lib/compress-pipeline";
 import { compressVideoFilters } from "@/lib/compress-video-filters";
@@ -159,8 +160,12 @@ async function compressVideo(
   args.push(output);
 
   const timeoutMs = timeoutForVideo(duration);
+  // Guichet unique : place parmi les ffmpeg lourds + décodeur/filtres bornés
+  // (l'encodeur l'est déjà via encodeThreadsPerTask).
+  const releaseProc = await acquireFfmpegProc(signal);
+  try {
   await new Promise<void>((resolve, reject) => {
-    const p = spawn(bin, args, { stdio: ["ignore", "ignore", "pipe"] });
+    const p = spawn(bin, capFfmpegThreads(args, encodeThreadsPerTask()), { stdio: ["ignore", "ignore", "pipe"] });
     deprioritize(p); // gros encodage → priorité basse
     let stderr = "";
     let timedOut = false;
@@ -200,6 +205,9 @@ async function compressVideo(
       else signal.addEventListener("abort", onAbort, { once: true });
     }
   });
+  } finally {
+    releaseProc();
+  }
 }
 
 /* ============== SSE handler ============== */

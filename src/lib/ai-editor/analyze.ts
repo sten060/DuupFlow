@@ -180,7 +180,7 @@ export async function analyzeReferenceVideo(videoPath: string): Promise<Referenc
     const sdir = await fs.mkdtemp(path.join(os.tmpdir(), "duup_cut_"));
     try {
       const picks = sceneCuts.filter((t) => t > 0.15 && t < meta.durationSec - 0.15).slice(0, 16);
-      cutStrips = (await Promise.all(picks.map((t, i) => cutStrip(viewPath, t, sdir, i)))).filter((s): s is CutStrip => !!s);
+      cutStrips = (await mapLimit(picks, ANALYZE_PARALLEL, (t, i) => cutStrip(viewPath, t, sdir, i))).filter((s): s is CutStrip => !!s);
     } catch { /* best-effort */ }
     finally { await fs.rm(sdir, { recursive: true, force: true }).catch(() => {}); }
   }
@@ -229,7 +229,7 @@ export async function analyzeReferenceVideo(videoPath: string): Promise<Referenc
   let audio: AudioProfile = { bpm: null, beats: [], energy: [], drops: [], durationSec: 0, type: "unknown" };
   try {
     const ts = pickTimestamps(meta.durationSec, sceneCuts);
-    keyframes = (await Promise.all(ts.map((t, i) => keyframeAt(viewPath, t, dir, i)))).filter((k): k is Keyframe => !!k);
+    keyframes = (await mapLimit(ts, ANALYZE_PARALLEL, (t, i) => keyframeAt(viewPath, t, dir, i))).filter((k): k is Keyframe => !!k);
 
     try {
       const res = await analyzeShots(viewPath, sceneCuts, meta.durationSec, dir);
@@ -463,4 +463,23 @@ export async function analyzeMaterial(filePath: string, mime: string): Promise<M
   if (mime.startsWith("image")) return analyzeMaterialImage(filePath);
   if (mime.startsWith("audio")) return analyzeMaterialAudio(filePath);
   return analyzeMaterialVideo(filePath);
+}
+
+/* Petites extractions ffmpeg (vignettes, bandes de coupes) : 3 à la fois au
+   lieu de toutes d'un coup. Avant, une analyse lançait jusqu'à 28 ffmpeg
+   simultanés et passait devant tout le monde dans la file du guichet
+   (lib/ffmpeg-gate) — un rendu en cours attendait derrière. Même résultat,
+   dans le même ordre. */
+const ANALYZE_PARALLEL = 3;
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i], i);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
 }

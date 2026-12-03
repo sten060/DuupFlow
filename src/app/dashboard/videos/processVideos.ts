@@ -5,6 +5,7 @@ import path from "path";
 import { spawn } from "child_process";
 import { probeInfo, parseDuration, runProbeOnce } from "@/lib/ffmpeg-probe";
 import { acquireHeavySlot, releaseHeavySlot, deprioritize } from "@/lib/cpu-budget";
+import { acquireFfmpegProc, capFfmpegThreads } from "@/lib/ffmpeg-gate";
 import zlib from "zlib";
 import { getOutDirForCurrentUser } from "@/app/dashboard/utils";
 import { pickLocation } from "@/lib/locations";
@@ -910,8 +911,13 @@ async function runFFmpegSafe(
   if (output.endsWith(".mov")) args.push("-f", "mov");
   args.push(output);
 
+  // Guichet unique (lib/ffmpeg-gate) : attend une place parmi les ffmpeg lourds
+  // autorisés. Les fils sont déjà bornés ci-dessus ; capFfmpegThreads ne
+  // touche pas à ce qui est déjà réglé (filet de sécurité).
+  const releaseProc = await acquireFfmpegProc(signal);
+  try {
   await new Promise<void>((resolve, reject) => {
-    const p = spawn(ffmpegBin, args, { stdio: ["ignore", "ignore", "pipe"] });
+    const p = spawn(ffmpegBin, capFfmpegThreads(args, threads), { stdio: ["ignore", "ignore", "pipe"] });
     deprioritize(p); // gros encodage → priorité basse : les tâches courtes passent devant
     let stderr = "";
     const timer = setTimeout(() => {
@@ -953,6 +959,9 @@ async function runFFmpegSafe(
       else signal.addEventListener("abort", onAbort, { once: true });
     }
   });
+  } finally {
+    releaseProc();
+  }
 }
 
 /* =========================================================

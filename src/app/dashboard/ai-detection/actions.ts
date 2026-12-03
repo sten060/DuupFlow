@@ -7,9 +7,10 @@ import fs from "fs/promises";
 import crypto from "crypto";
 import sharp from "sharp";
 import { spawn } from "child_process";
-import { getFFmpegBin, scrubMovVendorId, acquireEncodeSlot, releaseEncodeSlot } from "@/app/dashboard/videos/processVideos";
+import { getFFmpegBin, scrubMovVendorId, acquireEncodeSlot, releaseEncodeSlot, encodeThreadsPerTask } from "@/app/dashboard/videos/processVideos";
 import { probeInfo } from "@/lib/ffmpeg-probe";
 import { deprioritize } from "@/lib/cpu-budget";
+import { acquireFfmpegProc, capFfmpegThreads } from "@/lib/ffmpeg-gate";
 import { getOutDirForCurrentUser, canDeleteOutputs } from "@/app/dashboard/utils";
 import { checkUsage, reserveUsage, releaseUsage } from "@/lib/usage";
 import { runImageOp } from "@/lib/imageProcessingLimiter";
@@ -173,9 +174,12 @@ async function cleanVideo(
   // partagé avec la duplication et l'Éditeur IA) et en priorité basse. Avant, il
   // tournait hors de toute file, sans délai max, en concurrence aveugle.
   await acquireEncodeSlot();
+  // Guichet unique : place parmi les ffmpeg lourds + TOUS les fils bornés
+  // (avant : décodeur, filtres et encodeur s'ouvraient sur tous les cœurs vus).
+  const releaseProc = await acquireFfmpegProc();
   try {
     await new Promise<void>((resolve, reject) => {
-      const p = spawn(bin, args, { stdio: ["ignore", "ignore", "pipe"] });
+      const p = spawn(bin, capFfmpegThreads(args, encodeThreadsPerTask()), { stdio: ["ignore", "ignore", "pipe"] });
       deprioritize(p);
       let err = "";
       // Garde-fou : 20 s de calcul par seconde de vidéo, entre 15 et 45 min.
@@ -186,6 +190,7 @@ async function cleanVideo(
       p.on("close", (code) => { clearTimeout(timer); code === 0 ? resolve() : reject(new Error(err || `ffmpeg exit ${code}`)); });
     });
   } finally {
+    releaseProc();
     releaseEncodeSlot();
   }
 

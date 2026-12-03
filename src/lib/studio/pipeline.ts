@@ -3,7 +3,7 @@
 // Réutilise le binaire @ffmpeg-installer déjà présent dans le projet
 // (même approche spawn que src/app/dashboard/videos/processVideos.ts).
 
-import { execSync, spawn } from "child_process";
+import { execSync } from "child_process";
 import fsSync from "fs";
 import fs from "fs/promises";
 import os from "os";
@@ -11,7 +11,7 @@ import path from "path";
 import { buildAssForClip, buildRevealAss, type CaptionStyle } from "./captions";
 import type { TranscriptWord } from "./transcribe";
 import type { ReelFormat } from "./types";
-import { deprioritize, isHeavyFfmpegArgs } from "@/lib/cpu-budget";
+import { runGatedFfmpeg } from "@/lib/ffmpeg-gate";
 
 // ── Résolution du binaire ffmpeg (au RUNTIME, jamais via import) ─────────────
 // Importer @ffmpeg-installer ici casserait le bundling webpack des routes
@@ -102,6 +102,9 @@ export async function runFFmpeg(
   }
 }
 
+// Passe par le GUICHET UNIQUE (lib/ffmpeg-gate) : une commande lourde y reçoit
+// des fils bornés et attend son tour si trop de ffmpeg tournent déjà ; une
+// simple sonde part tout de suite. Le timeout ne compte que l'exécution.
 function runFFmpegOnce(
   args: string[],
   timeoutMs = 10 * 60 * 1000,
@@ -109,44 +112,11 @@ function runFFmpegOnce(
   // lignes/s) doivent la monter — tronquer amputerait la timeline d'énergie
   // et fausserait la découpe intelligente.
   maxStderrBytes = 64_000,
-  // Annulation coopérative : un abort tue le process SUR-LE-CHAMP (SIGKILL).
-  // Sans ça, annuler un rendu ne libérait le créneau qu'à la fin de la passe
-  // ffmpeg en cours — jusqu'à 10 min d'attente pour un « stop ».
+  // Annulation coopérative : un abort tue le process SUR-LE-CHAMP (SIGKILL),
+  // ou le retire de la file s'il attendait encore son tour.
   signal?: AbortSignal
 ): Promise<{ code: number; stderr: string }> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) { reject(new Error("rendu annulé")); return; }
-    const p = spawn(getFfmpegBin(), args, { stdio: ["ignore", "ignore", "pipe"] });
-    // Encodage / décodage complet → priorité basse, pour que les sondes et les
-    // requêtes HTTP passent devant. Une simple lecture d'en-têtes reste normale.
-    if (isHeavyFfmpegArgs(args)) deprioritize(p);
-    let stderr = "";
-    const onAbort = () => {
-      clearTimeout(timer);
-      p.kill("SIGKILL");
-      reject(new Error("rendu annulé"));
-    };
-    signal?.addEventListener("abort", onAbort, { once: true });
-    const timer = setTimeout(() => {
-      p.kill("SIGKILL");
-      reject(new Error(`ffmpeg timeout après ${Math.round(timeoutMs / 1000)}s`));
-    }, timeoutMs);
-    p.stderr.on("data", (d) => {
-      stderr += String(d);
-      // Garde-fou mémoire : on ne conserve que la fin du log.
-      if (stderr.length > maxStderrBytes) stderr = stderr.slice(-Math.floor(maxStderrBytes / 2));
-    });
-    p.on("error", (err) => {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
-      reject(new Error(`ffmpeg introuvable : ${err.message}`));
-    });
-    p.on("close", (code) => {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
-      resolve({ code: code ?? -1, stderr });
-    });
-  });
+  return runGatedFfmpeg(getFfmpegBin(), args, { timeoutMs, maxStderrBytes, signal });
 }
 
 // PRNG seedé (mulberry32) → variantes reproductibles pour un même job,
