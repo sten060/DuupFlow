@@ -34,15 +34,15 @@ export async function POST(req: NextRequest) {
   }
 
   // Email-domain gate — runs BEFORE signInWithOtp so no magic link is ever sent
-  // to a rejected address.
-  //   • SIGNUP → strict allowlist: only known providers can create an account,
-  //     so no disposable (or custom) domain can ever register.
-  //   • LOGIN  → looser disposable check only, so legitimate existing accounts on
-  //     custom domains are never locked out, while a throwaway address still
-  //     can't be used to sign in.
-  const rejected = isLogin
-    ? isDisposableEmail(email) || (await hasDisposableMx(email))
-    : !isAllowedEmailDomain(email);
+  // to a rejected address. Same rule for SIGNUP and LOGIN:
+  //   • known providers (Gmail, Outlook, iCloud…) always pass;
+  //   • any other domain (company / agency domains included) passes unless it is
+  //     a known disposable service — static list + name heuristic + MX host/IP.
+  // A strict provider-only allowlist used to refuse every company domain, which
+  // locked out real agencies (e.g. marketing@<agency>.co).
+  const rejected =
+    !isAllowedEmailDomain(email) &&
+    (isDisposableEmail(email) || (await hasDisposableMx(email)));
   if (rejected) {
     return NextResponse.json({ error: t("errors.disposableEmail") }, { status: 422 });
   }

@@ -63,11 +63,9 @@ const EXTRA_DISPOSABLE = new Set<string>([
 const DISPOSABLE_PATTERN =
   /(tempo?rary?mail|temp-?mail|throwaway|disposable|trash-?mail|guerrillamail|mailinator|10minutemail|minute-?mail|yopmail|fake-?(inbox|mail)|sharklasers|mohmal|emailondeck|moakt|inboxkitten|drop-?mail|maildrop|getnada|burner-?mail|discard\.?mail)/i;
 
-// Strict allowlist of accepted email providers for NEW signups. Registration is
-// limited to these domains — every other domain (disposable services AND custom/
-// company domains alike) is refused. This guarantees no throwaway address can
-// ever create an account, at the cost of not accepting custom domains. Add a
-// provider (or a specific trusted client/agency domain) here on request.
+// Known mainstream providers — always accepted at signup and login, skipping the
+// disposable checks entirely. Any OTHER domain (company/agency domains included)
+// is also accepted unless it is detected as disposable (see /api/auth/otp).
 export const ALLOWED_EMAIL_DOMAINS = new Set<string>([
   // Google
   "gmail.com", "googlemail.com",
@@ -95,9 +93,8 @@ export const ALLOWED_EMAIL_DOMAINS = new Set<string>([
 ]);
 
 /**
- * True when the email's domain is on the strict allowlist of accepted providers.
- * Used to gate NEW signups; login uses the looser disposable check so legitimate
- * existing accounts on custom domains are never locked out.
+ * True when the email's domain is a known mainstream provider (always accepted,
+ * no disposable check needed).
  */
 export function isAllowedEmailDomain(email: string): boolean {
   const domain = emailDomain(email);
