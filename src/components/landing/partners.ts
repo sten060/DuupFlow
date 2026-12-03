@@ -17,15 +17,15 @@ export type Partner = {
   /** Texte long (carte de la landing). */
   pitch: Bilingual;
   cta: Bilingual;
-  /** Page dédiée chez nous (ex. /partners/dropp). */
-  href: string;
+  /** Page dédiée chez nous (ex. /partners/dropp). Sans page dédiée, la carte pointe vers `url`. */
+  href?: string;
   /** Site du partenaire (lien de la carte de la landing). */
   url: string;
   /** Points forts affichés sous la carte de la landing (4 idéalement). */
   highlights: { icon: HighlightIcon; title: Bilingual; desc: Bilingual }[];
 };
 
-export type HighlightIcon = "link" | "wallet" | "bot" | "users";
+export type HighlightIcon = "link" | "wallet" | "bot" | "users" | "calendar";
 
 export const PARTNERS: Partner[] = [
   {
@@ -48,7 +48,7 @@ export const PARTNERS: Partner[] = [
     highlights: [
       {
         icon: "link",
-        title: { en: "Payment links in 30 seconds", fr: "Liens de paiement en 30 s" },
+        title: { en: "Instant payment links", fr: "Liens de paiement" },
         desc: {
           en: "Set a price, share the link on Telegram or any messaging app. Paid instantly.",
           fr: "Fixe ton prix, partage le lien sur Telegram ou n'importe quelle messagerie. Paiement instantané.",
@@ -76,6 +76,57 @@ export const PARTNERS: Partner[] = [
         desc: {
           en: "Every creator and her revenue analytics in a single dashboard.",
           fr: "Toutes tes créatrices et l'analytique de leurs revenus dans un seul tableau de bord.",
+        },
+      },
+    ],
+  },
+  {
+    key: "fancrm",
+    name: "FanCRM",
+    logo: "/partner-logos/fancrm.svg",
+    mark: "/partner-logos/fancrm-mark.svg",
+    blurb: {
+      en: "The CRM for creator agencies: an AI chatbot answers every DM, no chatters needed.",
+      fr: "Le CRM des agences de créateurs : un chatbot IA répond à tous tes DM, sans chatteurs.",
+    },
+    pitch: {
+      en: "The all-in-one CRM for creator agencies. An AI chatbot answers every DM, while recruiting, scheduling and contracts run from a single tool.",
+      fr: "Le CRM tout-en-un des agences de créateurs. Un chatbot IA répond à tous tes DM, et le recrutement, la planification et les contrats tiennent dans un seul outil.",
+    },
+    cta: { en: "Discover FanCRM", fr: "Découvrir FanCRM" },
+    url: "https://www.getfancrm.com",
+    // Repris des arguments de getfancrm.com (hero + fonctionnalités).
+    highlights: [
+      {
+        icon: "bot",
+        title: { en: "AI chatbot on your DMs", fr: "Chatbot IA sur tes DM" },
+        desc: {
+          en: "Replies to fans on Instagram, Telegram, WhatsApp and Messenger, then sends them to your platforms.",
+          fr: "Répond aux fans sur Instagram, Telegram, WhatsApp et Messenger, puis les redirige vers tes plateformes.",
+        },
+      },
+      {
+        icon: "users",
+        title: { en: "AI recruiting", fr: "Recrutement par IA" },
+        desc: {
+          en: "The AI answers prospective creators, books calls and moves them through your pipeline.",
+          fr: "L'IA répond aux créatrices intéressées, cale les appels et les fait avancer dans ton pipeline.",
+        },
+      },
+      {
+        icon: "calendar",
+        title: { en: "Unlimited scheduling", fr: "Planification illimitée" },
+        desc: {
+          en: "Plan posts on Instagram, TikTok, Threads, Facebook and Telegram, on every plan.",
+          fr: "Programme tes posts sur Instagram, TikTok, Threads, Facebook et Telegram, sur toutes les offres.",
+        },
+      },
+      {
+        icon: "link",
+        title: { en: "Link pages & contracts", fr: "Pages de liens & contrats" },
+        desc: {
+          en: "Link pages with stats and payments, plus contracts and payslips in a few clicks.",
+          fr: "Pages de liens avec stats et paiements, contrats et fiches de paie en quelques clics.",
         },
       },
     ],
