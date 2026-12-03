@@ -96,7 +96,7 @@ dans `analysis.notes`, et `get_reference` affiche alors `🛑 STYLES DE CAPTIONS
 NON LUS` avec la consigne de ne PAS deviner et de prévenir le user. Un échec
 silencieux ici a déjà coûté une session de test entière.
 
-### 5. Transcript (`transcribe-deepgram.ts` → `transcribe-groq.ts` → local)
+### 5. Transcript (`transcribe-deepgram.ts` UNIQUEMENT)
 Même chaîne que pour la matière : Deepgram nova (VERBATIM : les reprises
 restent, mots horodatés ~ms), repli Groq Whisper (+ prompt anti-lissage),
 repli whisper.cpp local. Stocké : `phrases[]` + `fullText` + `words[]`.

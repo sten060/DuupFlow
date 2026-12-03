@@ -6,7 +6,7 @@
 // prérequis de la détection des 🔁 REPRISES (nettoyage du rush) et des captions
 // mot-à-mot sans dérive (timestamps par mot natifs, précision ~ms).
 //
-// Chaîne de repli (analyze.ts) : Deepgram → Groq Whisper → whisper local.
+// Seul moteur de transcription (analyze.ts, text-overlay.ts) : pas de repli Groq ni local.
 // Dégradation douce : toute erreur → null (l'analyse continue sans transcript).
 //
 // Prérequis : DEEPGRAM_API_KEY (Railway + .env.local). ~0,26 $/h d'audio.
@@ -40,7 +40,7 @@ type DgResponse = {
 /** Transcrit une vidéo/audio via Deepgram → phrases + mots horodatés. null si indispo. */
 export async function transcribeViaDeepgram(mediaPath: string): Promise<Transcript | null> {
   const key = process.env.DEEPGRAM_API_KEY;
-  if (!key) return null;
+  if (!key) { console.warn("[ai-editor] DEEPGRAM_API_KEY absente → aucune transcription"); return null; }
 
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "duup_dg_"));
   const audio = path.join(dir, "audio.mp3");
@@ -50,9 +50,9 @@ export async function transcribeViaDeepgram(mediaPath: string): Promise<Transcri
       ["-hide_banner", "-loglevel", "error", "-i", mediaPath, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "64k", "-y", audio],
       120_000,
     );
-    if (code !== 0) return null;
+    if (code !== 0) { console.warn("[ai-editor] Deepgram : extraction audio échouée (ffmpeg) → pas de transcription"); return null; }
     const buf = await fs.readFile(audio);
-    if (!buf.length) return null;
+    if (!buf.length) { console.warn("[ai-editor] Deepgram : piste audio vide → pas de transcription"); return null; }
 
     const params = new URLSearchParams({
       model: DG_MODEL,
@@ -86,7 +86,7 @@ export async function transcribeViaDeepgram(mediaPath: string): Promise<Transcri
       : words.length
       ? [{ startSec: words[0].startSec, endSec: words[words.length - 1].endSec, text: words.map((w) => w.text).join(" ") }]
       : [];
-    if (!phrases.length) return null;
+    if (!phrases.length) { console.log("[ai-editor] Deepgram : aucune parole détectée → pas de transcription"); return null; }
     return { phrases, words };
   } catch (e) {
     console.warn("[ai-editor] Deepgram transcription échouée:", (e as Error)?.message);

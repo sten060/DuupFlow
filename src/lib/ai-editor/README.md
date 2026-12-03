@@ -63,7 +63,7 @@
         ├─ gemini.ts        compréhension (Gemini A REGARDÉ la vidéo) : plans,
         │                   captions lues à l'écran, transitions, layouts
         │                   (bulle/panneau), b-roll, « pourquoi ça marche »
-        ├─ transcribe-*.ts  ASR verbatim : Deepgram → Groq → whisper local ;
+        ├─ transcribe-*.ts  ASR verbatim : Deepgram UNIQUEMENT ;
         │                   mots horodatés (~ms) — base du nettoyage & des captions
         ▼
    render.ts        LE MOTEUR : exécute un EditPlan (ffmpeg 4.4 + sharp)

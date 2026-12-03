@@ -17,9 +17,7 @@ import fs from "fs/promises";
 import os from "os";
 import path from "path";
 import { runFFmpeg } from "@/lib/studio/pipeline";
-import { transcribeVideo } from "@/lib/studio/transcribe";
 import { sceneScores } from "@/lib/studio/analysis";
-import { transcribeViaGroq, isGroqAvailable } from "./transcribe-groq";
 import { transcribeViaDeepgram, isDeepgramAvailable } from "./transcribe-deepgram";
 import { stripGhostPhrases } from "./asr-filter";
 import { REF_KEYFRAMES_MAX, REF_KEYFRAME_WIDTH, REF_KEYFRAME_QV, REF_HOOK_RATIO, REF_HOOK_MAX_SEC, SCENE_CUT_THRESHOLD } from "./analysis-config";
@@ -202,13 +200,11 @@ export async function analyzeReferenceVideo(videoPath: string): Promise<Referenc
       ])
     : Promise.resolve(null);
 
-  // Transcript — Deepgram (verbatim + mots) d'abord, repli Groq Whisper, puis LOCAL.
+  // Transcript — Deepgram UNIQUEMENT (choix Sten 03/12/2026 : plus de repli Groq ni whisper local).
   let transcript: ReferenceAnalysis["transcript"] = null;
   let hookText: string | null = null;
   try {
-    let tr = isDeepgramAvailable() ? await transcribeViaDeepgram(videoPath) : null;
-    if (!tr && isGroqAvailable()) tr = await transcribeViaGroq(videoPath);
-    if (!tr) tr = await transcribeVideo(videoPath); // repli local
+    let tr = isDeepgramAvailable() ? await transcribeViaDeepgram(videoPath) : null; // Deepgram UNIQUEMENT
     tr = stripGhostPhrases(tr); // phrases fantômes (« Sous-titrage Radio-Canada »…)
     if (tr && tr.phrases.length) {
       transcript = {
@@ -219,7 +215,7 @@ export async function analyzeReferenceVideo(videoPath: string): Promise<Referenc
       };
       hookText = tr.phrases[0]?.text?.trim() || null;
     } else {
-      notes.push("Transcription indisponible (clé GROQ_API_KEY ou whisper local) — analyse visuelle seule.");
+      notes.push("Aucune transcription (pas de parole détectée, ou Deepgram indisponible) — analyse visuelle seule.");
     }
   } catch {
     notes.push("Transcription échouée — analyse visuelle seule.");
@@ -323,9 +319,7 @@ async function analyzeMaterialVideo(videoPath: string): Promise<MaterialAnalysis
   let transcript: MaterialAnalysis["transcript"] = null;
   if (meta.hasAudio) {
     try {
-      let tr = isDeepgramAvailable() ? await transcribeViaDeepgram(videoPath) : null;
-      if (!tr && isGroqAvailable()) tr = await transcribeViaGroq(videoPath);
-      if (!tr) tr = await transcribeVideo(videoPath);
+      let tr = isDeepgramAvailable() ? await transcribeViaDeepgram(videoPath) : null; // Deepgram UNIQUEMENT
       tr = stripGhostPhrases(tr); // phrases fantômes (« Sous-titrage Radio-Canada »…)
       if (tr && tr.phrases.length) {
         transcript = {
@@ -434,9 +428,7 @@ async function analyzeMaterialAudio(audioPath: string): Promise<MaterialAnalysis
   // Transcription (si voix) — best-effort ; sert aussi à typer music vs speech.
   let transcript: MaterialAnalysis["transcript"] = null;
   try {
-    let tr = isDeepgramAvailable() ? await transcribeViaDeepgram(audioPath) : null;
-    if (!tr && isGroqAvailable()) tr = await transcribeViaGroq(audioPath);
-    if (!tr) tr = await transcribeVideo(audioPath);
+    let tr = isDeepgramAvailable() ? await transcribeViaDeepgram(audioPath) : null; // Deepgram UNIQUEMENT
     tr = stripGhostPhrases(tr); // phrases fantômes (« Sous-titrage Radio-Canada »…)
     if (tr && tr.phrases.length) {
       transcript = {

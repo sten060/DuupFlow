@@ -194,11 +194,9 @@ async function buildSubtitleTrack(words: Word[], v: SubtitleVariant, at: { x: nu
 export async function transcribeWords(videoPath: string): Promise<Word[]> {
   try {
     const { transcribeViaDeepgram, isDeepgramAvailable } = await import("@/lib/ai-editor/transcribe-deepgram");
-    const { transcribeViaGroq, isGroqAvailable } = await import("@/lib/ai-editor/transcribe-groq");
     const { stripGhostPhrases } = await import("@/lib/ai-editor/asr-filter");
+    // Deepgram UNIQUEMENT (plus de repli Groq ni whisper local).
     let tr = isDeepgramAvailable() ? await transcribeViaDeepgram(videoPath) : null;
-    if (!tr && isGroqAvailable()) tr = await transcribeViaGroq(videoPath);
-    if (!tr) { const { transcribeVideo } = await import("@/lib/studio/transcribe"); tr = await transcribeVideo(videoPath); }
     tr = stripGhostPhrases(tr);
     if (!tr) return [];
     if (tr.words?.length) return tr.words.map((w) => ({ startSec: w.startSec, endSec: w.endSec, text: w.text }));
