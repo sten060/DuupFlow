@@ -12,6 +12,7 @@
 //     d'adresse interne, IP vérifiée AU MOMENT de la connexion, redirections
 //     revalidées, taille et durée plafonnées).
 
+import { fetchRetry } from "@/lib/http-retry";
 import fs from "fs/promises";
 import { createWriteStream } from "fs";
 import os from "os";
@@ -143,7 +144,8 @@ const DRIVE_API = "https://www.googleapis.com/drive/v3";
 type DriveMeta = { id: string; name: string; mimeType: string; size?: string };
 
 async function driveGetMeta(fileId: string, token: string): Promise<DriveMeta> {
-  const res = await fetch(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?fields=id,name,mimeType,size&supportsAllDrives=true`, {
+  const res = await fetchRetry(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?fields=id,name,mimeType,size&supportsAllDrives=true`, {
+    label: "drive", timeoutMs: 20_000,
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error(explainDriveError(res.status, await res.text().catch(() => "")));
@@ -154,9 +156,9 @@ async function driveGetMeta(fileId: string, token: string): Promise<DriveMeta> {
 export async function listDriveFolder(folderId: string, max = 10): Promise<DriveMeta[]> {
   const token = await driveAccessToken();
   const q = encodeURIComponent(`'${folderId.replace(/'/g, "")}' in parents and trashed = false`);
-  const res = await fetch(
+  const res = await fetchRetry(
     `${DRIVE_API}/files?q=${q}&fields=files(id,name,mimeType,size)&pageSize=100&orderBy=name&supportsAllDrives=true&includeItemsFromAllDrives=true`,
-    { headers: { Authorization: `Bearer ${token}` } },
+    { label: "drive", timeoutMs: 20_000, headers: { Authorization: `Bearer ${token}` } },
   );
   if (!res.ok) throw new Error(explainDriveError(res.status, await res.text().catch(() => "")));
   const files = ((await res.json()) as { files?: DriveMeta[] }).files ?? [];
@@ -177,6 +179,8 @@ export async function downloadDriveFile(fileId: string): Promise<Downloaded> {
     throw new Error(`« ${meta.name} » est trop lourd (${Math.round(Number(meta.size) / 1e6)} Mo, max 300 Mo).`);
   }
   const res = await fetch(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`, {
+    // Téléchargement complet (≤ 300 Mo) : 10 min max, sinon une connexion figée bloquait la tâche.
+    signal: AbortSignal.timeout(10 * 60_000),
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok || !res.body) throw new Error(explainDriveError(res.status, await res.text().catch(() => "")));

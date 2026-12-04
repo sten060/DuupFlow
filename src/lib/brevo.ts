@@ -80,7 +80,8 @@ export async function sendBrevoEmail({
 }): Promise<boolean> {
   const ok = await post("/smtp/email", {
     sender: { name: "DuupFlow", email: "hello@duupflow.com" },
-    to: [{ email: to, name: toName }],
+    // Brevo refuse un nom vide (400 « name is missing ») → on l'omet alors.
+    to: [toName ? { email: to, name: toName } : { email: to }],
     subject,
     htmlContent,
     ...(replyTo ? { replyTo: { email: replyTo } } : {}),

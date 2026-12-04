@@ -14,6 +14,7 @@
 //
 // Le dossier est recréé automatiquement s'il a été supprimé ou mis à la corbeille.
 
+import { fetchRetry } from "@/lib/http-retry";
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -103,6 +104,7 @@ export function driveAuthUrl(origin: string, state: string): string {
 
 export async function exchangeDriveCode(code: string, origin: string): Promise<{ refreshToken: string; email: string | null }> {
   const res = await fetch("https://oauth2.googleapis.com/token", {
+    signal: AbortSignal.timeout(30_000),
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -125,7 +127,8 @@ export async function exchangeDriveCode(code: string, origin: string): Promise<{
 }
 
 async function refreshAccessToken(refreshToken: string): Promise<string> {
-  const res = await fetch("https://oauth2.googleapis.com/token", {
+  const res = await fetchRetry("https://oauth2.googleapis.com/token", {
+    label: "drive/token", timeoutMs: 20_000,
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -199,12 +202,13 @@ export async function ownerDriveAccess(ownerId: string): Promise<{ token: string
 
   let folderId = link.export_folder_id;
   if (folderId) {
-    const r = await fetch(`${DRIVE_API}/files/${encodeURIComponent(folderId)}?fields=id,trashed`, { headers: { Authorization: `Bearer ${token}` } });
+    const r = await fetchRetry(`${DRIVE_API}/files/${encodeURIComponent(folderId)}?fields=id,trashed`, { label: "drive", timeoutMs: 20_000, headers: { Authorization: `Bearer ${token}` } });
     const f = r.ok ? ((await r.json()) as { trashed?: boolean }) : null;
     if (!f || f.trashed) folderId = null;
   }
   if (!folderId) {
     const r = await fetch(`${DRIVE_API}/files?fields=id`, {
+      signal: AbortSignal.timeout(30_000),
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ name: DRIVE_FOLDER_NAME, mimeType: "application/vnd.google-apps.folder" }),
@@ -234,7 +238,7 @@ async function findCreatorFolder(token: string, workspaceId: string): Promise<{ 
   const q = encodeURIComponent(
     `mimeType = 'application/vnd.google-apps.folder' and trashed = false and appProperties has { key='duupflowWorkspaceId' and value='${workspaceId}' }`,
   );
-  const r = await fetch(`${DRIVE_API}/files?q=${q}&fields=files(id,name)&pageSize=5`, { headers: { Authorization: `Bearer ${token}` } });
+  const r = await fetchRetry(`${DRIVE_API}/files?q=${q}&fields=files(id,name)&pageSize=5`, { label: "drive", timeoutMs: 20_000, headers: { Authorization: `Bearer ${token}` } });
   if (!r.ok) return null;
   return (((await r.json()) as { files?: { id: string; name: string }[] }).files ?? [])[0] ?? null;
 }
@@ -254,13 +258,14 @@ export async function ensureCreatorFolder(
 
   if (folder && cached) {
     // Le cache peut pointer vers un dossier supprimé entre-temps : vérification légère.
-    const r = await fetch(`${DRIVE_API}/files/${encodeURIComponent(folder.id)}?fields=id,trashed`, { headers: { Authorization: `Bearer ${token}` } });
+    const r = await fetchRetry(`${DRIVE_API}/files/${encodeURIComponent(folder.id)}?fields=id,trashed`, { label: "drive", timeoutMs: 20_000, headers: { Authorization: `Bearer ${token}` } });
     const f = r.ok ? ((await r.json()) as { trashed?: boolean }) : null;
     if (!f || f.trashed) folder = await findCreatorFolder(token, workspace.id);
   }
 
   if (!folder) {
     const r = await fetch(`${DRIVE_API}/files?fields=id,name`, {
+      signal: AbortSignal.timeout(30_000),
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({

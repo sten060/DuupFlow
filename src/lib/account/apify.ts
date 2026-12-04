@@ -11,6 +11,7 @@
 // proprement sur null. À confirmer/ajuster contre un vrai run.
 
 export { parseAccountUrl } from "./types";
+import { fetchRetry } from "@/lib/http-retry";
 import { parseAccountUrl } from "./types";
 import type {
   AccountTarget,
@@ -178,7 +179,11 @@ function withToken(url: string): string {
 async function runActor(actor: string, input: Record<string, unknown>): Promise<Record<string, any>[]> {
   const token = getToken();
   const url = `${APIFY_BASE}/acts/${actor}/run-sync-get-dataset-items?token=${encodeURIComponent(token)}`;
-  const res = await fetch(url, {
+  // run-sync : Apify attend au plus 300 s → 330 s max de notre côté (avant :
+  // aucune limite). UN seul essai : chaque run est facturé, et après un 502 le
+  // run continue souvent côté Apify → le relancer le paierait deux fois.
+  const res = await fetchRetry(url, {
+    label: "apify", timeoutMs: 330_000, tries: 1,
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),

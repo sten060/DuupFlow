@@ -14,6 +14,7 @@
 // (le Claude du user est multimodal et les VOIT). Coût quasi nul (petit JSON).
 // Dégradation douce : si l'IA échoue, plan heuristique (matière + hook en caption).
 
+import { fetchRetry } from "@/lib/http-retry";
 import { getProject } from "./store";
 import type { Project, ProjectMaterial } from "./store";
 import { renderVariant } from "./render";
@@ -144,7 +145,8 @@ async function askGroqForPlans(project: Project, count: number): Promise<unknown
   const key = process.env.GROQ_API_KEY;
   if (!key) return null;
   try {
-    const res = await fetch(GROQ_CHAT_URL, {
+    const res = await fetchRetry(GROQ_CHAT_URL, {
+      label: "groq/director", timeoutMs: 60_000, tries: 2,
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({

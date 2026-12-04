@@ -11,6 +11,7 @@
 //
 // Prérequis : DEEPGRAM_API_KEY (Railway + .env.local). ~0,26 $/h d'audio.
 
+import { fetchRetry } from "@/lib/http-retry";
 import fs from "fs/promises";
 import os from "os";
 import path from "path";
@@ -62,11 +63,12 @@ export async function transcribeViaDeepgram(mediaPath: string): Promise<Transcri
       filler_words: "true",
       utterances: "true", // segments de parole (VAD) → nos « phrases »
     });
-    const res = await fetch(`${DG_URL}?${params}`, {
+    // 3 essais : un 503/429 passager de Deepgram ne doit plus priver la vidéo de transcription.
+    const res = await fetchRetry(`${DG_URL}?${params}`, {
+      label: "deepgram", timeoutMs: 90_000, tries: 3,
       method: "POST",
       headers: { Authorization: `Token ${key}`, "Content-Type": "audio/mpeg" },
       body: new Uint8Array(buf),
-      signal: AbortSignal.timeout(90_000),
     });
     if (!res.ok) {
       console.warn("[ai-editor] Deepgram HTTP", res.status, (await res.text().catch(() => "")).slice(0, 200));

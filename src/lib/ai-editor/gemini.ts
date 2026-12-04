@@ -13,6 +13,7 @@
 // Aucune dépendance : appels REST bruts (fetch) à l'API Files + generateContent.
 // La clé est fournie par le user (jamais lue ici en clair) : process.env.GEMINI_API_KEY.
 
+import { fetchRetry } from "@/lib/http-retry";
 import fs from "fs/promises";
 import path from "path";
 
@@ -351,9 +352,22 @@ async function gfetch(url: string, init: RequestInit, timeoutMs: number): Promis
  *  Certaines clés récentes voient les alias nus (gemini-2.0-flash) mais les 404 à
  *  l'appel (« not available to new users ») → on préfère les noms versionnés/latest
  *  et on ESSAIE en cascade (un 404 est instantané et gratuit). */
+// La liste change rarement : on la garde 6 h au lieu de la redemander à CHAQUE
+// analyse (un appel de plus, et une panne de plus possible, à chaque fois).
+const MODELS_TTL_MS = 6 * 3600_000;
+const modelsCache = ((globalThis as { __duupGeminiModels?: Map<string, { at: number; list: string[] }> }).__duupGeminiModels ??= new Map());
+
 async function listCandidateModels(key: string): Promise<string[]> {
+  const hit = modelsCache.get(key);
+  if (hit && Date.now() - hit.at < MODELS_TTL_MS) return hit.list;
+  const list = await fetchCandidateModels(key);
+  if (list.length) modelsCache.set(key, { at: Date.now(), list });
+  return list;
+}
+
+async function fetchCandidateModels(key: string): Promise<string[]> {
   try {
-    const r = await gfetch(`${API}/v1beta/models?key=${key}`, { method: "GET" }, 20_000);
+    const r = await fetchRetry(`${API}/v1beta/models?key=${key}`, { label: "gemini/models", timeoutMs: 20_000, method: "GET" });
     if (!r.ok) { console.warn("[ai-editor/gemini] ListModels KO:", r.status); return []; }
     const j = await r.json().catch(() => null) as { models?: { name?: string; supportedGenerationMethods?: string[] }[] } | null;
     const all = (j?.models ?? [])
@@ -375,7 +389,10 @@ async function listCandidateModels(key: string): Promise<string[]> {
       if (/lite/.test(n)) s -= 40;                // lite = moins précis → à éviter
       if (/latest/.test(n)) s += 8;
       if (/-\d{3}$/.test(n)) s += 4;              // versionné explicite
-      if (/(preview|exp|thinking|omni)/.test(n)) s -= 60; // instable → seulement en dernier recours
+      // Préversion = instable (renommée/retirée sans préavis, souvent saturée) :
+      // VRAI dernier recours. Avant, -60 ne pesait rien face à la version (×100),
+      // donc une « 3.x-preview » passait devant un 2.5 stable.
+      if (/(preview|exp|thinking|omni)/.test(n)) s -= 1000;
       if (/^gemini-\d+(?:\.\d+)?-flash$/.test(n)) s -= 5;  // alias nu (parfois gaté) : léger malus, on tente quand même
       return s;
     };
@@ -386,7 +403,8 @@ async function listCandidateModels(key: string): Promise<string[]> {
 /** Envoie un fichier à l'API Files de Gemini et attend qu'il soit exploitable.
  *  Mutualisé entre l'analyse de RÉFÉRENCE et la description de MATIÈRE. */
 async function uploadToGemini(key: string, bytes: Buffer, mime: string): Promise<{ uri: string; mime: string } | null> {
-  const startRes = await gfetch(`${API}/upload/v1beta/files?key=${key}`, {
+  const startRes = await fetchRetry(`${API}/upload/v1beta/files?key=${key}`, {
+    label: "gemini/upload", timeoutMs: 60_000,
     method: "POST",
     headers: {
       "X-Goog-Upload-Protocol": "resumable",
@@ -396,14 +414,15 @@ async function uploadToGemini(key: string, bytes: Buffer, mime: string): Promise
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ file: { displayName: "material" } }),
-  }, 60_000);
+  });
   const uploadUrl = startRes.headers.get("x-goog-upload-url");
   if (!startRes.ok || !uploadUrl) return failWith(`ouverture de l'upload refusée (HTTP ${startRes.status})`);
-  const upRes = await gfetch(uploadUrl, {
+  const upRes = await fetchRetry(uploadUrl, {
+    label: "gemini/upload", timeoutMs: 180_000, tries: 2,
     method: "POST",
     headers: { "Content-Length": String(bytes.length), "X-Goog-Upload-Offset": "0", "X-Goog-Upload-Command": "upload, finalize" },
     body: new Uint8Array(bytes),
-  }, 180_000);
+  });
   if (!upRes.ok) return failWith(`envoi du fichier refusé (HTTP ${upRes.status})`);
   const upJson = await upRes.json().catch(() => null) as { file?: { name?: string; uri?: string; state?: string; mimeType?: string } } | null;
   const file = upJson?.file;
@@ -412,7 +431,7 @@ async function uploadToGemini(key: string, bytes: Buffer, mime: string): Promise
   const deadline = Date.now() + 120_000;
   while (state === "PROCESSING" && Date.now() < deadline) {
     await sleep(2500);
-    const st = await gfetch(`${API}/v1beta/${file.name}?key=${key}`, { method: "GET" }, 20_000);
+    const st = await fetchRetry(`${API}/v1beta/${file.name}?key=${key}`, { label: "gemini/file", timeoutMs: 20_000, method: "GET" });
     const j = await st.json().catch(() => null) as { state?: string; uri?: string; mimeType?: string } | null;
     if (j?.state) state = j.state;
     if (j?.uri) uri = j.uri;
@@ -572,7 +591,8 @@ export async function analyzeReferenceWithGemini(videoPath: string, cutStrips: C
     console.log(`[ai-editor/gemini] appel démarré · model=${model} fps=${fps} · ${(bytes.length / 1e6).toFixed(1)} Mo`);
 
     // 1) Démarrer un upload résumable (Files API).
-    const startRes = await gfetch(`${API}/upload/v1beta/files?key=${key}`, {
+    const startRes = await fetchRetry(`${API}/upload/v1beta/files?key=${key}`, {
+      label: "gemini/upload", timeoutMs: 60_000,
       method: "POST",
       headers: {
         "X-Goog-Upload-Protocol": "resumable",
@@ -582,14 +602,15 @@ export async function analyzeReferenceWithGemini(videoPath: string, cutStrips: C
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ file: { displayName: "reference" } }),
-    }, 60_000);
+    });
     const uploadUrl = startRes.headers.get("x-goog-upload-url");
     if (!startRes.ok || !uploadUrl) {
       return failWith(`ouverture de l'upload refusée (HTTP ${startRes.status})${startRes.status === 429 ? " — quota/débit dépassé" : ""}`);
     }
 
     // 2) Envoyer les octets + finaliser.
-    const upRes = await gfetch(uploadUrl, {
+    const upRes = await fetchRetry(uploadUrl, {
+      label: "gemini/upload", timeoutMs: 180_000, tries: 2,
       method: "POST",
       headers: {
         "Content-Length": String(bytes.length),
@@ -597,7 +618,7 @@ export async function analyzeReferenceWithGemini(videoPath: string, cutStrips: C
         "X-Goog-Upload-Command": "upload, finalize",
       },
       body: new Uint8Array(bytes),
-    }, 180_000);
+    });
     if (!upRes.ok) return failWith(`envoi du fichier refusé (HTTP ${upRes.status}, ${(bytes.length / 1e6).toFixed(1)} Mo)`);
     const upJson = await upRes.json().catch(() => null) as { file?: { name?: string; uri?: string; state?: string; mimeType?: string } } | null;
     const file = upJson?.file;
@@ -610,7 +631,7 @@ export async function analyzeReferenceWithGemini(videoPath: string, cutStrips: C
     const deadline = Date.now() + 120_000;
     while (state === "PROCESSING" && Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 2500));
-      const st = await gfetch(`${API}/v1beta/${file.name}?key=${key}`, { method: "GET" }, 20_000);
+      const st = await fetchRetry(`${API}/v1beta/${file.name}?key=${key}`, { label: "gemini/file", timeoutMs: 20_000, method: "GET" });
       const stJson = await st.json().catch(() => null) as { state?: string; uri?: string; mimeType?: string } | null;
       if (stJson?.state) state = stJson.state;
       if (stJson?.uri) uri = stJson.uri;

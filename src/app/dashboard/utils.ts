@@ -183,6 +183,22 @@ export async function cleanupOldFiles(maxAgeMs = 1 * 60 * 60 * 1000): Promise<nu
           } catch {}
         })
     );
+    // 3) Dossiers de travail orphelins (duup_cut_*, duup_kf_*, duup_render_*…).
+    //    Créés par mkdtemp et normalement effacés en fin de tâche, mais un
+    //    plantage ou une mise à jour les laissait là pour toujours (seuls les
+    //    FICHIERS étaient ramassés). Même plancher de 6 h depuis la dernière
+    //    écriture dedans → jamais le dossier d'une tâche encore vivante.
+    await Promise.all(
+      entries
+        .filter((e) => e.isDirectory() && e.name.startsWith("duup_"))
+        .map(async (e) => {
+          const dp = path.join(tmp, e.name);
+          try {
+            const stat = await fs.stat(dp);
+            if (now - stat.mtimeMs > TMP_ORPHAN_MS) { await fs.rm(dp, { recursive: true, force: true }); deleted++; }
+          } catch {}
+        })
+    );
   } catch {}
 
   return deleted;

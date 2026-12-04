@@ -239,6 +239,7 @@ async function uploadResumable(
   const init = await fetch(
     "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,name,webViewLink",
     {
+      signal: AbortSignal.timeout(30_000),
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -264,6 +265,8 @@ async function uploadResumable(
       let res: Response;
       try {
         res = await fetch(session, {
+          // Bloc figé → erreur au bout de 2 min, rattrapée par la reprise ci-dessous.
+          signal: AbortSignal.timeout(120_000),
           method: "PUT",
           headers: { "Content-Length": String(len), "Content-Range": `bytes ${offset}-${offset + len - 1}/${size}` },
           body: buf,

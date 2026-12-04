@@ -34,6 +34,17 @@ export async function register() {
       startJobJournal({ sweep: true });
     }
 
+    // Ménage du disque (toutes les 6 h) + veilleur qui envoie un email quand
+    // ça va mal (échecs en rafale, disque plein, file saturée). Prod uniquement.
+    if (process.env.NODE_ENV === "production" || process.env.JANITOR === "1") {
+      const { startJanitor } = await import("@/lib/janitor");
+      startJanitor();
+    }
+    if (process.env.NODE_ENV === "production" || process.env.ALERTS === "1") {
+      const { startAlerts } = await import("@/lib/alerts");
+      startAlerts();
+    }
+
     // Plafond des fils de sharp (libvips) pour TOUT le serveur, dès le boot.
     // Avant, il n'était posé qu'au premier import du limiteur d'images : les
     // modules qui importaient sharp directement ouvraient un fil par cœur vu.
