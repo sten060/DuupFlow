@@ -1,7 +1,7 @@
 // Qui a le droit d'entrer dans l'espace admin ? TROIS conditions :
 //   1. être connecté ;
-//   2. être sur la liste : ADMIN_EMAILS (emails séparés par des virgules) ou
-//      ADMIN_USER_ID — aucune des deux définie → personne n'entre ;
+//   2. être sur la liste ADMIN_EMAILS (emails séparés par des virgules) —
+//      vide → personne n'entre (ADMIN_USER_ID n'ouvre PLUS l'admin) ;
 //   3. avoir confirmé par email (lien reçu, pass valable 12 h) — lib/admin/gate.
 // Un compte hors liste voit une page 404 : on ne révèle même pas que l'admin existe.
 
@@ -12,8 +12,8 @@ import { hasAdminPass } from "@/lib/admin/gate";
 
 export function isAdmin(user: { id: string; email?: string | null } | null | undefined): boolean {
   if (!user) return false;
-  const id = process.env.ADMIN_USER_ID?.trim();
-  if (id && user.id === id) return true;
+  // ADMIN_EMAILS SEULEMENT (décision Sten 04/12) : l'ancien ADMIN_USER_ID pointait
+  // vers son compte client classique et lui ouvrait l'admin — retiré volontairement.
   const emails = (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
   return !!user.email && emails.includes(user.email.toLowerCase());
 }
