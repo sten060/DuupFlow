@@ -982,7 +982,7 @@ export default function VideoFormSimpleClient() {
         <TrialCreditsPill />
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <TutorialVideoButton src="/tutorials/tuto-duplication-video-mode-simple-v2-fr.mp4" poster="/tutorials/tuto-duplication-video-mode-simple-v2-fr.jpg" title={t("dashboard.videosSimple.title")} />
+        <TutorialVideoButton src="/tutorials/tuto-duplication-video-mode-simple-v2-fr.mp4" poster="/tutorials/tuto-duplication-video-mode-simple-v2-fr.jpg" srcEn="/tutorials/tuto-duplication-us.mp4" posterEn="/tutorials/tuto-duplication-us.jpg" title={t("dashboard.videosSimple.title")} />
         <ModuleHelp slug="duplication-video" />
       </div>
     </div>

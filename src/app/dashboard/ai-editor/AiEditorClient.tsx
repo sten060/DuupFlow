@@ -615,7 +615,7 @@ export default function AiEditorClient() {
           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-3xl font-extrabold tracking-tight text-[var(--app-text)]">{t("dashboard.aiEditor.title")}</h1>
             <div className="flex items-center gap-2">
-              <TutorialVideoButton src="/tutorials/tuto-editeur-ia-fr.mp4" poster="/tutorials/tuto-editeur-ia-fr.jpg" title={t("dashboard.aiEditor.title")} />
+              <TutorialVideoButton src="/tutorials/tuto-editeur-ia-fr.mp4" poster="/tutorials/tuto-editeur-ia-fr.jpg" srcEn="/tutorials/tuto-editeur-ia-us.mp4" posterEn="/tutorials/tuto-editeur-ia-us.jpg" title={t("dashboard.aiEditor.title")} />
               <ModuleHelp slug="editeur-ia" />
             </div>
           </div>

@@ -4,13 +4,18 @@
 // centre de l'écran, tout le reste est flouté. Échap ou clic à côté = fermer.
 // Style de la pastille (texture + néon qui tourne sur le bord) : .tuto-pill
 // dans globals.css. Vidéos : public/tutorials/ (720p, son, faststart).
+// srcEn/posterEn : version US affichée hors français (sinon repli sur la FR).
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale } from "@/lib/i18n/context";
 
-export default function TutorialVideoButton({ src, poster, title }: { src: string; poster?: string; title?: string }) {
+export default function TutorialVideoButton({
+  src, poster, srcEn, posterEn, title,
+}: { src: string; poster?: string; srcEn?: string; posterEn?: string; title?: string }) {
   const fr = useLocale() === "fr";
+  const videoSrc = !fr && srcEn ? srcEn : src;
+  const videoPoster = !fr && srcEn ? posterEn : poster;
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -49,8 +54,8 @@ export default function TutorialVideoButton({ src, poster, title }: { src: strin
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
             </button>
             <video
-              src={src}
-              poster={poster}
+              src={videoSrc}
+              poster={videoPoster}
               controls
               autoPlay
               playsInline
