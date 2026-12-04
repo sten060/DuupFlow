@@ -175,7 +175,7 @@ async function runExportTracked(job: DriveExportJob): Promise<void> {
     job.finishedAt = Date.now();
     console.error(`[drive-export] ${job.id} échec dur`, e);
   } finally {
-    await entry.settle(job.status === "done" ? "done" : "failed").catch(() => {});
+    await entry.settle(job.status === "done" ? "done" : "failed", undefined, job.error).catch(() => {});
   }
 }
 

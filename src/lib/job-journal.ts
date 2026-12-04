@@ -109,7 +109,7 @@ export class JobHandle {
    * ferme la ligne. Sans effet si la tâche a déjà été soldée (ou interrompue
    * par l'arrêt du serveur, qui a alors déjà rendu le quota).
    */
-  async settle(status: "done" | "failed" | "stopped", delivered = this.delivered): Promise<void> {
+  async settle(status: "done" | "failed" | "stopped", delivered = this.delivered, failReason?: string | null): Promise<void> {
     if (this.settled) return;
     this.settled = true;
     S.running.delete(this);
@@ -131,6 +131,11 @@ export class JobHandle {
     }
     if (data && data.length === 1) await refund(this.userId, this.quota, unused);
     // 0 ligne : déjà interrompue → quota déjà rendu par l'interruption.
+    // Raison de l'échec (espace admin) : écriture SÉPARÉE, ignorée si la
+    // colonne n'existe pas encore (migration 064 non appliquée).
+    if (failReason && status !== "done") {
+      await createAdminClient().from("server_jobs").update({ error: String(failReason).slice(0, 500) }).eq("id", this.id).then(() => {}, () => {});
+    }
   }
 
   /** Interruption (arrêt du serveur) : même bascule exclusive que settle(). */

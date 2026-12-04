@@ -61,11 +61,11 @@ export async function POST(req: NextRequest) {
   try {
     res = await directVariants(sk, projectId, count);
   } catch (err) {
-    await job.settle("failed", 0);
+    await job.settle("failed", 0, (err as Error)?.message);
     throw err;
   }
   if ("error" in res) {
-    await job.settle("failed", 0);
+    await job.settle("failed", 0, res.error);
     return NextResponse.json({ error: res.error }, { status: 422 });
   }
 

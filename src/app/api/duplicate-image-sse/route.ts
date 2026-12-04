@@ -169,6 +169,7 @@ export async function POST(req: Request) {
   const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
 
   let processedOk = 0;
+  let imgFailReason: string | null = null; // raison technique, pour l'espace admin
   const jobEntry: { events: object[]; done: boolean } = { events: [], done: false };
   if (jobId) imageJobRegistry.set(jobId, jobEntry);
 
@@ -263,6 +264,7 @@ export async function POST(req: Request) {
         send({ percent: 100, msg: "Terminé ✔", done: true, processedOk, usageWarning });
       } catch (e: any) {
         console.error("[duplicate-image] error:", e?.message);
+        imgFailReason = `[IMG-002] ${e?.message ?? "erreur inconnue"}`;
         send({ error: true, msg: t("errors.image.processingFailed"), code: "IMG-002" });
       } finally {
         clearInterval(keepalive);
@@ -275,7 +277,7 @@ export async function POST(req: Request) {
         // journal analytique que ce qui a réellement été livré.
         if (usageCheck.userId) {
           // Rend (réservé − livré), une seule fois même si l'arrêt du serveur s'en est déjà chargé.
-          void job.settle(processedOk > 0 ? "done" : "failed", processedOk).catch(console.error);
+          void job.settle(processedOk > 0 ? "done" : "failed", processedOk, imgFailReason ?? (processedOk ? null : "Aucune image produite")).catch(console.error);
           if (processedOk > 0) void logUsageEvent(usageCheck.userId, "images", processedOk, {
             storeKey: userId, // clé du dossier = créateur affiché
             origin: "dashboard",

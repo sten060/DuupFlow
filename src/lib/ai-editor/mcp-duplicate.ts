@@ -186,7 +186,7 @@ export async function startVideoDuplication(userId: string, storeKey: string, ar
       job.message = (e as Error)?.message?.slice(0, 300) || "Duplication échouée.";
     } finally {
       const produced = job.outputs.length;
-      await lease.settle(job.status === "done" ? "done" : "failed", produced).catch(() => {});
+      await lease.settle(job.status === "done" ? "done" : "failed", produced, job.status === "done" ? null : job.message).catch(() => {});
       if (produced) void logUsageEvent(userId, "videos", produced, { storeKey, origin: "mcp", label: sources[0]?.name ?? null });
       job.progress = 100;
       job.finishedAt = Date.now();

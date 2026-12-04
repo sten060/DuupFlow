@@ -270,7 +270,7 @@ export async function startAiDupJob(input: {
       }
       job.progress = 100;
       job.finishedAt = Date.now();
-      await lease.settle(job.status === "done" ? "done" : "failed", Math.max(0, cost - job.releasedUnits)).catch(() => {});
+      await lease.settle(job.status === "done" ? "done" : "failed", Math.max(0, cost - job.releasedUnits), job.error).catch(() => {});
       await saveHistory(job, historyMeta);
     }
   })();

@@ -218,6 +218,7 @@ export async function POST(req: Request) {
 
       let errorCode = "VID-004";
       let generationSucceeded = false;
+      let failReason: string | null = null; // raison technique, pour l'espace admin
       let stopped = false;
       let deliveredCount = 0;
 
@@ -392,6 +393,7 @@ export async function POST(req: Request) {
           ? t("errors.video.vid003")
           : t("errors.video.unexpected");
         console.error(`[duplicate-video] ${errorCode}:`, rawMsg);
+        failReason = `[${errorCode}] ${rawMsg || userMsg}`;
         send({ percent: -1, msg: `[${errorCode}] ${userMsg}`, error: true, code: errorCode });
       } finally {
         clearInterval(keepalive);
@@ -411,7 +413,7 @@ export async function POST(req: Request) {
         if (usageUserId) {
           // Rend (réservé − livré) — une seule fois, même si l'arrêt du serveur
           // a interrompu la tâche entre-temps (le carnet arbitre).
-          await job.settle(generationSucceeded ? (stopped ? "stopped" : "done") : "failed", deliveredCount).catch(console.error);
+          await job.settle(generationSucceeded ? (stopped ? "stopped" : "done") : "failed", deliveredCount, failReason).catch(console.error);
           // Journal analytique : la quantité LIVRÉE (la réservation, elle, n'écrit
           // rien — sinon un job à moitié raté serait sur-compté dans les stats).
           if (deliveredCount > 0) void logUsageEvent(usageUserId, "videos", deliveredCount, {

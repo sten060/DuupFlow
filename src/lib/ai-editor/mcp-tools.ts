@@ -1260,7 +1260,7 @@ async function callToolScoped(userId: string, storeKey: string, name: string, ar
     if ("blocked" in guard) return { content: [guard.blocked], isError: true };
     const job = startRenderJob(storeKey, project.id, stripDisplayOpts(args ?? {}) as unknown as EditPlan, {
       onDone: () => { void guard.lease?.settle("done", 1); void logUsageEvent(userId, "videos", 1, { storeKey, origin: "ai_editor" }); void logAiEditorRender(userId, { storeKey }); }, // quota déjà réservé
-      onFailed: () => { void guard.lease?.settle("failed", 0); }, // rien produit → on rend l'unité
+      onFailed: (j) => { void guard.lease?.settle("failed", 0, j.error); }, // rien produit → on rend l'unité
     });
     return { content: await jobContent(await firstWait(job), wantImages(args, true)) };
   }
@@ -1590,7 +1590,7 @@ async function callToolScoped(userId: string, storeKey: string, name: string, ar
     const job = startRenderJob(storeKey, project.id, merged, {
       derivedFrom: v.id,
       onDone: () => { void guard.lease?.settle("done", 1); void logUsageEvent(userId, "videos", 1, { storeKey, origin: "ai_editor" }); void logAiEditorRender(userId, { storeKey }); },
-      onFailed: () => { void guard.lease?.settle("failed", 0); },
+      onFailed: (j) => { void guard.lease?.settle("failed", 0, j.error); },
     });
     return { content: await jobContent(await firstWait(job), wantImages(args, true)) };
   }
