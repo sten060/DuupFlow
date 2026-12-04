@@ -8,6 +8,7 @@ import { processVideos, VideoInputError } from "@/app/dashboard/videos/processVi
 import { getOutDirForCurrentUser, cleanupOldFiles } from "@/app/dashboard/utils";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkUsage, reserveUsage, releaseUsage, logUsageEvent } from "@/lib/usage";
+import { openJob } from "@/lib/job-journal";
 import { hasProFeatures, maxVideoHeightForPlan } from "@/lib/plans";
 import { jobRegistry, type JobEntry } from "./jobRegistry";
 
@@ -183,9 +184,14 @@ export async function POST(req: Request) {
   const hasDirectUploads = directUploadIds.length > 0;
 
   const usageUserId = usageCheck.userId;
-  // Payé par un crédit d'essai ? La restitution de fin de job doit rendre un
-  // crédit, pas du quota — qui n'a jamais été débité.
-  const usageSurCredit = reservation.trialCredit === true;
+  // Carnet des tâches : si le serveur s'éteint en plein travail (mise à jour),
+  // le quota non livré est rendu et le client prévenu (lib/job-journal).
+  const job = await openJob({
+    kind: "video_dup",
+    userId: usageUserId,
+    label: fileNames.length > 1 ? `${fileNames[0]} +${fileNames.length - 1}` : fileNames[0] ?? null,
+    quota: { type: "videos", count: requestedCount, trialCredit: reservation.trialCredit === true },
+  });
 
   // Register job — reconnects will find it here. jobAbort is fired by the /stop
   // route to actually halt server-side encoding (which otherwise survives a
@@ -283,6 +289,7 @@ export async function POST(req: Request) {
           preDownloadedFiles,
           hasVolume
             ? async (outPath) => {
+                job.setDelivered(job.delivered + 1); // déjà chez le client : jamais rendu
                 const name = path.basename(outPath);
                 send({ fileReady: { name, url: `/api/out/${userId}/${name}` } });
               }
@@ -402,8 +409,9 @@ export async function POST(req: Request) {
         // qui n'a pas été produit (fichier rejeté à la sonde, copie en échec,
         // arrêt manuel, ou job entièrement raté). Le user ne paie que le livré.
         if (usageUserId) {
-          const unused = requestedCount - deliveredCount;
-          if (unused > 0) await releaseUsage(usageUserId, "videos", unused, usageSurCredit).catch(console.error);
+          // Rend (réservé − livré) — une seule fois, même si l'arrêt du serveur
+          // a interrompu la tâche entre-temps (le carnet arbitre).
+          await job.settle(generationSucceeded ? (stopped ? "stopped" : "done") : "failed", deliveredCount).catch(console.error);
           // Journal analytique : la quantité LIVRÉE (la réservation, elle, n'écrit
           // rien — sinon un job à moitié raté serait sur-compté dans les stats).
           if (deliveredCount > 0) void logUsageEvent(usageUserId, "videos", deliveredCount, {

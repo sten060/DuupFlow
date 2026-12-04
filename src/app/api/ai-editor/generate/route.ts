@@ -10,7 +10,8 @@
 import { requirePaidPlan } from "@/lib/plan-gate";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { reserveUsage, releaseUsage, logUsageEvent, logAiEditorRender } from "@/lib/usage";
+import { reserveUsage, logUsageEvent, logAiEditorRender } from "@/lib/usage";
+import { openJob } from "@/lib/job-journal";
 import { directVariants } from "@/lib/ai-editor/director";
 import { getLatestProject } from "@/lib/ai-editor/store";
 import { editorScopeForUser } from "@/lib/ai-editor/scope";
@@ -54,15 +55,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: usage.message || "Quota atteint.", quota: true }, { status: 402 });
   }
 
-  const res = await directVariants(sk, projectId, count);
+  // Carnet des tâches : interruption par une mise à jour → quota rendu (lib/job-journal).
+  const job = await openJob({ kind: "ai_editor_generate", userId: user.id, label: projectId, quota: { type: "videos", count, trialCredit: usage.trialCredit === true } });
+  let res: Awaited<ReturnType<typeof directVariants>>;
+  try {
+    res = await directVariants(sk, projectId, count);
+  } catch (err) {
+    await job.settle("failed", 0);
+    throw err;
+  }
   if ("error" in res) {
-    await releaseUsage(user.id, "videos", count, usage.trialCredit).catch(() => {});
+    await job.settle("failed", 0);
     return NextResponse.json({ error: res.error }, { status: 422 });
   }
 
   // Ne facture QUE les variantes réellement rendues.
-  const unused = count - res.variants.length;
-  if (unused > 0) await releaseUsage(user.id, "videos", unused, usage.trialCredit).catch(() => {});
+  await job.settle("done", res.variants.length);
   if (res.variants.length) {
     void logUsageEvent(user.id, "videos", res.variants.length, { storeKey: sk, origin: "ai_editor" });
     void logAiEditorRender(user.id, { storeKey: sk, qty: res.variants.length });

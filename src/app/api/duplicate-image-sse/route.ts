@@ -8,6 +8,7 @@ import fs from "fs/promises";
 import { getServerT } from "@/lib/i18n/server";
 import { getOutDirForCurrentUser, cleanupOldFiles } from "@/app/dashboard/utils";
 import { checkUsage, reserveUsage, releaseUsage, logUsageEvent } from "@/lib/usage";
+import { openJob } from "@/lib/job-journal";
 import { runImageOp } from "@/lib/imageProcessingLimiter";
 import { imageJobRegistry } from "./jobRegistry";
 import { processImage, randHex, type Flags } from "@/lib/image-pipeline";
@@ -156,6 +157,14 @@ export async function POST(req: Request) {
 
   const VALID_PREFIX = path.join(os.tmpdir(), "duup_direct_");
 
+  // Carnet des tâches : interruption par une mise à jour → quota non livré rendu (lib/job-journal).
+  const job = await openJob({
+    kind: "image_dup",
+    userId: usageCheck.userId,
+    label: fileNames.length > 1 ? `${fileNames[0]} +${fileNames.length - 1}` : fileNames[0] ?? null,
+    quota: { type: "images", count: totalImages, trialCredit: reservation.trialCredit === true },
+  });
+
   const now = new Date();
   const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
 
@@ -223,6 +232,7 @@ export async function POST(req: Request) {
 
               done++;
               processedOk++;
+              job.setDelivered(processedOk);
               const pct = Math.round((done / totalTasks) * 100);
               const url = `/api/out/${userId}/${outName}`;
 
@@ -264,8 +274,8 @@ export async function POST(req: Request) {
         // été produit (lot interrompu, image en échec), et on ne trace dans le
         // journal analytique que ce qui a réellement été livré.
         if (usageCheck.userId) {
-          const unused = totalImages - processedOk;
-          if (unused > 0) releaseUsage(usageCheck.userId, "images", unused, reservation.trialCredit).catch(console.error);
+          // Rend (réservé − livré), une seule fois même si l'arrêt du serveur s'en est déjà chargé.
+          void job.settle(processedOk > 0 ? "done" : "failed", processedOk).catch(console.error);
           if (processedOk > 0) void logUsageEvent(usageCheck.userId, "images", processedOk, {
             storeKey: userId, // clé du dossier = créateur affiché
             origin: "dashboard",

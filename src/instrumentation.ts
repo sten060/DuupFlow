@@ -25,6 +25,15 @@ export async function register() {
 
     liftRequestTimeout();
 
+    // Carnet des tâches longues (lib/job-journal) : arrêt propre sur SIGTERM
+    // (mise à jour Railway) + reprise des tâches orphelines (quota non livré
+    // rendu, client prévenu). Production uniquement — un `next dev` local
+    // partage la même base (JOB_JOURNAL=1 pour forcer en local).
+    if (process.env.NODE_ENV === "production" || process.env.JOB_JOURNAL === "1") {
+      const { startJobJournal } = await import("@/lib/job-journal");
+      startJobJournal({ sweep: true });
+    }
+
     // Plafond des fils de sharp (libvips) pour TOUT le serveur, dès le boot.
     // Avant, il n'était posé qu'au premier import du limiteur d'images : les
     // modules qui importaient sharp directement ouvraient un fil par cœur vu.

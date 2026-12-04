@@ -21,7 +21,8 @@ import os from "os";
 import path from "path";
 import { getActiveProject, createProject, materialAbsPath, type ProjectMaterial } from "./store";
 import { downloadPublicUrl, ingestMaterialFile } from "./material-ingest";
-import { reserveUsage, releaseUsage, logUsageEvent } from "@/lib/usage";
+import { reserveUsage, logUsageEvent } from "@/lib/usage";
+import { openJob } from "@/lib/job-journal";
 import { isUserOnFreePlan } from "@/lib/plan-gate";
 import { maxVideoHeightForPlan } from "@/lib/plans";
 
@@ -154,6 +155,9 @@ export async function startVideoDuplication(userId: string, storeKey: string, ar
     fd.append("singles", "{}");
   }
 
+  // Carnet des tâches : interruption par une mise à jour → quota non livré rendu.
+  const lease = await openJob({ kind: "mcp_dup", userId, label: sources[0]?.name ?? null, quota: { type: "videos", count: requested, trialCredit: res.trialCredit } });
+
   const job: DupJob = {
     id: `dup_${Math.random().toString(36).slice(2, 10)}`,
     storeKey, userId, status: "running", progress: 0, message: "Démarrage…",
@@ -171,6 +175,7 @@ export async function startVideoDuplication(userId: string, storeKey: string, ar
         async (pct, msg) => { job.progress = Math.min(99, Math.round(pct)); job.message = msg; },
         workDir,
         sources.map((s) => ({ name: s.name, tmpPath: s.tmpPath })),
+        async () => { lease.setDelivered(lease.delivered + 1); }, // copie écrite → gardée quoi qu'il arrive
       );
       job.outputs = out.outputPaths.map((p) => path.basename(p));
       if (out.rejectedFiles.length) job.warnings.push(...out.rejectedFiles);
@@ -181,7 +186,7 @@ export async function startVideoDuplication(userId: string, storeKey: string, ar
       job.message = (e as Error)?.message?.slice(0, 300) || "Duplication échouée.";
     } finally {
       const produced = job.outputs.length;
-      if (produced < requested) await releaseUsage(userId, "videos", requested - produced, res.trialCredit).catch(() => {});
+      await lease.settle(job.status === "done" ? "done" : "failed", produced).catch(() => {});
       if (produced) void logUsageEvent(userId, "videos", produced, { storeKey, origin: "mcp", label: sources[0]?.name ?? null });
       job.progress = 100;
       job.finishedAt = Date.now();
@@ -229,8 +234,9 @@ export async function duplicateImages(userId: string, storeKey: string, args: Re
     iphoneMeta: args.iphone_meta === true,
   };
 
+  const lease = await openJob({ kind: "mcp_dup", userId, label: sources[0]?.name ?? null, quota: { type: "images", count: requested, trialCredit: res.trialCredit } });
   const outDir = creatorOutDir(storeKey);
-  await fs.mkdir(outDir, { recursive: true });
+  await fs.mkdir(outDir, { recursive: true }).catch(async (e) => { await lease.settle("failed", 0); throw e; });
   const now = new Date();
   const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
   const { processImage } = await import("@/lib/image-pipeline");
@@ -249,13 +255,14 @@ export async function duplicateImages(userId: string, storeKey: string, args: Re
           const outName = `IMG_${stamp}_${i + 1}_c${c + 1}_${Date.now()}${Math.random().toString(16).slice(2, 10)}${outExt}`;
           await fs.writeFile(path.join(outDir, outName), data);
           outputs.push(outName);
+          lease.setDelivered(outputs.length);
         } catch (e) {
           errors.push(`${src.name} copie ${c + 1} — ${(e as Error).message}`);
         }
       }
     }
   } finally {
-    if (outputs.length < requested) await releaseUsage(userId, "images", requested - outputs.length, res.trialCredit).catch(() => {});
+    await lease.settle(outputs.length ? "done" : "failed", outputs.length).catch(() => {});
     if (outputs.length) void logUsageEvent(userId, "images", outputs.length, { storeKey, origin: "mcp", label: sources[0]?.name ?? null });
     await cleanup(sources);
   }

@@ -14,7 +14,8 @@
 // le dossier du créateur).
 
 import { getProject, materialAbsPath } from "@/lib/ai-editor/store";
-import { reserveUsage, releaseUsage, logUsageEvent } from "@/lib/usage";
+import { reserveUsage, logUsageEvent } from "@/lib/usage";
+import { openJob } from "@/lib/job-journal";
 import { isUserOnFreePlan } from "@/lib/plan-gate";
 import { maxVideoHeightForPlan } from "@/lib/plans";
 import {
@@ -163,10 +164,12 @@ export async function startAiDupJob(input: {
   void saveHistory(job, historyMeta);
 
   const unit = AI_DUP_COST_PER_COPY[mode];
+  // Carnet des tâches : le quota non livré est rendu en fin de job, ou par
+  // l'arrêt du serveur si une mise à jour interrompt la fabrication.
+  const lease = await openJob({ kind: "ai_auto", userId: input.userId, label: material.name, quota: { type: "videos", count: cost, trialCredit: reservation.trialCredit === true } });
   const release = async (units: number) => {
     if (units <= 0) return;
-    job.releasedUnits += units;
-    await releaseUsage(input.userId, "videos", units, reservation.trialCredit).catch(() => {});
+    job.releasedUnits += units; // rendu pour de bon à la fin (lease.settle)
   };
 
   const billing = mode === "variations"
@@ -224,6 +227,7 @@ export async function startAiDupJob(input: {
                 job.plan!.copies[copy.index] = copy;
                 Object.assign(res, { status: "done", fileName: out.fileName, sizeBytes: out.sizeBytes, summary: summarizeCopy(copy, out.deviceLabel), error: undefined });
                 void logUsageEvent(input.userId, "videos", unit, { storeKey: input.storeKey, origin: "ai_auto", label: material.name });
+                lease.setDelivered(lease.delivered + unit);
                 break;
               }
               failure = { problems: v.problems, reason: problemsLabel(v.problems) };
@@ -266,6 +270,7 @@ export async function startAiDupJob(input: {
       }
       job.progress = 100;
       job.finishedAt = Date.now();
+      await lease.settle(job.status === "done" ? "done" : "failed", Math.max(0, cost - job.releasedUnits)).catch(() => {});
       await saveHistory(job, historyMeta);
     }
   })();

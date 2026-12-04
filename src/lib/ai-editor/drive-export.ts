@@ -16,6 +16,7 @@
 // Envoi « resumable » par blocs de 16 Mo avec reprise : une coupure réseau sur
 // une grosse vidéo ne fait pas tout recommencer.
 
+import { openJob } from "@/lib/job-journal";
 import fs from "fs/promises";
 import path from "path";
 import { getProject, projectPaths } from "./store";
@@ -115,12 +116,7 @@ export async function startDriveExport(opts: {
       startedAt: Date.now(),
     };
     JOBS.set(job.id, job);
-    void runExport(job).catch((e) => {
-      job.status = "failed";
-      job.error = (e as Error)?.message ?? "Export interrompu.";
-      job.finishedAt = Date.now();
-      console.error(`[drive-export] ${job.id} échec dur`, e);
-    });
+    void runExportTracked(job);
     return job;
   }
 
@@ -163,13 +159,24 @@ export async function startDriveExport(opts: {
   };
   JOBS.set(job.id, job);
 
-  void runExport(job).catch((e) => {
+  void runExportTracked(job);
+  return job;
+}
+
+/** runExport + inscription au carnet des tâches : si une mise à jour coupe
+ *  l'export, le client en est prévenu dans la cloche (lib/job-journal). */
+async function runExportTracked(job: DriveExportJob): Promise<void> {
+  const entry = await openJob({ kind: "drive_export", userId: job.userId, label: `${job.files.length} fichier(s) → ${job.folderName}` });
+  try {
+    await runExport(job);
+  } catch (e) {
     job.status = "failed";
     job.error = (e as Error)?.message ?? "Export interrompu.";
     job.finishedAt = Date.now();
     console.error(`[drive-export] ${job.id} échec dur`, e);
-  });
-  return job;
+  } finally {
+    await entry.settle(job.status === "done" ? "done" : "failed").catch(() => {});
+  }
 }
 
 async function runExport(job: DriveExportJob): Promise<void> {

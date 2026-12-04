@@ -119,6 +119,12 @@ export async function getProject(userId: string, projectId: string): Promise<Pro
     const p = JSON.parse(await fs.readFile(projectFile(userId, projectId), "utf8")) as Project;
     if (!Array.isArray(p.variants)) p.variants = []; // rétro-compat
     if (!Array.isArray(p.materials)) p.materials = [];
+    // Analyse coupée par un redémarrage → relancée (sinon « en cours » pour toujours).
+    for (const m of p.materials) {
+      if (m.status === "analyzing") {
+        void import("./material-ingest").then((x) => x.resumeOrphanAnalysis(userId, projectId, m)).catch(() => {});
+      }
+    }
     return p;
   } catch {
     return null;

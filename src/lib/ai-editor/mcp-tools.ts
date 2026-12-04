@@ -14,7 +14,8 @@ import type { EditPlan } from "./render";
 import { CAPTION_FONTS, fontCatalogLines } from "./font-catalog";
 import { GAP_BLANK_SEC, BLANK_MAX_RATIO, GAP_MICRO_SEC, GAP_EDGE_TRIM_FALLBACK_SEC, RETAKE_NGRAM, RETAKE_CHAIN_GAP_SEC, RETAKE_STRICT_GAP_SEC, RETAKE_MIN_SPAN_SEC, REF_IMAGES_SHOWN, MCP_IMAGE_WIDTH, MCP_IMAGE_QUALITY } from "./analysis-config";
 import { analyzeColor } from "./ref-profile";
-import { reserveUsage, releaseUsage, logUsageEvent, logAiEditorRender } from "@/lib/usage";
+import { reserveUsage, logUsageEvent, logAiEditorRender } from "@/lib/usage";
+import { openJob, type JobHandle } from "@/lib/job-journal";
 
 // Garde-fou quota : chaque rendu de variante (create_variant / update_variant)
 // compte comme UNE « vidéo » (le user paie SON Claude, DuupFlow facture le RENDU).
@@ -25,17 +26,17 @@ import { reserveUsage, releaseUsage, logUsageEvent, logAiEditorRender } from "@/
 // un Claude qui enchaîne dix create_variant les voyait TOUS passer avec le même
 // compteur, et un Starter à 99/100 repartait avec 109 vidéos. Un rendu qui
 // échoue rend son unité (releaseVariantQuota).
-/* Réservation payée par un CRÉDIT D'ESSAI plutôt que par le quota. La garde et
-   la restitution vivent dans deux fonctions séparées (et le rendu est détaché
-   entre les deux) : on note donc ici comment l'unité a été payée, sinon un
-   rendu raté rendrait du quota jamais débité et offrirait une vidéo. */
-const paiementParCredit = new Set<string>();
-
-async function guardVariantQuota(userId: string): Promise<Content | null> {
+/* L'unité réservée est confiée au CARNET DES TÂCHES (lib/job-journal) : rendue
+   si le rendu échoue, gardée s'il réussit, et rendue aussi si le serveur
+   s'éteint en plein rendu (mise à jour) — avant, elle était perdue. Chaque rendu
+   a sa propre fiche : deux rendus simultanés d'un même user ne se mélangent
+   plus (l'ancien drapeau « payé par crédit » était partagé par user). */
+type QuotaGuard = { blocked: Content } | { lease: JobHandle | null };
+async function guardVariantQuota(userId: string, label: string): Promise<QuotaGuard> {
   // Plan gratuit (src/lib/free-plan.ts) : aucune variante, jamais. Le texte
   // s'adresse à Claude, qui doit l'expliquer au user au lieu de réessayer.
   if (await isUserOnFreePlan(userId).catch(() => false)) {
-    return {
+    return { blocked: {
       type: "text",
       text:
         "⛔ PLAN GRATUIT — aucune variante ne peut être créée. Le compte DuupFlow de ce user est sur le plan gratuit : " +
@@ -43,20 +44,16 @@ async function guardVariantQuota(userId: string): Promise<Content | null> {
         "Ne réessaie pas et ne propose aucun contournement. Explique-lui simplement que son plan actuel ne lui permet pas " +
         "de faire des variantes, que tout ce que vous avez préparé pourra être rendu dès qu'il aura choisi un plan, " +
         "et qu'il peut le faire ici : https://www.duupflow.com/dashboard/abonnement",
-    };
+    } };
   }
   const usage = await reserveUsage(userId, "videos", 1).catch(() => null);
   if (usage && !usage.allowed) {
-    return { type: "text", text: `⛔ Quota atteint : ${usage.message ?? "limite de vidéos du plan atteinte."} Le rendu est bloqué tant que le user (ou son hôte) n'a pas plus de quota / un plan supérieur.` };
+    return { blocked: { type: "text", text: `⛔ Quota atteint : ${usage.message ?? "limite de vidéos du plan atteinte."} Le rendu est bloqué tant que le user (ou son hôte) n'a pas plus de quota / un plan supérieur.` } };
   }
-  if (usage?.trialCredit) paiementParCredit.add(userId);
-  return null; // autorisé (ou vérif indisponible → on ne bloque pas un render légitime)
-}
-
-/** Rendu échoué → l'unité réservée par guardVariantQuota() est rendue. */
-function releaseVariantQuota(userId: string): void {
-  const surCredit = paiementParCredit.delete(userId);
-  void releaseUsage(userId, "videos", 1, surCredit).catch(() => {});
+  // Vérif indisponible (usage null) → on ne bloque pas un rendu légitime, et rien n'a été réservé.
+  if (!usage) return { lease: null };
+  const lease = await openJob({ kind: "ai_editor_render", userId, label, quota: { type: "videos", count: 1, trialCredit: usage.trialCredit === true } });
+  return { lease };
 }
 
 const clampN = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -1259,11 +1256,11 @@ async function callToolScoped(userId: string, storeKey: string, name: string, ar
     // l'étape). Sans réf, Claude compose librement avec la matière ; get_reference
     // le lui dit proprement s'il la demande.
     if (!project.materials.length) return { content: [{ type: "text", text: "Aucune matière : le user doit ajouter des fichiers dans DuupFlow." }], isError: true };
-    const blocked = await guardVariantQuota(userId);
-    if (blocked) return { content: [blocked], isError: true };
+    const guard = await guardVariantQuota(userId, String(args?.label ?? "variante"));
+    if ("blocked" in guard) return { content: [guard.blocked], isError: true };
     const job = startRenderJob(storeKey, project.id, stripDisplayOpts(args ?? {}) as unknown as EditPlan, {
-      onDone: () => { void logUsageEvent(userId, "videos", 1, { storeKey, origin: "ai_editor" }); void logAiEditorRender(userId, { storeKey }); }, // quota déjà réservé
-      onFailed: () => releaseVariantQuota(userId),          // rien produit → on rend l'unité
+      onDone: () => { void guard.lease?.settle("done", 1); void logUsageEvent(userId, "videos", 1, { storeKey, origin: "ai_editor" }); void logAiEditorRender(userId, { storeKey }); }, // quota déjà réservé
+      onFailed: () => { void guard.lease?.settle("failed", 0); }, // rien produit → on rend l'unité
     });
     return { content: await jobContent(await firstWait(job), wantImages(args, true)) };
   }
@@ -1586,14 +1583,14 @@ async function callToolScoped(userId: string, storeKey: string, name: string, ar
       const n = project.variants.filter((x) => String(x.label ?? "").replace(/\s*\(v\d+\)\s*$/, "") === base).length + 1;
       merged.label = `${base} (v${n})`;
     }
-    const blocked = await guardVariantQuota(userId);
-    if (blocked) return { content: [blocked], isError: true };
+    const guard = await guardVariantQuota(userId, String(merged.label ?? "variante"));
+    if ("blocked" in guard) return { content: [guard.blocked], isError: true };
     // Même traitement que create_variant : tâche de fond + ticket (un patch de
     // sous-titres sur un montage lourd est le cas qui dépassait la patience du client).
     const job = startRenderJob(storeKey, project.id, merged, {
       derivedFrom: v.id,
-      onDone: () => { void logUsageEvent(userId, "videos", 1, { storeKey, origin: "ai_editor" }); void logAiEditorRender(userId, { storeKey }); },
-      onFailed: () => releaseVariantQuota(userId),
+      onDone: () => { void guard.lease?.settle("done", 1); void logUsageEvent(userId, "videos", 1, { storeKey, origin: "ai_editor" }); void logAiEditorRender(userId, { storeKey }); },
+      onFailed: () => { void guard.lease?.settle("failed", 0); },
     });
     return { content: await jobContent(await firstWait(job), wantImages(args, true)) };
   }

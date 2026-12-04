@@ -85,19 +85,47 @@ export async function ingestMaterialFile(opts: {
   const material = await addMaterial(storeKey, projectId, { srcPath: tmpPath, ext, name: fileName, kind, desc, analysis: null, status: "analyzing" });
   if (!material) return { ok: false, status: 500, error: "Projet introuvable ou copie échouée." };
   const absPath = materialAbsPath(storeKey, projectId, material.storedName); // fichier déjà persisté
+  runAnalysis(storeKey, projectId, material, absPath, mimeType, tag);
+  return { ok: true, material };
+}
+
+/* ── Analyse de fond + reprise après redémarrage ─────────────────────────────
+   L'analyse d'une vidéo/audio tourne en tâche de fond. Si le serveur redémarre
+   (mise à jour) pendant ce temps, le fichier restait « en cours d'analyse »
+   POUR TOUJOURS dans le projet. Désormais : ce serveur note les analyses qu'il
+   fait tourner ; une matière « analyzing » qu'il ne connaît pas est orpheline,
+   et son analyse est RELANCÉE automatiquement à la lecture du projet
+   (store.getProject → resumeOrphanAnalysis). Le fichier est sur le disque
+   persistant, rien n'est perdu. */
+const G = globalThis as unknown as { __duupAnalyzing?: Set<string> };
+const ANALYZING: Set<string> = (G.__duupAnalyzing ??= new Set());
+
+function runAnalysis(storeKey: string, projectId: string, material: ProjectMaterial, absPath: string, mimeType: string, tag: string): void {
+  ANALYZING.add(material.id);
+  const fileName = material.name;
   void (async () => {
     try {
       const analysis = await analyzeMaterial(absPath, mimeType);
       await updateMaterialAnalysis(storeKey, projectId, material.id, analysis, "ready");
       console.log(`[${tag}] analyse terminée : ${fileName} (id ${material.id})`);
       // Rush HDR (iPhone) → version SDR préparée MAINTENANT, pas au premier montage.
-      if (kind === "video") await prepareSdrProxy(absPath);
+      if (material.kind === "video") await prepareSdrProxy(absPath);
     } catch (e) {
       console.error(`[${tag}] analyse échouée : ${fileName} (id ${material.id})`, e);
       await updateMaterialAnalysis(storeKey, projectId, material.id, null, "failed");
     }
-  })().catch((e) => console.error(`[${tag}] tâche de fond en échec dur : ${fileName}`, e));
-  return { ok: true, material };
+  })()
+    .catch((e) => console.error(`[${tag}] tâche de fond en échec dur : ${fileName}`, e))
+    .finally(() => ANALYZING.delete(material.id));
+}
+
+/** Matière restée « analyzing » sans analyse en cours ici → on la relance. */
+export function resumeOrphanAnalysis(storeKey: string, projectId: string, material: ProjectMaterial): void {
+  if (material.status !== "analyzing" || ANALYZING.has(material.id)) return;
+  if (material.kind !== "video" && material.kind !== "audio") return;
+  console.log(`[ai-editor/material] analyse interrompue (redémarrage) → relancée : ${material.name} (id ${material.id})`);
+  const mime = material.kind === "audio" ? "audio/mpeg" : "video/mp4";
+  runAnalysis(storeKey, projectId, material, materialAbsPath(storeKey, projectId, material.storedName), mime, "ai-editor/material");
 }
 
 /* ── Téléchargements côté serveur (MCP add_material) ───────────────────────── */

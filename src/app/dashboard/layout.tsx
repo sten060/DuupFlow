@@ -5,6 +5,7 @@ import GlobalVideoProgress from "./videos/GlobalVideoProgress";
 import ChatBot from "./components/ChatBot";
 import NotificationBell from "./components/NotificationBell";
 import TrialCreditsWatcher from "./components/TrialCreditsWatcher";
+import InterruptedJobsWatcher from "./components/InterruptedJobsWatcher";
 import PaymentOverdueModal from "./PaymentOverdueModal";
 import SubscriptionCanceledModal from "./SubscriptionCanceledModal";
 import ClaritySessionTags, {
@@ -281,6 +282,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <ChatBot />
       <NotificationBell />
       <TrialCreditsWatcher userId={clarityTags?.userId ?? null} />
+      <InterruptedJobsWatcher userId={clarityTags?.userId ?? null} />
       {tiktok && <TikTokReminder seenAt={tiktok.seenAt} reminderSent={tiktok.reminderSent} />}
 
       {/* Annonce « Claude intégré » (Éditeur IA) — une fois par compte, à la

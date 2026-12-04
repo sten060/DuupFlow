@@ -12,7 +12,8 @@ import { probeInfo } from "@/lib/ffmpeg-probe";
 import { deprioritize } from "@/lib/cpu-budget";
 import { acquireFfmpegProc, capFfmpegThreads } from "@/lib/ffmpeg-gate";
 import { getOutDirForCurrentUser, canDeleteOutputs } from "@/app/dashboard/utils";
-import { checkUsage, reserveUsage, releaseUsage } from "@/lib/usage";
+import { checkUsage, reserveUsage } from "@/lib/usage";
+import { openJob, type JobHandle } from "@/lib/job-journal";
 import { runImageOp } from "@/lib/imageProcessingLimiter";
 import { getServerT } from "@/lib/i18n/server";
 import { buildHumanMeta } from "@/lib/ai-identity";
@@ -372,6 +373,7 @@ export async function maskAiMetadata(uploads: { uploadId: string; name: string }
      On réserve donc AVANT de travailler, et on rend en fin de course ce qui n'a
      pas été produit. */
   let reservedImages = 0;
+  let job: JobHandle | null = null;
   if (effectiveImageFiles.length > 0 && usageCheck.userId && !hasProFeatures(usageCheck.plan)) {
     const reservation = await reserveUsage(usageCheck.userId, "ai_signatures", effectiveImageFiles.length);
     if (!reservation.allowed) {
@@ -386,6 +388,13 @@ export async function maskAiMetadata(uploads: { uploadId: string; name: string }
       };
     }
     reservedImages = effectiveImageFiles.length;
+    // Carnet des tâches : interruption par une mise à jour → quota non livré rendu.
+    job = await openJob({
+      kind: "ai_detection",
+      userId: usageCheck.userId,
+      label: effectiveImageFiles[0]?.name ?? null,
+      quota: { type: "ai_signatures", count: reservedImages, trialCredit: reservation.trialCredit === true },
+    });
   }
 
   let dir: string;
@@ -393,6 +402,7 @@ export async function maskAiMetadata(uploads: { uploadId: string; name: string }
     ({ dir } = await getOutDirForCurrentUser());
   } catch (e: any) {
     console.error("[ai-detection] getOutDirForCurrentUser failed:", e?.message);
+    await job?.settle("failed", 0); // rien produit → tout le réservé est rendu (avant : jamais rendu)
     return { ok: false, count: 0, files: [], error: `[AI-002] ${t("errors.aiDetection.userDirError")}` };
   }
   await fs.mkdir(dir, { recursive: true });
@@ -520,10 +530,7 @@ export async function maskAiMetadata(uploads: { uploadId: string; name: string }
   // Le quota a été pris AVANT le traitement : ici on ne fait que rendre les
   // unités des fichiers qui ont échoué. Le user n'est décompté que du livré.
   const imageCount = outFiles.filter((f) => IMAGE_EXTS.some((e) => f.toLowerCase().endsWith(e))).length;
-  if (reservedImages > 0 && usageCheck.userId) {
-    const unused = reservedImages - imageCount;
-    if (unused > 0) await releaseUsage(usageCheck.userId, "ai_signatures", unused).catch(console.error);
-  }
+  await job?.settle(imageCount > 0 ? "done" : "failed", imageCount).catch(console.error);
 
   if (isPartial) {
     const skipped = imageFiles.length - effectiveImageFiles.length;

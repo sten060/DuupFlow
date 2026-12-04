@@ -26,6 +26,7 @@ import { getFFmpegBin, acquireEncodeSlot, releaseEncodeSlot, encodeThreadsPerTas
 import { probeInfo, parseDuration } from "@/lib/ffmpeg-probe";
 import { deprioritize } from "@/lib/cpu-budget";
 import { acquireFfmpegProc, capFfmpegThreads } from "@/lib/ffmpeg-gate";
+import { openJob } from "@/lib/job-journal";
 import { compressJobRegistry } from "./jobRegistry";
 import { compressImage, LEVELS, type CompressLevel } from "@/lib/compress-pipeline";
 import { compressVideoFilters } from "@/lib/compress-video-filters";
@@ -334,6 +335,9 @@ export async function POST(req: Request) {
     // pas la clé du dossier, qui suit le créateur affiché.
     { events: [], done: false, userId: user.id, abort };
   if (jobId) compressJobRegistry.set(jobId, jobEntry);
+  // Carnet des tâches (sans quota) : prévient le client si une mise à jour coupe la compression.
+  const journal = await openJob({ kind: "compress", userId: user.id, label: `${directUploadIds.length} fichier(s)` });
+  let journalStatus: "done" | "failed" | "stopped" = "failed";
 
   const stream = new ReadableStream({
     async start(controller) {
@@ -479,8 +483,10 @@ export async function POST(req: Request) {
         }
 
         send({ percent: 100, msg: t("compress.doneMsg"), done: true, processedOk });
+        journalStatus = "done";
       } catch (e: any) {
         if (e?.message === "stopped") {
+          journalStatus = "stopped";
           send({ stopped: true, done: true, processedOk });
         } else {
           console.error("[compress] error:", e?.message);
@@ -495,6 +501,7 @@ export async function POST(req: Request) {
         clearInterval(toucher);
         await touchOutputs();
         jobEntry.done = true;
+        await journal.settle(journalStatus).catch(() => {});
         if (jobId) setTimeout(() => compressJobRegistry.delete(jobId), 120_000);
         try { controller.close(); } catch {}
       }

@@ -9,7 +9,7 @@
     "prebuild": "node scripts/setup-ffmpeg.cjs",
     "build": "next build",
     "prestart": "node scripts/migrate.cjs",
-    "start": "next start",
+    "start": "NEXT_MANUAL_SIG_HANDLE=true next start",
     "lint": "next lint",
     "fonts:install": "node scripts/install-fonts.mjs"
   },
