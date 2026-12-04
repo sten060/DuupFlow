@@ -26,6 +26,10 @@ export async function sendAlert(key: string, title: string, lines: string[]): Pr
   if (Date.now() - last < THROTTLE_MS) return false;
   S.lastSent.set(key, Date.now());
   console.error(`[alerte] ${title} — ${lines.join(" | ")}`);
+  // Hors Railway (Mac de dev, scripts de test) : log seulement, jamais d'email —
+  // sinon on reçoit des alertes sur le disque du Mac. ALERTS_EMAIL_LOCAL=1 force l'envoi.
+  const onRailway = !!(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID);
+  if (!onRailway && process.env.ALERTS_EMAIL_LOCAL !== "1") return false;
   try {
     const { sendBrevoEmail } = await import("@/lib/brevo");
     await sendBrevoEmail({
