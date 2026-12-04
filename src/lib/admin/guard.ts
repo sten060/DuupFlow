@@ -1,12 +1,14 @@
-// Qui a le droit d'entrer dans l'espace admin ?
-//   · ADMIN_USER_ID  : l'id Supabase du compte admin (déjà utilisé avant) ;
-//   · ADMIN_EMAILS   : liste d'emails séparés par des virgules (plus simple).
-// Aucun des deux défini → personne n'entre. Un non-admin voit une page 404 :
-// on ne révèle même pas que l'espace existe.
+// Qui a le droit d'entrer dans l'espace admin ? TROIS conditions :
+//   1. être connecté ;
+//   2. être sur la liste : ADMIN_EMAILS (emails séparés par des virgules) ou
+//      ADMIN_USER_ID — aucune des deux définie → personne n'entre ;
+//   3. avoir confirmé par email (lien reçu, pass valable 12 h) — lib/admin/gate.
+// Un compte hors liste voit une page 404 : on ne révèle même pas que l'admin existe.
 
 import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { hasAdminPass } from "@/lib/admin/gate";
 
 export function isAdmin(user: { id: string; email?: string | null } | null | undefined): boolean {
   if (!user) return false;
@@ -16,11 +18,18 @@ export function isAdmin(user: { id: string; email?: string | null } | null | und
   return !!user.email && emails.includes(user.email.toLowerCase());
 }
 
-/** À appeler en tête de CHAQUE page admin (le layout seul ne suffit pas). */
-export async function requireAdmin() {
+/** Conditions 1 + 2 seulement (page de confirmation par email). */
+export async function requireAdminIdentity() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   if (!isAdmin(user)) notFound();
+  return user;
+}
+
+/** Les trois conditions. À appeler en tête de CHAQUE page et action admin. */
+export async function requireAdmin() {
+  const user = await requireAdminIdentity();
+  if (!(await hasAdminPass(user.id))) redirect("/admin/acces");
   return user;
 }

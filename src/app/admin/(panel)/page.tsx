@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { allProfiles, authUsers, isLivePaying, isOverdue, isPaidWithoutStripe, recentApiJobs, recentJobs, recentMessages } from "@/lib/admin/data";
 import { PLAN_LIMITS } from "@/lib/plans";
-import { PAGE, PageHeader, Card, Stat, Badge, PlanBadge, JobStatus, Empty, ClientLink, Table, TD, ago, kindLabel } from "./ui";
+import { PAGE, PageHeader, Card, Stat, Badge, PlanBadge, JobStatus, Empty, ClientLink, Table, TD, ago, kindLabel } from "@/app/admin/ui";
 
 export const dynamic = "force-dynamic";
 

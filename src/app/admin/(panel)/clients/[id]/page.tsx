@@ -10,16 +10,32 @@ import { isCompProEmail } from "@/lib/comp-pro";
 import { etatCredits } from "@/lib/trial-credits";
 import { fetchLedger } from "@/lib/tokens-server";
 import { formatTokens } from "@/lib/tokens";
-import { PAGE, Card, Badge, PlanBadge, SubStatus, JobStatus, Empty, ClientLink, Table, TD, ago, fmtDate, kindLabel } from "../../ui";
+import { adminHistory } from "@/lib/admin/audit";
+import ClientActions from "./ClientActions";
+import { PAGE, Card, Badge, PlanBadge, SubStatus, JobStatus, Empty, ClientLink, Table, TD, ago, fmtDate, kindLabel } from "@/app/admin/ui";
 
 export const dynamic = "force-dynamic";
 
 const EVENT_LABEL: Record<string, string> = { video_duplication: "Vidéos dupliquées", image_duplication: "Images dupliquées", ai_editor_render: "Vidéos Éditeur IA" };
 const LEDGER_LABEL: Record<string, string> = {
-  topup: "Achat de tokens", topup_admin: "Crédit manuel", admin_adjust: "Ajustement manuel", refund_failure: "Remboursement (échec)",
+  topup: "Achat de tokens", topup_admin: "Offert par l'admin", admin_adjust: "Ajustement manuel", refund_failure: "Remboursement (échec)",
   image_solo: "Image générée", image_pro: "Image générée", welcome_free: "Bienvenue", welcome_solo: "Bienvenue Solo", welcome_pro: "Bienvenue Pro",
   welcome_bonus_200: "Bonus de bienvenue", variation_ia_launch: "Bonus lancement",
 };
+
+const ACTION_LABEL: Record<string, string> = {
+  refund_quota: "↩️ Quota rendu", reset_counters: "🔄 Compteurs remis à zéro", gift_tokens: "🎁 Tokens offerts",
+  gift_plan: "⭐ Plan offert", remove_plan: "⛔ Plan retiré",
+};
+function describe(action: string, d: Record<string, unknown>): string {
+  const n = (v: unknown) => Number(v ?? 0).toLocaleString("fr-FR");
+  if (action === "refund_quota") return `${n(d.amount)} ${d.type === "videos" ? "vidéo(s)" : d.type === "images" ? "image(s)" : "masquage(s) IA"}`;
+  if (action === "gift_tokens") return `${n(d.tokens)} tokens`;
+  if (action === "gift_plan") return `${d.from ?? "free"} → ${d.to}`;
+  if (action === "remove_plan") return `${d.from} → free`;
+  if (action === "reset_counters") { const b = d.before as Record<string, number> | undefined; return b ? `avant : ${b.videos_count} vidéos, ${b.images_count} images` : ""; }
+  return "";
+}
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -59,7 +75,7 @@ export default async function ClientPage({ params }: { params: { id: string } })
   const [effPlan, usageRow, ledger, jobs, apiJobs, messages, guests, host, workspaces, events, ips, keys] = await Promise.all([
     effectivePlanForUser(id).catch(() => null),
     db.from("usage_tracking").select("images_count,videos_count,ai_signatures_count,period_start").eq("user_id", id).maybeSingle().then((r) => r.data),
-    fetchLedger(id, 15).catch(() => []),
+    fetchLedger(id, 60).then((l) => l.filter((x) => x.delta_cents !== 0).slice(0, 15)).catch(() => []),
     recentJobs({ userId: id, limit: 40 }),
     recentApiJobs({ userId: id, limit: 10 }),
     recentMessages({ userId: id, limit: 20 }),
@@ -71,6 +87,8 @@ export default async function ClientPage({ params }: { params: { id: string } })
     db.from("api_keys").select("id,name,key_prefix,last4,last_used_at,revoked_at").eq("user_id", id).then((r) => r.data ?? []),
   ]);
   const credits = await etatCredits(id, effPlan).catch(() => null);
+  const history = await adminHistory({ targetUserId: id, limit: 20 });
+  const paysViaStripe = !!p.stripe_subscription_id && ["active", "trialing", "past_due"].includes(String(p.subscription_status));
 
   const limits = getPlanLimits(effPlan ?? "free");
   const unlimited = hasProFeatures(effPlan);
@@ -105,6 +123,10 @@ export default async function ClientPage({ params }: { params: { id: string } })
           </div>
         </div>
       </div>
+
+      <Card title="Actions" className="mb-6" right={<span className="text-xs text-[var(--app-text-faint)]">Chaque action demande une raison et reste dans l&apos;historique</span>}>
+        <ClientActions userId={id} email={email ?? id} plan={p.plan ?? "free"} paysViaStripe={paysViaStripe} isGuest={!!p.is_guest} />
+      </Card>
 
       <div className="grid gap-6 xl:grid-cols-3">
         <Card title="Compte">
@@ -203,6 +225,22 @@ export default async function ClientPage({ params }: { params: { id: string } })
           </Table>
         </Card>
       )}
+
+      <Card title="Historique admin" className="mt-6">
+        {history.length === 0 ? <Empty>Aucune action admin sur ce compte.</Empty> : (
+          <Table head={["Quand", "Action", "Détail", "Raison", "Par"]}>
+            {history.map((h) => (
+              <tr key={h.id}>
+                <td className={TD} title={fmtDate(h.created_at)}>{ago(h.created_at)}</td>
+                <td className={`${TD} text-[var(--app-text)]`}>{ACTION_LABEL[h.action] ?? h.action}</td>
+                <td className={`${TD} text-xs`}>{describe(h.action, h.details)}</td>
+                <td className={`${TD} text-xs max-w-[280px] break-words`}>{h.reason ?? ""}</td>
+                <td className={`${TD} text-xs`}>{h.admin_email ?? "—"}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Card>
 
       <Card title="Messages de ce client" className="mt-6">
         {messages.length === 0 ? <Empty>Aucun message support, idée ou avis de résiliation.</Empty> : (

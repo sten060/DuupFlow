@@ -5,7 +5,7 @@ import { ffmpegGateStats } from "@/lib/ffmpeg-gate";
 import { heavyStats } from "@/lib/cpu-budget";
 import { journalStats } from "@/lib/job-journal";
 import { diskUsage, janitorStats } from "@/lib/janitor";
-import { PAGE, PageHeader, Card, Stat, Badge, fmtDate, ago } from "../ui";
+import { PAGE, PageHeader, Card, Stat, Badge, fmtDate, ago } from "@/app/admin/ui";
 
 export const dynamic = "force-dynamic";
 

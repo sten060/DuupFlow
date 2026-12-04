@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { recentMessages } from "@/lib/admin/data";
-import { PAGE, PageHeader, Card, Badge, Empty, ClientLink, fmtDate } from "../ui";
+import { PAGE, PageHeader, Card, Badge, Empty, ClientLink, fmtDate } from "@/app/admin/ui";
 
 export const dynamic = "force-dynamic";
 

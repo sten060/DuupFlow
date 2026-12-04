@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { authUsers, jobsBreakdown, recentJobs } from "@/lib/admin/data";
-import { PAGE, PageHeader, Card, Stat, JobStatus, Empty, ClientLink, Table, TD, ago, fmtDate, kindLabel } from "../ui";
+import { PAGE, PageHeader, Card, Stat, JobStatus, Empty, ClientLink, Table, TD, ago, fmtDate, kindLabel } from "@/app/admin/ui";
 
 export const dynamic = "force-dynamic";
 

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { allProfiles, authUsers, isLivePaying, isOverdue, isPaidWithoutStripe } from "@/lib/admin/data";
-import { PAGE, PageHeader, Card, Badge, PlanBadge, SubStatus, Empty, Table, TD, ago, fmtDate } from "../ui";
+import { PAGE, PageHeader, Card, Badge, PlanBadge, SubStatus, Empty, Table, TD, ago, fmtDate } from "@/app/admin/ui";
 
 export const dynamic = "force-dynamic";
 

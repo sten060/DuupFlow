@@ -77,6 +77,12 @@ export default function AdminSidebar({ problems, adminLabel }: { problems: numbe
         {I(<><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></>)}
         <span>Retour à l&apos;app</span>
       </Link>
+      <form action="/admin/acces/verrouiller" method="post">
+        <button type="submit" title="Retire l'accès admin de ce navigateur (il faudra reconfirmer par email)" className="flex w-full items-center gap-3 px-3 py-2 rounded-lg text-sm text-[var(--app-text-faint)] hover:text-red-400/80 hover:bg-red-500/[0.05] transition-all">
+          {I(<><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></>)}
+          <span>Verrouiller l&apos;admin</span>
+        </button>
+      </form>
       <div className="mt-1 flex items-center gap-2">
         <div className="flex flex-1 items-center gap-3 px-3 py-2.5 rounded-xl min-w-0" style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)" }}>
           <div className="h-7 w-7 rounded-lg shrink-0 flex items-center justify-center text-white text-xs font-bold" style={{ background: "linear-gradient(135deg,#6366F1,#38BDF8)" }}>A</div>
