@@ -292,6 +292,8 @@ const C: Record<Lang, Content> = {
       links: [
         { href: "/submagic-alternative", text: "Submagic alternative" },
         { href: "/", text: "Repost across multiple accounts" },
+        { href: "/best-video-spoofer", text: "Best video spoofer" },
+        { href: "/onlyfans-agency-tools", text: "OnlyFans agency tools" },
         { href: "/pricing", text: "Pricing" },
       ],
     },
@@ -478,6 +480,8 @@ const C: Record<Lang, Content> = {
       links: [
         { href: "/submagic-alternative", text: "Alternative à Submagic" },
         { href: "/", text: "Republier sur plusieurs comptes" },
+        { href: "/best-video-spoofer", text: "Meilleurs spoofers vidéo" },
+        { href: "/onlyfans-agency-tools", text: "Outils pour agences OnlyFans" },
         { href: "/pricing", text: "Tarifs" },
       ],
     },

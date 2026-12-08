@@ -25,6 +25,8 @@ export const PUBLIC_TOP_LEVEL = new Set([
   "submagic-alternative",
   "metaghost-alternative",
   "reeep-alternative",
+  "best-video-spoofer",
+  "onlyfans-agency-tools",
   "docs",
   "legal",
   "login",
@@ -76,7 +78,7 @@ const SLUG_PAIRS: SlugPair[] = [
 ];
 
 /** Pages qui n'existent qu'en anglais (la version /fr redirige vers l'anglais). */
-export const EN_ONLY = new Set<string>([]);
+export const EN_ONLY = new Set<string>(["/best-video-spoofer", "/onlyfans-agency-tools"]);
 
 function findPair(path: string): SlugPair | undefined {
   return SLUG_PAIRS.find((p) => p.fr === path || p.en === path || p.enInternal === path);

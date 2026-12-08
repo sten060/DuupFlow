@@ -45,7 +45,10 @@ const LOCALIZED_PATHS: Array<{ path: string; changeFrequency: "weekly" | "monthl
 // EN-only top-level pages (no FR version, no hreflang). The /fr route 301s to
 // the root English URL, so only that one is listed here. (Vide : Submagic a
 // maintenant sa version française.)
-const EN_ONLY_PATHS: Array<{ path: string; changeFrequency: "weekly" | "monthly" | "yearly"; priority: number }> = [];
+const EN_ONLY_PATHS: Array<{ path: string; changeFrequency: "weekly" | "monthly" | "yearly"; priority: number; lastModified?: string }> = [
+  { path: "/best-video-spoofer", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-08" },
+  { path: "/onlyfans-agency-tools", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-08" },
+];
 
 // FR-only articles. EN URL serves a stub linking to FR, so we only list FR
 // in the sitemap to keep the canonical signal clean.
@@ -121,9 +124,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   );
 
-  const enOnlyEntries: MetadataRoute.Sitemap = EN_ONLY_PATHS.map(({ path, changeFrequency, priority }) => ({
+  const enOnlyEntries: MetadataRoute.Sitemap = EN_ONLY_PATHS.map(({ path, changeFrequency, priority, lastModified }) => ({
     url: absoluteUrl("en", path),
-    lastModified: now,
+    lastModified: lastModified ? new Date(lastModified) : now,
     changeFrequency,
     priority,
   }));
