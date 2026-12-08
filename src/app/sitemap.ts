@@ -16,7 +16,7 @@ const LOCALIZED_PATHS: Array<{ path: string; changeFrequency: "weekly" | "monthl
   { path: "/blog",          changeFrequency: "weekly",  priority: 0.7 },
   { path: "/capcut-alternative", changeFrequency: "monthly", priority: 0.8 },
   { path: "/metaghost-alternative", changeFrequency: "monthly", priority: 0.8 },
-  { path: "/reeep-alternative", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-11-24" },
+  { path: "/reeep-alternative", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-08" },
   { path: "/submagic-alternative", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-11-24" },
   { path: "/docs/api",      changeFrequency: "monthly", priority: 0.6 },
   { path: "/docs",          changeFrequency: "monthly", priority: 0.7 },

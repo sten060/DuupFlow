@@ -7,10 +7,14 @@
 //
 // DuupFlow prices are the source of truth (Solo 39€ / Pro 99€ / Agency 249€,
 // see src/lib/plans.ts + pricing/page.tsx). Reeep facts checked on reeep.it on
-// 2026-11-24 (home page + FAQ): one "Créateur" plan at €23.99/month, no free
-// trial, 300 variants per billing period, up to 10 variants per batch,
-// publication as Instagram trial reels after confirmation (official API, up to
-// 10 posts per 24 h), stats collected, downloadable files without watermark.
+// 2026-12-08 (home page + pricing + FAQ): "Créateur" plan €23.99/month (300
+// variants a month, up to 10 per video, up to 10 trial reels per 24 h);
+// "Agence" plan €99.99/month marked "Bientôt" (5,000 variants, up to 50 per
+// video, several client accounts); no free trial. Each variant gets a new
+// on-screen hook, colour grading and metadata. Variants are published as
+// Instagram trial reels after confirmation (official API); the original video
+// can be multi-posted to Instagram, TikTok, YouTube Shorts and Facebook.
+// Stats per variant, videos up to 3 minutes, ZIP download without watermark.
 // Anything not stated there is shown as "Not listed" — re-check before editing.
 
 import Link from "@/components/LocaleLink";
@@ -68,19 +72,19 @@ const C: Record<Lang, Copy> = {
       cols: ["", "DuupFlow", "Reeep"],
       rows: [
         ["Main job", "Unique copies + AI variants for many accounts and platforms", "Trial reel variants for Instagram"],
-        ["Platforms", "Any (TikTok, Instagram, YouTube Shorts, X, Reddit, Threads)", "Publishes to Instagram (trial reels). Files can be downloaded to post elsewhere"],
-        ["Unique files (metadata, re-encoding, fingerprint)", "Yes", "Not listed"],
-        ["Variants of one video", "Yes, up to 50 per video, visibly different (caption, style, framing, subtitles, speed, colours)", "Yes, up to 10 per batch, 300 per month"],
-        ["Captions and subtitles varied on every copy", "Yes", "Not listed"],
+        ["Platforms", "Any (TikTok, Instagram, YouTube Shorts, X, Reddit, Threads)", "Variants: Instagram only (trial reels). The original video can be posted to Instagram, TikTok, YouTube Shorts and Facebook. Files can be downloaded"],
+        ["Unique files (metadata, re-encoding, fingerprint)", "Yes: new metadata, re-encoding and invisible visual changes on every copy", "Yes: metadata changed on each variant, with a new hook and colour grading"],
+        ["Variants of one video", "Yes, up to 50 per video, visibly different (caption, style, framing, subtitles, speed, colours)", "Yes: up to 10 per video and 300 a month (Créateur). Agence plan, coming soon: up to 50 per video and 5,000 a month"],
+        ["Text varied on every copy", "Yes: caption and subtitles (Pro and Agency)", "Yes: a different on-screen hook per variant. Subtitles not listed"],
         ["Publishes for you", "No, you post the files with your usual tools", "Yes, as trial reels after you confirm (up to 10 posts per 24 h)"],
         ["Stats on published variants", "No", "Yes"],
-        ["One workspace per creator + VA roles", "Yes (Pro and Agency)", "Not listed"],
+        ["One workspace per creator + VA roles", "Yes (Pro and Agency)", "Several client accounts on the Agence plan (coming soon). VA roles not listed"],
         ["Google Drive import and export", "Yes", "Not listed"],
         ["Find an account's top-performing videos", "Yes (Instagram & TikTok scraper)", "Not listed"],
         ["AI editor from raw footage", "Yes, powered by Claude", "Not listed"],
-        ["Starting price", "€39/month", "€23.99/month (one plan, no free trial)"],
+        ["Starting price", "€39/month", "€23.99/month (Créateur, no free trial). Agence €99.99/month, coming soon"],
       ],
-      note: "Reeep information from reeep.it, checked in November 2026. Features and prices may change.",
+      note: "Reeep information from reeep.it, checked in December 2026. Features and prices may change.",
     },
     well: {
       h2: "What Reeep does well",
@@ -88,7 +92,8 @@ const C: Record<Lang, Copy> = {
       items: [
         "<strong>It publishes for you.</strong> You approve the variants, and Reeep posts them.",
         "<strong>It tracks results.</strong> You see how each published variant performs.",
-        "<strong>It is focused.</strong> If your only goal is trial reels on one Instagram account, it is simple, with a single plan.",
+        "<strong>It tests hooks.</strong> Each variant can carry a different on-screen hook, so you see which one works.",
+        "<strong>It is focused and affordable.</strong> If your goal is trial reels on one Instagram account, it is simple and starts at €23.99/month.",
       ],
       kicker: "If you run one Instagram account and want trial reels posted and measured for you, these are real advantages.",
     },
@@ -98,7 +103,7 @@ const C: Record<Lang, Copy> = {
       reasons: [
         { h: "Every platform, not only Instagram", p: "Your best videos can work on TikTok, YouTube Shorts and X too. DuupFlow files can be posted anywhere." },
         { h: "Many accounts, each with its own version", p: "Every copy is a new file for the platforms: new metadata, re-encoding, invisible micro-variations and a unique fingerprint. Each account gets its own version, never the same file." },
-        { h: "Variants you control", p: "AI duplication in Variations mode creates up to 50 versions of one video that look different: rewritten caption, new style, framing, subtitles, speed and colours. You can guide it with your own instructions, and vary captions and subtitles on every copy." },
+        { h: "Variants you control", p: "AI duplication in Variations mode creates up to 50 versions of one video that look different: rewritten caption, new style, framing, subtitles, speed and colours. You can guide it with your own instructions, and vary captions and subtitles on every copy (Pro and Agency)." },
         { h: "Built for teams", p: "One workspace per creator, with her brief and her Drive folder. VAs only see the creators assigned to them." },
         { h: "The full pipeline", p: "Scrape an account's top-performing reels → duplicate them → create AI variants → export everything to each creator's Google Drive folder, ready to post." },
       ],
@@ -132,7 +137,7 @@ const C: Record<Lang, Copy> = {
         { q: "Which platforms does DuupFlow work with?", a: "Any platform: TikTok, Instagram, YouTube Shorts, X, Reddit, Threads." },
       ],
     },
-    verified: "Reeep information checked on reeep.it in November 2026.",
+    verified: "Reeep information checked on reeep.it in December 2026.",
     seeAlso: {
       label: "See also",
       links: [
@@ -161,19 +166,19 @@ const C: Record<Lang, Copy> = {
       cols: ["", "DuupFlow", "Reeep"],
       rows: [
         ["Rôle principal", "Copies uniques + variantes IA pour beaucoup de comptes et de plateformes", "Variantes en reels d'essai pour Instagram"],
-        ["Plateformes", "Toutes (TikTok, Instagram, YouTube Shorts, X, Reddit, Threads)", "Publie sur Instagram (reels d'essai). Les fichiers peuvent être téléchargés pour publier ailleurs"],
-        ["Fichiers uniques (métadonnées, réencodage, empreinte)", "Oui", "Non mentionné"],
-        ["Variantes d'une même vidéo", "Oui, jusqu'à 50 par vidéo, visuellement différentes (légende, style, cadrage, sous-titres, vitesse, couleurs)", "Oui, jusqu'à 10 par lot, 300 par mois"],
-        ["Textes et sous-titres variés à chaque copie", "Oui", "Non mentionné"],
+        ["Plateformes", "Toutes (TikTok, Instagram, YouTube Shorts, X, Reddit, Threads)", "Variantes : Instagram uniquement (reels d'essai). La vidéo d'origine peut être publiée sur Instagram, TikTok, YouTube Shorts et Facebook. Fichiers téléchargeables"],
+        ["Fichiers uniques (métadonnées, réencodage, empreinte)", "Oui : nouvelles métadonnées, réencodage et changements visuels invisibles sur chaque copie", "Oui : métadonnées modifiées sur chaque variante, avec un nouveau hook et un nouvel étalonnage"],
+        ["Variantes d'une même vidéo", "Oui, jusqu'à 50 par vidéo, visuellement différentes (légende, style, cadrage, sous-titres, vitesse, couleurs)", "Oui : jusqu'à 10 par vidéo et 300 par mois (Créateur). Forfait Agence, à venir : jusqu'à 50 par vidéo et 5 000 par mois"],
+        ["Texte varié à chaque copie", "Oui : légende et sous-titres (Pro et Agence)", "Oui : un hook à l'écran différent par variante. Sous-titres non mentionnés"],
         ["Publie à ta place", "Non, tu publies les fichiers avec tes outils habituels", "Oui, en reels d'essai après ta confirmation (jusqu'à 10 publications par 24 h)"],
         ["Statistiques des variantes publiées", "Non", "Oui"],
-        ["Un espace par créatrice + rôles VA", "Oui (Pro et Agence)", "Non mentionné"],
+        ["Un espace par créatrice + rôles VA", "Oui (Pro et Agence)", "Plusieurs comptes clients avec le forfait Agence (à venir). Rôles VA non mentionnés"],
         ["Import et export Google Drive", "Oui", "Non mentionné"],
         ["Trouver les vidéos les plus performantes d'un compte", "Oui (scraper Instagram & TikTok)", "Non mentionné"],
         ["Éditeur IA à partir des rushes", "Oui, propulsé par Claude", "Non mentionné"],
-        ["Prix de départ", "39 €/mois", "23,99 €/mois (un seul forfait, sans essai gratuit)"],
+        ["Prix de départ", "39 €/mois", "23,99 €/mois (Créateur, sans essai gratuit). Agence 99,99 €/mois, à venir"],
       ],
-      note: "Informations sur Reeep issues de reeep.it, vérifiées en novembre 2026. Les fonctionnalités et les prix peuvent changer.",
+      note: "Informations sur Reeep issues de reeep.it, vérifiées en décembre 2026. Les fonctionnalités et les prix peuvent changer.",
     },
     well: {
       h2: "Ce que Reeep fait bien",
@@ -181,7 +186,8 @@ const C: Record<Lang, Copy> = {
       items: [
         "<strong>Il publie à ta place.</strong> Tu valides les variantes, et Reeep les publie.",
         "<strong>Il suit les résultats.</strong> Tu vois comment chaque variante publiée performe.",
-        "<strong>Il est ciblé.</strong> Si ton seul objectif, c'est des reels d'essai sur un compte Instagram, c'est simple, avec un seul forfait.",
+        "<strong>Il teste les hooks.</strong> Chaque variante peut porter un hook différent à l'écran, pour voir lequel accroche.",
+        "<strong>Il est ciblé et abordable.</strong> Si ton objectif, c'est des reels d'essai sur un compte Instagram, c'est simple, à partir de 23,99 €/mois.",
       ],
       kicker: "Si tu gères un seul compte Instagram et que tu veux des reels d'essai publiés et mesurés pour toi, ce sont de vrais avantages.",
     },
@@ -191,7 +197,7 @@ const C: Record<Lang, Copy> = {
       reasons: [
         { h: "Toutes les plateformes, pas seulement Instagram", p: "Tes meilleures vidéos peuvent aussi marcher sur TikTok, YouTube Shorts et X. Les fichiers DuupFlow se publient partout." },
         { h: "Beaucoup de comptes, chacun sa version", p: "Chaque copie est un fichier neuf pour les plateformes : nouvelles métadonnées, réencodage, micro-variations invisibles et empreinte unique. Chaque compte a sa propre version, jamais le même fichier." },
-        { h: "Des variantes que tu contrôles", p: "La duplication IA en mode Variations crée jusqu'à 50 versions d'une même vidéo qui se voient différentes : légende réécrite, nouveau style, cadrage, sous-titres, vitesse et couleurs. Tu peux la guider avec tes propres consignes, et varier les textes et sous-titres à chaque copie." },
+        { h: "Des variantes que tu contrôles", p: "La duplication IA en mode Variations crée jusqu'à 50 versions d'une même vidéo qui se voient différentes : légende réécrite, nouveau style, cadrage, sous-titres, vitesse et couleurs. Tu peux la guider avec tes propres consignes, et varier les textes et sous-titres à chaque copie (Pro et Agence)." },
         { h: "Pensé pour les équipes", p: "Un espace de travail par créatrice, avec son brief et son dossier Drive. Les VA ne voient que les créatrices qui leur sont attribuées." },
         { h: "Toute la chaîne", p: "Récupère les reels les plus performants d'un compte → duplique-les → crée des variantes IA → exporte tout dans le dossier Google Drive de chaque créatrice, prêt à publier." },
       ],
@@ -225,7 +231,7 @@ const C: Record<Lang, Copy> = {
         { q: "Avec quelles plateformes DuupFlow fonctionne-t-il ?", a: "Toutes : TikTok, Instagram, YouTube Shorts, X, Reddit, Threads." },
       ],
     },
-    verified: "Informations sur Reeep vérifiées sur reeep.it en novembre 2026.",
+    verified: "Informations sur Reeep vérifiées sur reeep.it en décembre 2026.",
     seeAlso: {
       label: "Voir aussi",
       links: [
