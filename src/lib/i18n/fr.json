@@ -1776,11 +1776,18 @@
       "body": "Ton dernier paiement n'a pas pu être traité. Tant que la situation n'est pas régularisée, ton compte bascule sur le plan gratuit.",
       "bodyWithPlan": "Ton dernier paiement n'a pas pu être traité. Ton plan {plan} est temporairement suspendu, tu utilises actuellement le plan gratuit.",
       "since": "En retard depuis le {date}",
-      "notice": "Mets à jour ton moyen de paiement pour réactiver ton plan immédiatement. Stripe relancera automatiquement le prélèvement.",
-      "cta": "Mettre à jour ma carte",
+      "notice": "Clique sur « Payer maintenant » pour régler la facture tout de suite avec ta carte enregistrée et réactiver ton plan immédiatement. Si ta carte ne passe pas, tu pourras en utiliser une autre.",
+      "cta": "Changer de carte",
       "dismiss": "Plus tard",
       "opening": "Ouverture de Stripe...",
-      "networkError": "Erreur réseau. Réessaie."
+      "networkError": "Erreur réseau. Réessaie.",
+      "payNow": "Payer maintenant",
+      "paying": "Paiement en cours...",
+      "paidOk": "Paiement réussi ! Ton plan est réactivé.",
+      "payFailed": "Le paiement n'a pas pu aboutir. Essaie avec une autre carte.",
+      "bannerTitle": "Ton dernier paiement a échoué",
+      "bannerBody": "Ton abonnement est suspendu en attendant le paiement.",
+      "bannerBodyWithPlan": "Ton plan {plan} est suspendu en attendant le paiement."
     },
     "subscriptionCanceled": {
       "title": "Abonnement annulé",

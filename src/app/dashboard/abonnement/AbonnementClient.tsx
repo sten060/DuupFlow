@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PayOverdueBanner from "./PayOverdueBanner";
 import Link from "next/link";
 import { getPlanLimits, hasProFeatures, PLAN_LABELS, type PlanType } from "@/lib/plans";
 import { useTranslation } from "@/lib/i18n/context";
@@ -97,6 +98,7 @@ export default function AbonnementClient({
   isTrialing,
   billingInterval,
   trialCredits,
+  overdue,
 }: {
   plan: PlanType | null;
   usage: { images: number; videos: number; ai_signatures: number } | null;
@@ -111,6 +113,8 @@ export default function AbonnementClient({
   /** Crédits d'essai (5 vidéos offertes le premier mois). `null` = pas
    *  concerné : autre plan, hors fenêtre, ou migration pas encore appliquée. */
   trialCredits: { restants: number; total: number } | null;
+  /** Paiement en retard (profiles.payment_overdue). `null` = à jour → pas de bandeau. */
+  overdue: { since: string | null; pausedPlan: string | null } | null;
 }) {
   const { t, locale } = useTranslation();
   const [portalPaymentLoading, setPortalPaymentLoading] = useState(false);
@@ -297,6 +301,9 @@ export default function AbonnementClient({
           {t("dashboard.subscription.pageSubtitle")}
         </p>
       </div>
+
+      {/* Bandeau « Payer maintenant » — seulement si le paiement est en retard. */}
+      {overdue && <PayOverdueBanner since={overdue.since} pausedPlan={overdue.pausedPlan} />}
 
       {/* Segmented toggle — switch the page between the plan view and the token view. */}
       <div

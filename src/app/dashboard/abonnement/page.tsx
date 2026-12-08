@@ -25,7 +25,7 @@ export default async function AbonnementPage() {
 
   const { data: profile } = await admin
     .from("profiles")
-    .select("plan, stripe_customer_id, stripe_subscription_id, subscription_period_start, is_guest, has_paid")
+    .select("plan, stripe_customer_id, stripe_subscription_id, subscription_period_start, is_guest, has_paid, payment_overdue, payment_overdue_since, paused_plan")
     .eq("id", user.id)
     .single();
 
@@ -192,6 +192,14 @@ export default async function AbonnementPage() {
       isTrialing={isTrialing}
       billingInterval={billingInterval}
       trialCredits={trialCredits}
+      overdue={
+        profile?.payment_overdue
+          ? {
+              since: (profile.payment_overdue_since as string | null) ?? null,
+              pausedPlan: (profile.paused_plan as string | null) ?? null,
+            }
+          : null
+      }
     />
   );
 }

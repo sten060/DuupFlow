@@ -11,9 +11,12 @@ import { useTranslation } from "@/lib/i18n/context";
  *  • Auto-mounts on every dashboard load while `payment_overdue = true`.
  *  • The X button closes it for the current session only — re-mounts on
  *    the next page navigation.
- *  • Primary CTA opens the Stripe Customer Portal so the user can update
- *    their card. Stripe will retry the payment automatically; on success
- *    the webhook (`invoice.paid`) clears the flag and restores the plan.
+ *  • Primary CTA « Payer maintenant » charges the unpaid invoice right away
+ *    (/api/stripe/pay-overdue). If the card is declined or needs 3-D Secure,
+ *    the user lands on Stripe's hosted invoice page to pay with another card.
+ *  • Secondary CTA opens the Stripe Customer Portal to update the card
+ *    (Stripe then retries on its own schedule).
+ *  • On success the flag is cleared server-side and the page reloads.
  */
 export default function PaymentOverdueModal({
   since,
@@ -27,6 +30,8 @@ export default function PaymentOverdueModal({
   const { t } = useTranslation();
   const [open, setOpen] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [paidOk, setPaidOk] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   if (!open) return null;
@@ -50,6 +55,30 @@ export default function PaymentOverdueModal({
       setErr(t("dashboard.paymentOverdue.networkError"));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function payNow() {
+    setPaying(true);
+    setErr(null);
+    try {
+      const res = await fetch("/api/stripe/pay-overdue", { method: "POST" });
+      const data = await res.json();
+      if (res.ok && data.paid) {
+        setPaidOk(true);
+        setTimeout(() => window.location.reload(), 1500);
+        return;
+      }
+      if (res.ok && data.url) {
+        // Card declined / 3DS needed → Stripe's hosted invoice page
+        window.location.href = data.url;
+        return;
+      }
+      setErr(data?.error ?? t("dashboard.paymentOverdue.payFailed"));
+    } catch {
+      setErr(t("dashboard.paymentOverdue.networkError"));
+    } finally {
+      setPaying(false);
     }
   }
 
@@ -129,23 +158,40 @@ export default function PaymentOverdueModal({
             border: "1px solid rgba(239,68,68,0.20)",
           }}
         >
-          <p className="text-xs text-red-200/85 leading-relaxed">
+          <p className="text-xs text-red-500 leading-relaxed">
             {t("dashboard.paymentOverdue.notice")}
           </p>
         </div>
 
         {err && (
-          <div className="mb-3 rounded-lg border border-red-500/30 bg-red-500/[0.08] px-3 py-2 text-xs text-red-300">
+          <div className="mb-3 rounded-lg border border-red-500/30 bg-red-500/[0.08] px-3 py-2 text-xs text-red-500">
             {err}
+          </div>
+        )}
+
+        {paidOk && (
+          <div className="mb-3 rounded-lg border border-emerald-500/30 bg-emerald-500/[0.08] px-3 py-2 text-xs text-emerald-300">
+            {t("dashboard.paymentOverdue.paidOk")}
           </div>
         )}
 
         <button
           type="button"
-          onClick={openPortal}
-          disabled={busy}
+          onClick={payNow}
+          disabled={paying || busy || paidOk}
           className="w-full rounded-xl py-3 text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-50"
           style={{ background: "linear-gradient(135deg,#EF4444,#F97316)" }}
+        >
+          {paying
+            ? t("dashboard.paymentOverdue.paying")
+            : t("dashboard.paymentOverdue.payNow")}
+        </button>
+
+        <button
+          type="button"
+          onClick={openPortal}
+          disabled={paying || busy || paidOk}
+          className="w-full mt-2 rounded-xl py-3 text-sm font-semibold text-[var(--app-text)] bg-[var(--app-surface-2)] border border-[var(--app-border)] transition hover:opacity-90 disabled:opacity-50"
         >
           {busy
             ? t("dashboard.paymentOverdue.opening")

@@ -1767,11 +1767,18 @@
       "body": "Your last payment couldn't be processed. Until it's resolved, your account is on the free plan.",
       "bodyWithPlan": "Your last payment couldn't be processed. Your {plan} plan is temporarily suspended — you're currently using the free plan.",
       "since": "Overdue since {date}",
-      "notice": "Update your payment method to reactivate your plan immediately. Stripe will retry the payment automatically.",
-      "cta": "Update my card",
+      "notice": "Click “Pay now” to settle the invoice right away with your saved card and reactivate your plan immediately. If your card doesn't go through, you can use another one.",
+      "cta": "Change card",
       "dismiss": "Later",
       "opening": "Opening Stripe...",
-      "networkError": "Network error. Try again."
+      "networkError": "Network error. Try again.",
+      "payNow": "Pay now",
+      "paying": "Processing payment...",
+      "paidOk": "Payment successful! Your plan is reactivated.",
+      "payFailed": "The payment couldn't go through. Try another card.",
+      "bannerTitle": "Your last payment failed",
+      "bannerBody": "Your subscription is paused until the payment goes through.",
+      "bannerBodyWithPlan": "Your {plan} plan is paused until the payment goes through."
     },
     "subscriptionCanceled": {
       "title": "Subscription canceled",
