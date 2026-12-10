@@ -286,7 +286,7 @@ export default async function FancrmArticlePage({ params }: { params: Promise<{ 
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
     about: [
       { "@type": "SoftwareApplication", name: "DuupFlow", url: "https://www.duupflow.com" },
-      { "@type": "Organization", name: "FanCRM", url: PARTNER.url },
+      { "@type": "Organization", name: "FanCRM", url: "https://www.getfancrm.com" },
     ],
   };
   const breadcrumbJsonLd = {

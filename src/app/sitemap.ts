@@ -63,6 +63,11 @@ const FR_ARTICLES: Array<{ slug: string; lastModified: string }> = [];
 // translated English address (routes.ts).
 const BILINGUAL_ARTICLES: Array<{ frSlug: string; enSlug: string; lastModified: string }> = [
   {
+    frSlug: "desirely-x-duupflow",
+    enSlug: "desirely-x-duupflow",
+    lastModified: "2026-12-10",
+  },
+  {
     frSlug: "fancrm-x-duupflow",
     enSlug: "fancrm-x-duupflow",
     lastModified: "2026-12-10",

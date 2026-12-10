@@ -31,6 +31,18 @@ type Article = {
 
 const ARTICLES: Article[] = [
   {
+    slug: "desirely-x-duupflow",
+    locale: "fr",
+    title: "Desirely x DuupFlow : du reel publié à la vente en conversation",
+    titleEn: "Desirely x DuupFlow: from a posted reel to a sale in the chat",
+    excerpt:
+      "DuupFlow produit des variantes uniques pour tous vos comptes, Desirely fait chatter une IA avec chaque fan sur OnlyFans, MYM, Reveal et Uncove. Comment les deux outils s'enchaînent.",
+    excerptEn:
+      "DuupFlow makes unique variants for every account, Desirely has an AI chat with every fan on OnlyFans, MYM, Reveal and Uncove. How the two tools fit together.",
+    publishedAt: "2026-12-10",
+    readingMinutes: 5,
+  },
+  {
     slug: "fancrm-x-duupflow",
     locale: "fr",
     title: "FanCRM x DuupFlow : du contenu publié aux fans qui répondent",

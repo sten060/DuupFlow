@@ -55,11 +55,13 @@ export function PartnerCard({ partner, locale }: { partner: Partner; locale: "fr
    tient DANS sa carte (logo, pitch, points forts, lien) : avec plusieurs
    partenaires côte à côte, une grille de points forts sous les cartes ne
    permettait plus de savoir quel point appartenait à qui. */
-function FeaturedPartnerCard({ partner, locale }: { partner: Partner; locale: "fr" | "en" }) {
+/* wide : carte seule sur sa ligne (nombre impair de partenaires) → elle prend
+   toute la largeur et ses points forts passent sur 4 colonnes. */
+function FeaturedPartnerCard({ partner, locale, wide = false }: { partner: Partner; locale: "fr" | "en"; wide?: boolean }) {
   const mask = `url("${partner.mark}") center / contain no-repeat`;
   return (
     <a href={partner.url} target="_blank" rel="noopener"
-      className={`group relative flex h-full flex-col overflow-hidden ${cardClasses({ variant: "glass", padding: "lg", interactive: true })}`}>
+      className={`group relative flex h-full flex-col overflow-hidden ${wide ? "md:col-span-2" : ""} ${cardClasses({ variant: "glass", padding: "lg", interactive: true })}`}>
       {/* Filigrane : coupé par les bords haut et droit de la carte */}
       <span aria-hidden className="pointer-events-none absolute -right-8 -top-8 h-[160px] w-[160px] sm:-right-12 sm:-top-12 sm:h-[240px] sm:w-[240px]"
         style={{ background: WATERMARK, WebkitMask: mask, mask }} />
@@ -77,7 +79,7 @@ function FeaturedPartnerCard({ partner, locale }: { partner: Partner; locale: "f
 
       {/* Points forts : tuile icône + titre, en 2 colonnes, sous un fin séparateur. */}
       {partner.highlights.length > 0 && (
-        <ul className="relative mt-auto grid grid-cols-1 gap-x-4 gap-y-4 border-t border-line pt-7 sm:grid-cols-2">
+        <ul className={`relative mt-auto grid grid-cols-1 gap-x-4 gap-y-4 border-t border-line pt-7 sm:grid-cols-2 ${wide ? "lg:grid-cols-4" : ""}`}>
           {partner.highlights.map((h) => (
             <li key={h.title.en} className="flex items-center gap-3">
               {/* Tuile icône : fond primary léger (tokens). */}
@@ -103,7 +105,8 @@ export default function PartnersSection({ locale }: { locale: "fr" | "en" }) {
   const { ref, shown } = useInViewOnce<HTMLDivElement>();
   const reduced = useReducedMotion();
   const on = shown || reduced;
-  const several = PARTNERS.length > 1;
+  const list = PARTNERS.filter((p) => p.onLanding !== false);
+  const several = list.length > 1;
   return (
     /* Même fond bleuté que les modules. Passe sous les coins arrondis du bas de
        la section Agences (-mt-12), et s'arrondit à son tour sur les témoignages. */
@@ -121,8 +124,9 @@ export default function PartnersSection({ locale }: { locale: "fr" | "en" }) {
         </div>
         <div ref={ref} className={`mt-14 grid grid-cols-1 gap-5 ${several ? "md:grid-cols-2" : ""}`}
           style={{ opacity: on ? 1 : 0, transform: on ? "none" : "translateY(40px)", transition: "opacity .65s ease-out, transform .95s cubic-bezier(0.16,1,0.3,1)" }}>
-          {PARTNERS.map((p) => (
-            <FeaturedPartnerCard key={p.key} partner={p} locale={locale} />
+          {list.map((p, i) => (
+            <FeaturedPartnerCard key={p.key} partner={p} locale={locale}
+              wide={several && list.length % 2 === 1 && i === list.length - 1} />
           ))}
         </div>
       </div>

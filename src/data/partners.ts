@@ -37,6 +37,9 @@ export type Partner = {
   category: Bilingual;
   /** Article « [Partenaire] x DuupFlow » du blog (même slug FR et EN). */
   article?: { slug: string };
+  /** false = absent de la section « Ils nous font confiance » de la landing
+   *  (reste sur /partners et dans son article). Défaut : affiché. */
+  onLanding?: boolean;
   /** Points forts affichés sous la carte de la landing (4 idéalement). */
   highlights: { icon: HighlightIcon; title: Bilingual; desc: Bilingual }[];
 };
@@ -112,7 +115,7 @@ export const PARTNERS: Partner[] = [
       fr: "Le CRM tout-en-un des agences de créateurs. Un chatbot IA répond à tous tes DM, et le recrutement, la planification et les contrats tiennent dans un seul outil.",
     },
     cta: { en: "Discover FanCRM", fr: "Découvrir FanCRM" },
-    url: "https://www.getfancrm.com",
+    url: "https://www.getfancrm.com/r/4cbda5e6",
     category: { en: "CRM · creator agencies", fr: "CRM · agences de créateurs" },
     article: { slug: "fancrm-x-duupflow" },
     // Repris des arguments de getfancrm.com (hero + fonctionnalités).
@@ -147,6 +150,60 @@ export const PARTNERS: Partner[] = [
         desc: {
           en: "Link pages with stats and payments, plus contracts and payslips in a few clicks.",
           fr: "Pages de liens avec stats et paiements, contrats et fiches de paie en quelques clics.",
+        },
+      },
+    ],
+  },
+  {
+    key: "desirely",
+    name: "Desirely",
+    logo: "/partner-logos/desirely.svg",
+    mark: "/partner-logos/desirely-mark.svg",
+    blurb: {
+      en: "The AI chatter that talks to your fans 24/7: it replies, follows up and sells.",
+      fr: "L'IA de chatting qui parle à tes fans 24h/24 : elle répond, relance et vend.",
+    },
+    pitch: {
+      en: "An AI chatter built for OFM agencies and creators. It replies, follows up and sells to every fan, day and night, on OnlyFans, MYM, Reveal and Uncove, in each creator's own tone.",
+      fr: "Une IA de chatting conçue pour les agences OFM et les modèles. Elle répond, relance et vend à chaque fan, jour et nuit, sur OnlyFans, MYM, Reveal et Uncove, avec le ton de chaque modèle.",
+    },
+    cta: { en: "Discover Desirely", fr: "Découvrir Desirely" },
+    url: "https://www.desirely.co/?ref=dpflw",
+    onLanding: false, // décision Sten 10/12 : pas sur la LP
+    category: { en: "AI chatting · OFM agencies", fr: "IA de chatting · agences OFM" },
+    article: { slug: "desirely-x-duupflow" },
+    // Repris de desirely.co (hero, fonctionnalités, FAQ officielle) le 2026-12-10.
+    highlights: [
+      {
+        icon: "bot",
+        title: { en: "Chatting 24/7", fr: "Chatting 24h/24" },
+        desc: {
+          en: "Discovery, follow-ups, PPV sales and price negotiation, with no limit on conversations.",
+          fr: "Discovery, relances, vente de PPV et négociation des prix, en conversations illimitées.",
+        },
+      },
+      {
+        icon: "users",
+        title: { en: "One AI per creator", fr: "Une IA par modèle" },
+        desc: {
+          en: "Learns each creator's tone, vocabulary and limits for natural conversations.",
+          fr: "Apprend le ton, le vocabulaire et les limites de chaque modèle pour des échanges naturels.",
+        },
+      },
+      {
+        icon: "link",
+        title: { en: "4 platforms", fr: "4 plateformes" },
+        desc: {
+          en: "OnlyFans, MYM, Reveal and Uncove, connected in a few minutes.",
+          fr: "OnlyFans, MYM, Reveal et Uncove, connectées en quelques minutes.",
+        },
+      },
+      {
+        icon: "wallet",
+        title: { en: "Free plan at €0", fr: "Plan Free à 0 €" },
+        desc: {
+          en: "No subscription or card: a commission on AI-made sales only.",
+          fr: "Sans abonnement ni carte : une commission sur les ventes faites par l'IA uniquement.",
         },
       },
     ],
