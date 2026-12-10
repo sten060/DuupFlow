@@ -79,6 +79,16 @@ const CURL_COMPRESS = `curl -X POST ${BASE}/compress \\
   -H "Authorization: Bearer dflw_live_YOUR_KEY" \\
   -F "file=@photo.jpg" -F "level=strong" -D headers.txt -o compressed.jpg`;
 
+const WEBHOOK_VERIFY = `import crypto from "crypto";
+
+// rawBody = corps brut de la requête (string), header = DuupFlow-Signature
+function verify(rawBody, header, secret) {
+  const { t, v1 } = Object.fromEntries(header.split(",").map((p) => p.split("=")));
+  if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
+  const expected = crypto.createHmac("sha256", secret).update(\`\${t}.\${rawBody}\`).digest("hex");
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(v1));
+}`;
+
 const CURL_AI = `curl -X POST ${BASE}/ai-detection \\
   -H "Authorization: Bearer dflw_live_YOUR_KEY" \\
   -F "file=@image.png" -o cleaned.png`;
@@ -185,7 +195,7 @@ export const SUMMARY: Record<Lang, string[]> = {
     "Images : réponse **immédiate** (le fichier, ou un zip). Vidéos : **asynchrone** (un job à suivre, puis téléchargement).",
     "Limites : 300 requêtes/min par clé · 100 jobs vidéo en attente · images ≤ 25 Mo (1–20 copies) · vidéos ≤ 150 Mo et ≤ 120 s (1–10 copies).",
     "Formats vidéo : mp4, mov, mkv, avi, webm — le vertical 9:16 (Reels, TikTok, Shorts) est pris en charge, résolution et qualité conservées.",
-    "Résultats téléchargeables pendant **16 h**. Webhook de fin de traitement : **en cours de développement** (pour l'instant, interroger le job toutes les 5–10 s).",
+    "Résultats téléchargeables pendant **16 h**. Fin de traitement : **webhook** signé vers ton URL (`webhook_url`), ou interrogation du job toutes les 5–10 s.",
     "Pas d'essai gratuit de l'API ; le Pro mensuel est sans engagement. Une démo est possible via le support Telegram.",
   ],
   en: [
@@ -194,7 +204,7 @@ export const SUMMARY: Record<Lang, string[]> = {
     "Images: **immediate** response (the file, or a zip). Videos: **asynchronous** (a job to poll, then download).",
     "Limits: 300 requests/min per key · 100 pending video jobs · images ≤ 25 MB (1–20 copies) · videos ≤ 150 MB and ≤ 120 s (1–10 copies).",
     "Video formats: mp4, mov, mkv, avi, webm — vertical 9:16 (Reels, TikTok, Shorts) is supported, resolution and quality preserved.",
-    "Results downloadable for **16 h**. Completion webhook: **in development** (for now, poll the job every 5–10 s).",
+    "Results downloadable for **16 h**. Completion: a signed **webhook** to your URL (`webhook_url`), or poll the job every 5–10 s.",
     "No free API trial; the monthly Pro plan has no commitment. A demo is available through Telegram support.",
   ],
 };
@@ -227,8 +237,8 @@ export const SECTIONS: Record<Lang, Section[]> = {
           head: ["Plan", "Accès API", "Prix indicatif"],
           rows: [
             ["Gratuit / Solo", "Non", "—"],
-            ["Pro", "Oui, sans frais en plus", "99 €/mois, ou 70 €/mois en annuel"],
-            ["Agence", "Oui, sans frais en plus", "249 €/mois, ou 176 €/mois en annuel"],
+            ["Pro", "Oui : API Cloud + MCP inclus, sans frais en plus", "99 €/mois, ou 70 €/mois en annuel"],
+            ["Agence", "Oui : API Cloud + MCP inclus, sans frais en plus", "199 €/mois, ou 141 €/mois en annuel"],
           ],
         },
         { type: "list", items: [
@@ -311,6 +321,7 @@ export const SECTIONS: Record<Lang, Section[]> = {
             ["country", "Code pays ISO pour les métadonnées de localisation", "—"],
             ["iphone_meta", "Métadonnées d'iPhone réalistes (sortie .mov, HEVC)", "0"],
             ["remove_ai_detection", "Contre-filigrane invisible, différent sur chaque copie", "0"],
+            ["webhook_url", "URL https appelée à la fin du job (voir section 14)", "—"],
           ],
         },
         { type: "list", items: [
@@ -440,7 +451,21 @@ export const SECTIONS: Record<Lang, Section[]> = {
       id: "webhooks",
       title: "14. Webhooks",
       blocks: [
-        { type: "callout", tone: "info", text: "Une notification automatique (webhook) vers ton URL à la fin d'un job est **en cours de développement**. En attendant, interroge `GET /jobs/:id`." },
+        { type: "p", text: "Ajoute `webhook_url` (une URL **https** publique) en créant un job vidéo (`/videos/duplicate` ou `/ai-detection` sur une vidéo). Quand le job se termine, DuupFlow envoie un `POST` JSON à cette URL : plus besoin d'interroger le job en boucle." },
+        { type: "list", items: [
+          "En-tête `DuupFlow-Event` : `job.completed` ou `job.failed`.",
+          "Corps : le même objet que `GET /jobs/:id` (`id`, `type`, `status`, `result.files` avec les URL de téléchargement, `error`).",
+          "En-tête `DuupFlow-Signature` : `t=<horodatage>,v1=<signature>`.",
+          "**3 tentatives** (immédiat, +10 s, +60 s), 10 s max chacune. Ton serveur doit répondre en **2xx**.",
+        ] },
+        { type: "p", text: "**Vérifier la signature**" },
+        { type: "steps", items: [
+          "Récupère ton secret `webhook_secret` (commence par `whsec_`) via `GET /me`.",
+          "Calcule `HMAC-SHA256(secret, \"<t>.<corps brut>\")` en hexadécimal.",
+          "Compare-le à `v1`, et refuse si `t` a plus de 5 minutes.",
+        ] },
+        { type: "code", label: "Node.js", code: WEBHOOK_VERIFY },
+        { type: "callout", tone: "info", text: "Le webhook est un **confort** : `GET /jobs/:id` reste la référence. Les fichiers restent téléchargeables 16 h avec ta clé API." },
       ],
     },
     {
@@ -457,7 +482,7 @@ export const SECTIONS: Record<Lang, Section[]> = {
           ["Peut-on enregistrer des réglages prédéfinis ?", "Il suffit de renvoyer les mêmes paramètres à chaque appel depuis ton script."],
           ["Combien de temps les fichiers sont-ils gardés ?", "Les résultats vidéo 16 h. Les fichiers envoyés sont supprimés après traitement."],
           ["Peut-on tester avant d'acheter ?", "Pas d'essai gratuit de l'API ; le Pro mensuel est sans engagement, et une démo est possible via le support."],
-          ["Y a-t-il un webhook ?", "En cours de développement ; pour l'instant, polling de GET /jobs/:id."],
+          ["Y a-t-il un webhook ?", "Oui : passe `webhook_url` en créant un job vidéo, on t'envoie le résultat signé à la fin (section 14)."],
           ["La détection IA est-elle garantie ?", "Non, aucun outil ne peut le garantir (voir section 10)."],
           ["Où trouver de l'aide ?", "Support Telegram : t.me/DuupFlow_Support."],
         ] },
@@ -485,8 +510,8 @@ export const SECTIONS: Record<Lang, Section[]> = {
       blocks: [
         { type: "table", head: ["Plan", "API access", "Indicative price"], rows: [
           ["Free / Solo", "No", "—"],
-          ["Pro", "Yes, no extra cost", "€99/month, or €70/month billed yearly"],
-          ["Agency", "Yes, no extra cost", "€249/month, or €176/month billed yearly"],
+          ["Pro", "Yes: Cloud API + MCP included, no extra cost", "€99/month, or €70/month billed yearly"],
+          ["Agency", "Yes: Cloud API + MCP included, no extra cost", "€199/month, or €141/month billed yearly"],
         ] },
         { type: "list", items: [
           "API duplications are **unlimited** on Pro and Agency — no monthly quota, no per-call cost.",
@@ -558,6 +583,7 @@ export const SECTIONS: Record<Lang, Section[]> = {
           ["country", "ISO country code for location metadata", "—"],
           ["iphone_meta", "Realistic iPhone metadata (.mov output, HEVC)", "0"],
           ["remove_ai_detection", "Invisible counter-watermark, different on every copy", "0"],
+          ["webhook_url", "https URL called when the job finishes (see section 14)", "—"],
         ] },
         { type: "list", items: [
           "**visual**: invisible micro-variations of brightness, contrast and colour.",
@@ -686,7 +712,21 @@ export const SECTIONS: Record<Lang, Section[]> = {
       id: "webhooks",
       title: "14. Webhooks",
       blocks: [
-        { type: "callout", tone: "info", text: "An automatic notification (webhook) to your URL when a job completes is **in development**. Meanwhile, poll `GET /jobs/:id`." },
+        { type: "p", text: "Add `webhook_url` (a public **https** URL) when creating a video job (`/videos/duplicate`, or `/ai-detection` on a video). When the job finishes, DuupFlow sends a JSON `POST` to that URL: no more polling loop." },
+        { type: "list", items: [
+          "`DuupFlow-Event` header: `job.completed` or `job.failed`.",
+          "Body: the same object as `GET /jobs/:id` (`id`, `type`, `status`, `result.files` with download URLs, `error`).",
+          "`DuupFlow-Signature` header: `t=<timestamp>,v1=<signature>`.",
+          "**3 attempts** (immediately, +10 s, +60 s), 10 s max each. Your server must answer **2xx**.",
+        ] },
+        { type: "p", text: "**Verify the signature**" },
+        { type: "steps", items: [
+          "Get your `webhook_secret` (starts with `whsec_`) from `GET /me`.",
+          "Compute `HMAC-SHA256(secret, \"<t>.<raw body>\")` as hex.",
+          "Compare it to `v1`, and reject if `t` is older than 5 minutes.",
+        ] },
+        { type: "code", label: "Node.js", code: WEBHOOK_VERIFY },
+        { type: "callout", tone: "info", text: "The webhook is a **convenience**: `GET /jobs/:id` stays the source of truth. Files stay downloadable for 16 h with your API key." },
       ],
     },
     {
@@ -703,7 +743,7 @@ export const SECTIONS: Record<Lang, Section[]> = {
           ["Can I save presets?", "Just send the same parameters on every call from your script."],
           ["How long are files kept?", "Video results 16 h. Uploaded files are deleted after processing."],
           ["Can I test before buying?", "No free API trial; the monthly Pro plan has no commitment, and a demo is available through support."],
-          ["Is there a webhook?", "In development; for now, poll GET /jobs/:id."],
+          ["Is there a webhook?", "Yes: pass `webhook_url` when creating a video job, we send you the signed result when it finishes (section 14)."],
           ["Is AI detection removal guaranteed?", "No, no tool can guarantee it (see section 10)."],
           ["Where can I get help?", "Telegram support: t.me/DuupFlow_Support."],
         ] },

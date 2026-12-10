@@ -13,7 +13,7 @@ export default async function VideosSimplePage() {
     <main className="relative p-6 space-y-8">
       {/* Fond bleu flouté */}
       <div className="fixed top-0 left-56 right-0 h-[500px] pointer-events-none"
-           style={{ background: "radial-gradient(800px 400px at 50% -100px, rgba(99,102,241,.12), transparent 70%)" }} />
+           style={{ background: "radial-gradient(800px 400px at 50% -100px, rgb(var(--ds-primary-rgb) / 0.10), transparent 70%)" }} />
       <VideoFormClient />
 
       <VideoFilesClient initialFiles={files} channel="simple" />

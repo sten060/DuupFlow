@@ -4,6 +4,8 @@
    avec une question déjà écrite sur DuupFlow. Utilisé dans le bloc CTA final.
    Logos : simple-icons (CC0). */
 
+import { Button } from "@/components/ui";
+
 type L = "fr" | "en";
 
 const PROMPT: Record<L, string> = {
@@ -40,11 +42,10 @@ export default function AskAI({ locale }: { locale: L }) {
   return (
     <div className="flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center">
       {ASSISTANTS.map((a) => (
-        <a key={a.key} href={a.url(q)} target="_blank" rel="noopener"
-          className="inline-flex items-center justify-center gap-2.5 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#1a1a1a] shadow-[0_10px_30px_rgba(30,30,120,0.25)] transition hover:-translate-y-0.5 hover:bg-white/90">
-          <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill={a.color} aria-hidden><path d={a.path} /></svg>
+        <Button key={a.key} variant="secondary" href={a.url(q)} external className="shadow-2"
+          leftIcon={<svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill={a.color} aria-hidden><path d={a.path} /></svg>}>
           {locale === "en" ? `Ask ${a.name}` : `Demander à ${a.name}`}
-        </a>
+        </Button>
       ))}
     </div>
   );

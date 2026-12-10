@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import { ogImageFor } from "@/lib/i18n/seo";
 import { publicPath } from "@/lib/i18n/routes";
 import Link from "@/components/LocaleLink";
+import { Button } from "@/components/ui";
 import ArticleTOC, { type TocSection } from "../_components/ArticleTOC";
 
 const SLUG = "reposter-meme-video-plusieurs-comptes-tiktok-instagram";
@@ -109,7 +110,7 @@ type Block =
 const BODY: Record<"fr" | "en", Block[]> = {
   fr: [
     { t: "lead", html: "<strong>Réponse courte :</strong> publier la même vidéo sur plusieurs comptes est la stratégie de volume la plus efficace en organique — mais elle échoue si vous envoyez le même fichier partout. TikTok et Instagram reconnaissent un fichier déjà vu et coupent la distribution des copies, sans notification." },
-    { t: "p", html: "La solution est de générer, à partir de votre vidéo, autant de copies techniquement uniques que vous avez de comptes. C'est exactement ce que fait <a href=\"/\" class=\"text-[#4f7bff] hover:text-[#4f7bff] underline underline-offset-2\">DuupFlow</a> : un fichier en entrée, N fichiers uniques en sortie, en quelques secondes." },
+    { t: "p", html: "La solution est de générer, à partir de votre vidéo, autant de copies techniquement uniques que vous avez de comptes. C'est exactement ce que fait <a href=\"/\" class=\"text-primary hover:underline underline-offset-2\">DuupFlow</a> : un fichier en entrée, N fichiers uniques en sortie, en quelques secondes." },
 
     { t: "h2", id: "probleme", html: "Le vrai problème : la détection de contenu non-original" },
     { t: "p", html: "La plupart des créateurs pensent que le risque du repost multi-comptes est le bannissement. Ce n'est pas ça. Le risque réel est bien plus discret : votre vidéo est publiée, elle reste en ligne, et elle ne sort jamais." },
@@ -186,12 +187,12 @@ const BODY: Record<"fr" | "en", Block[]> = {
 
     { t: "h2", id: "conclusion", html: "En résumé" },
     { t: "p", html: "Le repost multi-comptes ne meurt pas sur le bannissement, il meurt sur la détection du doublon. Chaque compte doit donc recevoir un fichier réellement distinct. Le remontage manuel y arrive mais ne passe pas à l'échelle ; les schedulers gèrent le calendrier, pas le fichier." },
-    { t: "p", html: "<a href=\"/\" class=\"text-[#4f7bff] hover:text-[#4f7bff] underline underline-offset-2\">DuupFlow</a> prend votre vidéo déjà montée et en sort autant de copies uniques que vous avez de comptes — métadonnées, réencodage et pixel magique compris, en quelques secondes." },
+    { t: "p", html: "<a href=\"/\" class=\"text-primary hover:underline underline-offset-2\">DuupFlow</a> prend votre vidéo déjà montée et en sort autant de copies uniques que vous avez de comptes — métadonnées, réencodage et pixel magique compris, en quelques secondes." },
     { t: "cta", href: "/pricing", html: "Tester DuupFlow" },
   ],
   en: [
     { t: "lead", html: "<strong>Short answer:</strong> posting the same video across several accounts is the most effective organic volume strategy — but it fails if you send the same file everywhere. TikTok and Instagram recognize an already-seen file and cut the distribution of copies, with no notification." },
-    { t: "p", html: "The fix is to generate, from your video, as many technically unique copies as you have accounts. That's exactly what <a href=\"/\" class=\"text-[#4f7bff] hover:text-[#4f7bff] underline underline-offset-2\">DuupFlow</a> does: one file in, N unique files out, in a few seconds." },
+    { t: "p", html: "The fix is to generate, from your video, as many technically unique copies as you have accounts. That's exactly what <a href=\"/\" class=\"text-primary hover:underline underline-offset-2\">DuupFlow</a> does: one file in, N unique files out, in a few seconds." },
 
     { t: "h2", id: "probleme", html: "The real problem: unoriginal-content detection" },
     { t: "p", html: "Most creators think the risk of multi-account reposting is a ban. It isn't. The real risk is far quieter: your video is published, it stays online, and it never takes off." },
@@ -268,7 +269,7 @@ const BODY: Record<"fr" | "en", Block[]> = {
 
     { t: "h2", id: "conclusion", html: "In short" },
     { t: "p", html: "Multi-account reposting doesn't die on bans, it dies on duplicate detection. So every account must receive a genuinely distinct file. Manual re-editing gets there but doesn't scale; schedulers handle the calendar, not the file." },
-    { t: "p", html: "<a href=\"/\" class=\"text-[#4f7bff] hover:text-[#4f7bff] underline underline-offset-2\">DuupFlow</a> takes your already-edited video and outputs as many unique copies as you have accounts — metadata, re-encoding and magic pixel included, in a few seconds." },
+    { t: "p", html: "<a href=\"/\" class=\"text-primary hover:underline underline-offset-2\">DuupFlow</a> takes your already-edited video and outputs as many unique copies as you have accounts — metadata, re-encoding and magic pixel included, in a few seconds." },
     { t: "cta", href: "/pricing", html: "Try DuupFlow" },
   ],
 };
@@ -276,33 +277,33 @@ const BODY: Record<"fr" | "en", Block[]> = {
 function renderBlock(b: Block, i: number) {
   switch (b.t) {
     case "lead":
-      return <p key={i} className="text-lg md:text-xl text-[#1a1a1a] leading-relaxed" dangerouslySetInnerHTML={{ __html: b.html }} />;
+      return <p key={i} className="text-lg md:text-xl text-ink leading-relaxed" dangerouslySetInnerHTML={{ __html: b.html }} />;
     case "p":
       return <p key={i} dangerouslySetInnerHTML={{ __html: b.html }} />;
     case "h2":
-      return <h2 key={i} id={b.id} className="pt-6 text-2xl md:text-3xl font-bold tracking-tight text-[#1a1a1a]" dangerouslySetInnerHTML={{ __html: b.html }} />;
+      return <h2 key={i} id={b.id} className="pt-6 text-2xl md:text-3xl font-bold tracking-tight text-ink" dangerouslySetInnerHTML={{ __html: b.html }} />;
     case "h3":
-      return <h3 key={i} className="pt-4 text-xl md:text-2xl font-semibold tracking-tight text-[#1a1a1a]" dangerouslySetInnerHTML={{ __html: b.html }} />;
+      return <h3 key={i} className="pt-4 text-xl md:text-2xl font-semibold tracking-tight text-ink" dangerouslySetInnerHTML={{ __html: b.html }} />;
     case "ul":
-      return <ul key={i} className="list-disc list-outside space-y-2 pl-6 marker:text-[#4f7bff]/70">{b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: it }} />)}</ul>;
+      return <ul key={i} className="list-disc list-outside space-y-2 pl-6 marker:text-primary/70">{b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: it }} />)}</ul>;
     case "ol":
-      return <ol key={i} className="list-decimal list-outside space-y-2 pl-6 marker:text-[#4f7bff]/70 marker:font-semibold">{b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: it }} />)}</ol>;
+      return <ol key={i} className="list-decimal list-outside space-y-2 pl-6 marker:text-primary/70 marker:font-semibold">{b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: it }} />)}</ol>;
     case "table":
       return (
-        <div key={i} className="my-2 overflow-x-auto rounded-2xl ring-1 ring-black/[0.08]">
+        <div key={i} className="my-2 overflow-x-auto rounded-card border border-line bg-surface shadow-1">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="bg-[#f5f6fb]">
+              <tr className="bg-subtle">
                 {b.head.map((h, j) => (
-                  <th key={j} className={`px-4 py-3 font-semibold text-[#1a1a1a] ${j === 0 ? "" : "text-center"}`}>{h}</th>
+                  <th key={j} className={`px-4 py-3 font-semibold text-ink ${j === 0 ? "" : "text-center"}`}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {b.rows.map((row, ri) => (
-                <tr key={ri} className="border-t border-black/[0.06]">
+                <tr key={ri} className="border-t border-line">
                   {row.map((cell, ci) => (
-                    <td key={ci} className={`px-4 py-3 ${ci === 0 ? "font-medium text-[#1a1a1a]" : "text-center text-[#3f4453]"}`}>{cell}</td>
+                    <td key={ci} className={`px-4 py-3 ${ci === 0 ? "font-medium text-ink" : "text-center text-ink-muted"}`}>{cell}</td>
                   ))}
                 </tr>
               ))}
@@ -313,9 +314,9 @@ function renderBlock(b: Block, i: number) {
     case "cta":
       return (
         <div key={i} className="pt-6">
-          <Link href={b.href} className="btn-glow inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-[#1a1a1a]">
-            <span dangerouslySetInnerHTML={{ __html: b.html }} /><span aria-hidden>→</span>
-          </Link>
+          <Button href={b.href}>
+            <span dangerouslySetInnerHTML={{ __html: b.html }} />
+          </Button>
         </div>
       );
   }
@@ -352,48 +353,48 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
 
       <main className="px-6 py-12 md:py-16">
-        <div className="max-w-6xl mx-auto grid grid-cols-12 gap-y-10 lg:gap-x-14">
+        <div className="max-w-7xl mx-auto grid grid-cols-12 gap-y-10 lg:gap-x-20 xl:gap-x-24">
           <article className="col-span-12 lg:col-span-8 [&_h2]:scroll-mt-28 [&_h3]:scroll-mt-28">
-            <nav className="text-xs text-[#8a8a8a] mb-6" aria-label="Breadcrumb">
-              <Link href="/blog" className="hover:text-[#3f4453] transition">Blog</Link>
-              <span className="mx-2 text-[#8a8a8a]">/</span>
-              <span className="text-[#3f4453]">{crumb}</span>
+            <nav className="text-xs text-ink-muted mb-6" aria-label="Breadcrumb">
+              <Link href="/blog" className="hover:text-ink transition">Blog</Link>
+              <span className="mx-2 text-ink-muted">/</span>
+              <span className="text-ink-muted">{crumb}</span>
             </nav>
 
             <header className="mb-10">
-              <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight">{META[lang].h1}</h1>
-              <div className="mt-5 flex items-center gap-3 text-xs uppercase tracking-wider text-[#8a8a8a]">
+              <h1 className="text-3xl md:text-4xl font-bold tracking-tight leading-tight">{META[lang].h1}</h1>
+              <div className="mt-5 flex items-center gap-3 text-xs uppercase tracking-wider text-ink-muted">
                 <time dateTime={PUBLISHED_AT}>{dateLabel}</time>
-                <span className="text-[#8a8a8a]">•</span>
+                <span className="text-ink-muted">•</span>
                 <span>{READING[lang]} {read}</span>
-                <span className="text-[#8a8a8a]">•</span>
+                <span className="text-ink-muted">•</span>
                 <span>{tag}</span>
               </div>
             </header>
 
-            <div className="space-y-6 text-[15px] md:text-base leading-relaxed text-[#1a1a1a]">
+            <div className="space-y-6 text-base md:text-base leading-relaxed text-ink">
               {BODY[lang].map(renderBlock)}
             </div>
 
-            <section className="mt-16 pt-10 border-t border-black/10">
-              <h2 id="faq" className="scroll-mt-28 text-2xl md:text-3xl font-bold tracking-tight text-[#1a1a1a] mb-6">{faqTitle}</h2>
+            <section className="mt-16 pt-10 border-t border-line">
+              <h2 id="faq" className="scroll-mt-28 text-2xl md:text-3xl font-bold tracking-tight text-ink mb-6">{faqTitle}</h2>
               <div className="space-y-6">
                 {FAQ[lang].map((item, i) => (
                   <div key={i}>
-                    <h3 className="text-base md:text-lg font-semibold text-[#1a1a1a] mb-2">{item.q}</h3>
-                    <p className="text-sm md:text-[15px] text-[#3f4453] leading-relaxed">{item.a}</p>
+                    <h3 className="text-base md:text-lg font-semibold text-ink mb-2">{item.q}</h3>
+                    <p className="text-sm md:text-base text-ink-muted leading-relaxed">{item.a}</p>
                   </div>
                 ))}
               </div>
             </section>
 
-            <div className="mt-12 pt-6 border-t border-black/10">
-              <Link href="/blog" className="text-sm text-[#3f4453] hover:text-[#1a1a1a] transition">{back}</Link>
+            <div className="mt-12 pt-6 border-t border-line">
+              <Link href="/blog" className="text-sm text-ink-muted hover:text-ink transition">{back}</Link>
             </div>
           </article>
 
-          <aside className="hidden lg:block lg:col-span-4">
-            <div className="sticky top-28">
+          <aside className="hidden lg:col-span-4 lg:flex lg:justify-end">
+            <div className="sticky top-28 h-fit w-64 xl:w-72">
               <ArticleTOC sections={SECTIONS[lang]} />
             </div>
           </aside>

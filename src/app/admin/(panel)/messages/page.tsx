@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { recentMessages } from "@/lib/admin/data";
-import { PAGE, PageHeader, Card, Badge, Empty, ClientLink, fmtDate } from "@/app/admin/ui";
+import { PAGE, PageHeader, Card, Badge, Empty, ClientLink, fmtDate, tabClass } from "@/app/admin/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +22,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { t
       <PageHeader title="Messages" subtitle="Tout ce que les clients t'ont écrit depuis l'app. Les mêmes messages arrivent aussi par email sur hello@." />
       <div className="mb-5 flex flex-wrap gap-2">
         {TABS.map((x) => (
-          <Link key={x.k} href={`/admin/messages?t=${x.k}`} className="dash-btn" style={tab === x.k ? { color: "var(--app-text)", borderColor: "var(--app-accent)" } : {}}>
-            {x.label} <span className="text-[var(--app-text-faint)]">{count(x.k)}</span>
+          <Link key={x.k} href={`/admin/messages?t=${x.k}`} className={tabClass(tab === x.k)}>
+            {x.label} <span className="text-ink-muted">{count(x.k)}</span>
           </Link>
         ))}
       </div>
@@ -34,12 +34,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: { t
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <Badge tone={m.kind === "support" ? "sky" : m.kind === "idea" ? "violet" : "amber"}>{m.kind === "support" ? "Support" : m.kind === "idea" ? "Idée" : "Résiliation"}</Badge>
                 <ClientLink id={m.user_id} email={m.user_email} />
-                <span className="text-[var(--app-text-faint)]">· {fmtDate(m.created_at)}</span>
+                <span className="text-ink-muted">· {fmtDate(m.created_at)}</span>
                 {m.kind === "idea" && m.extra && <Badge tone="gray">{m.extra}</Badge>}
               </div>
-              {m.title && <p className="mt-3 text-sm font-semibold text-[var(--app-text)]">{m.title}</p>}
-              <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[var(--app-text-muted)]">{m.body}</p>
-              {m.kind === "support" && m.extra && m.extra !== m.user_email && <p className="mt-3 text-xs text-[var(--app-text-faint)]">Contact donné : {m.extra}</p>}
+              {m.title && <p className="mt-3 text-sm font-semibold text-ink">{m.title}</p>}
+              <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink-muted">{m.body}</p>
+              {m.kind === "support" && m.extra && m.extra !== m.user_email && <p className="mt-3 text-xs text-ink-muted">Contact donné : {m.extra}</p>}
             </Card>
           ))}
         </div>

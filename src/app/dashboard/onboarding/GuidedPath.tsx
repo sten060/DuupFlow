@@ -29,6 +29,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/context";
+import { Badge, Button } from "@/components/ui";
 import { useOnboarding } from "./OnboardingProvider";
 import { PARCOURS, type EtapeParcours } from "./parcours";
 import { moduleForPath } from "./modules";
@@ -198,21 +199,13 @@ export default function GuidedPath() {
   const boutons = (
     <div className="flex gap-2">
       {etape > 0 && (
-        <button
-          onClick={() => allerEtape(etape - 1)}
-          className="rounded-xl px-3.5 py-2 text-xs font-semibold transition"
-          style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)", color: "var(--app-text-muted)" }}
-        >
+        <Button variant="secondary" onClick={() => allerEtape(etape - 1)}>
           {t("onb.back")}
-        </button>
+        </Button>
       )}
-      <button
-        onClick={() => (dernier ? quitterParcours() : allerEtape(etape + 1))}
-        className="flex-1 rounded-xl py-2 text-xs font-semibold text-white transition hover:opacity-90"
-        style={{ background: "linear-gradient(135deg,#6366F1,#38BDF8)" }}
-      >
+      <Button onClick={() => (dernier ? quitterParcours() : allerEtape(etape + 1))} className="flex-1">
         {dernier ? t("onb.done") : t("onb.next")}
-      </button>
+      </Button>
     </div>
   );
 
@@ -230,43 +223,39 @@ export default function GuidedPath() {
     return (
       <>
         <div
-          className="pointer-events-none fixed inset-0 z-[98]"
+          className="guide-layer pointer-events-none fixed inset-0 z-[98]"
           style={{
             backdropFilter: "blur(3px) saturate(0.9)",
             WebkitBackdropFilter: "blur(3px) saturate(0.9)",
-            background: "rgba(2,6,23,0.30)",
+            background: "rgb(0 0 0 / 0.30)",
             opacity: entree ? 1 : 0,
             transition: "opacity .3s ease",
           }}
         />
         {/* Haut-droite : sous le titre de la page, jamais par-dessus. */}
-        <div className="pointer-events-none fixed right-0 top-32 z-[100]">
+        <div className="guide-layer pointer-events-none fixed right-0 top-32 z-[100]">
           <div
-            className="pointer-events-auto flex min-h-[30rem] w-[min(34rem,calc(100vw-1.5rem))] flex-col rounded-l-2xl px-11 py-14"
+            className="pointer-events-auto flex min-h-[30rem] w-[min(34rem,calc(100vw-1.5rem))] flex-col rounded-l-card border border-r-0 border-line bg-surface px-11 py-14 shadow-2"
             style={{
-              background: "var(--app-surface)",
-              border: "1px solid var(--app-border)",
-              borderRight: "none",
-              boxShadow: "-30px 0 90px rgba(0,0,0,0.45)",
               opacity: entree ? 1 : 0,
               transform: entree ? "translateX(0)" : "translateX(18px)",
               transition: "opacity .32s ease, transform .38s cubic-bezier(.16,1,.3,1)",
             }}
           >
             <div className="mb-4 flex items-center gap-2">
-              <span className="text-[10.5px] font-bold tracking-[0.18em] text-indigo-400">{t("onb.path.aiPanel")}</span>
-              <span className="h-px flex-1" style={{ background: "var(--app-border)" }} />
-              <span className="text-[11px] font-semibold text-[var(--app-text-faint)]">{rang}/{total}</span>
+              <Badge variant="primary">{t("onb.path.aiPanel")}</Badge>
+              <span className="h-px flex-1 bg-line" />
+              <span className="text-xs font-semibold text-ink-muted">{rang}/{total}</span>
             </div>
 
-            <h3 className="mb-4 text-[24px] font-bold leading-tight tracking-tight text-[var(--app-text)]">{t(courante.titleKey)}</h3>
-            <p className="text-[15.5px] leading-relaxed text-[var(--app-text-muted)]">{t(courante.bodyKey)}</p>
+            <h3 className="mb-4 text-2xl font-bold leading-tight tracking-tight text-ink">{t(courante.titleKey)}</h3>
+            <p className="text-base leading-relaxed text-ink-muted">{t(courante.bodyKey)}</p>
 
             {courante.puces && (
               <ul className="mt-5 space-y-3">
                 {Array.from({ length: courante.puces }, (_, i) => (
-                  <li key={i} className="flex items-start gap-3 text-[14.5px] font-medium leading-snug text-[var(--app-text)]">
-                    <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" />
+                  <li key={i} className="flex items-start gap-3 text-sm font-medium leading-snug text-ink">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                     {t(`${courante.bodyKey}p${i + 1}`)}
                   </li>
                 ))}
@@ -275,10 +264,9 @@ export default function GuidedPath() {
 
             {courante.actionKey && (
               <p
-                className="mb-8 mt-6 flex items-start gap-2.5 rounded-xl px-4 py-3.5 text-[14px] font-semibold leading-snug text-[var(--app-text)]"
-                style={{ background: "rgba(99,102,241,0.12)", border: "1px solid rgba(99,102,241,0.30)" }}
+                className="mb-8 mt-6 flex items-start gap-2.5 rounded-card border border-primary/30 bg-primary/10 px-4 py-3.5 text-sm font-semibold leading-snug text-ink"
               >
-                <svg viewBox="0 0 24 24" className="mt-[2px] h-4 w-4 shrink-0 text-indigo-400" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-primary" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M9 18l6-6-6-6" />
                 </svg>
                 {t(courante.actionKey)}
@@ -287,16 +275,16 @@ export default function GuidedPath() {
 
             {/* Un seul bouton : le panneau se referme, l'écran se défloute, et
                 le user fait l'étape. Le panneau suivant l'attend plus loin. */}
-            <button
+            <Button
+              fullWidth
               onClick={() => {
                 if (courante.moduleStep) marquerLu(courante.moduleStep);
                 if (dernier) quitterParcours();
               }}
-              className="mt-auto w-full rounded-xl py-3.5 text-[14.5px] font-bold text-white transition hover:opacity-90"
-              style={{ background: "linear-gradient(135deg,#6366F1,#38BDF8)", boxShadow: "0 14px 34px rgba(99,102,241,0.35)" }}
+              className="mt-auto"
             >
               {t("onb.path.compris")}
-            </button>
+            </Button>
           </div>
         </div>
       </>
@@ -309,33 +297,30 @@ export default function GuidedPath() {
           cliquer l'élément qu'on lui montre. */}
       {rect && (
         <div
-          className="pointer-events-none fixed z-[99] rounded-xl"
+          className="guide-layer pointer-events-none fixed z-[99] rounded-control"
           style={{
             top: Math.max(0, rect.top - PAD),
             left: Math.max(0, rect.left - PAD),
             width: rect.width + PAD * 2,
             height: rect.height + PAD * 2,
-            boxShadow: "0 0 0 2px rgba(99,102,241,0.85), 0 0 0 6px rgba(99,102,241,0.18), 0 0 26px rgba(99,102,241,0.35)",
+            boxShadow: "0 0 0 2px rgb(var(--ds-primary-rgb) / 0.85), 0 0 0 6px rgb(var(--ds-primary-rgb) / 0.18), 0 0 26px rgb(var(--ds-primary-rgb) / 0.35)",
             transition: "all .3s cubic-bezier(.16,1,.3,1)",
           }}
         />
       )}
 
       <div
-        className="fixed z-[100]"
+        className="guide-layer fixed z-[100]"
         style={pos ? { top: pos.top, left: pos.left, width: CARD_W, maxWidth: "calc(100vw - 32px)" } : { bottom: 24, right: 24, width: CARD_W, maxWidth: "calc(100vw - 32px)" }}
       >
-        <div
-          className="rounded-2xl p-5"
-          style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)", boxShadow: "0 24px 70px rgba(0,0,0,0.45)" }}
-        >
-          <h3 className="mb-1.5 text-base font-semibold tracking-tight text-[var(--app-text)]">{t(courante.titleKey)}</h3>
-          <p className="mb-4 text-[13px] leading-relaxed text-[var(--app-text-muted)]">{t(courante.bodyKey)}</p>
+        <div className="rounded-card border border-line bg-surface p-5 shadow-2">
+          <h3 className="mb-1.5 text-base font-semibold tracking-tight text-ink">{t(courante.titleKey)}</h3>
+          <p className="mb-4 text-sm leading-relaxed text-ink-muted">{t(courante.bodyKey)}</p>
 
           {courante.parClic ? (
             // Le geste attendu est le clic sur la zone surlignée : pas de
             // bouton qui ferait avancer sans que rien ne se passe.
-            <p className="flex items-center gap-1.5 text-[12px] font-medium text-indigo-400">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-primary">
               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 18l6-6-6-6" />
               </svg>

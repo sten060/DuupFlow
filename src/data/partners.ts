@@ -1,7 +1,19 @@
-// Partenaires officiels de DuupFlow : une entrée par partenaire.
-// Affichés dans la section « Ils nous font confiance » de la landing
-// (PartnersSection.tsx) et sur la page /partners. Ajouter un partenaire =
-// ajouter une entrée ici (+ ses logos dans /public/partner-logos ; pas /public/partners, que le middleware traite comme une page).
+// SOURCE UNIQUE des partenaires DuupFlow — une entrée par partenaire.
+//
+// Utilisé par :
+//   - la section partenaires de la landing (components/landing/PartnersSection.tsx)
+//   - la page /partners (grille de cartes : logo, nom, une ligne, article, site)
+//   - les articles « [Partenaire] x DuupFlow » du blog (champ `article`)
+//
+// Ajouter un partenaire :
+//   1. une entrée ici ;
+//   2. ses logos dans /public/partner-logos (pas /public/partners, que le
+//      middleware traite comme une page) ;
+//   3. optionnel : un article blog/<slug>/page.tsx + `article` ci-dessous,
+//      + l'entrée dans blog/page.tsx (ARTICLES) et sitemap.ts.
+//
+// Règle : n'inventer AUCUNE info sur un partenaire. Ce qui n'est pas
+// confirmé n'est pas publié (pas de placeholder « à compléter » en ligne).
 
 type Bilingual = { fr: string; en: string };
 
@@ -21,6 +33,10 @@ export type Partner = {
   href?: string;
   /** Site du partenaire (lien de la carte de la landing). */
   url: string;
+  /** Catégorie courte affichée sur la carte de /partners (ex. « Monétisation »). */
+  category: Bilingual;
+  /** Article « [Partenaire] x DuupFlow » du blog (même slug FR et EN). */
+  article?: { slug: string };
   /** Points forts affichés sous la carte de la landing (4 idéalement). */
   highlights: { icon: HighlightIcon; title: Bilingual; desc: Bilingual }[];
 };
@@ -44,6 +60,8 @@ export const PARTNERS: Partner[] = [
     cta: { en: "Discover Dropp", fr: "Découvrir Dropp" },
     href: "/partners/dropp",
     url: "https://dropp.fans",
+    category: { en: "Monetization · OFM agencies", fr: "Monétisation · agences OFM" },
+    article: { slug: "dropp-x-duupflow" },
     // Repris des arguments de dropp.fans (fonctionnalités + FAQ tarifs).
     highlights: [
       {
@@ -95,6 +113,8 @@ export const PARTNERS: Partner[] = [
     },
     cta: { en: "Discover FanCRM", fr: "Découvrir FanCRM" },
     url: "https://www.getfancrm.com",
+    category: { en: "CRM · creator agencies", fr: "CRM · agences de créateurs" },
+    article: { slug: "fancrm-x-duupflow" },
     // Repris des arguments de getfancrm.com (hero + fonctionnalités).
     highlights: [
       {

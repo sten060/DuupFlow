@@ -12,6 +12,7 @@
 import { useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
 import { useDrivePicker } from "./useDrivePicker";
+import { Button } from "@/components/ui";
 
 const DRIVE_ICON = "/app/icons8-google-drive-96.png";
 const VIDEO_RE = /\.(mp4|mov|mkv|avi|webm)$/i;
@@ -85,37 +86,32 @@ export default function DriveImportButton({ onFiles, disabled, onError, compact,
 
   if (compact) {
     return (
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        iconOnly
         onClick={handle}
         disabled={loading || disabled}
         title={t("drive.import")}
         aria-label={t("drive.import")}
-        className="inline-flex items-center justify-center h-9 w-9 rounded-lg
-                   bg-[var(--app-surface)] border border-[var(--app-border)] hover:bg-[var(--app-surface-2)]
-                   hover:border-[var(--app-border-strong)] transition disabled:opacity-50"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={DRIVE_ICON} alt="" className={loading ? "h-4 w-4 animate-pulse" : "h-4 w-4"} />
-      </button>
+      </Button>
     );
   }
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <button
-        type="button"
+      <Button
+        variant="secondary"
         onClick={handle}
         disabled={loading || disabled}
-        className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
-                   bg-[var(--app-surface)] border border-[var(--app-border)] text-[var(--app-text-muted)]
-                   hover:bg-[var(--app-surface-2)] hover:border-[var(--app-border-strong)] transition disabled:opacity-50"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={DRIVE_ICON} alt="" className={loading ? "h-4 w-4 animate-pulse" : "h-4 w-4"} />
         {loading ? t("drive.importing") : t("drive.import")}
-      </button>
-      {msg && <span className={`text-xs ${tone === "warn" ? "text-amber-300" : "text-[var(--app-text-muted)]"}`}>{msg}</span>}
+      </Button>
+      {msg && <span className={`text-xs ${tone === "warn" ? "text-warning" : "text-ink-muted"}`}>{msg}</span>}
     </div>
   );
 }

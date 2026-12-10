@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
 
   const adminClient = createAdminClient();
 
-  // Only Pro (3 seats) and Agence (10 seats) can invite team members. Checking
+  // Only Pro (3 seats) and Agence (7 seats) can invite team members. Checking
   // `=== "solo"` was a bug: it let FREE users (and any non-solo plan) invite.
   // Allow ONLY plans with seats, and fail-closed if the profile can't be read.
   const { data: hostProfile } = await adminClient
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
     .eq("id", user.id)
     .single();
 
-  // Per-host limit: seats of the plan (Pro 3, Agence 10), +1 for emails in
+  // Per-host limit: seats of the plan (Pro 3, Agence 7), +1 for emails in
   // TEAM_INVITE_BONUS_EMAILS
   const inviteLimit = teamInviteLimitFor(user.email, hostProfile?.plan);
 

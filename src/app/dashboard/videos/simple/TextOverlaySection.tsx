@@ -22,6 +22,7 @@ import {
   type TextOverlayConfig, type CaptionConfig, type SubtitleConfig, type CaptionVariant, type SubtitleVariant,
   type TextBg, type SubtitleStyle,
 } from "@/lib/text-overlay-config";
+import { Badge, Button, Textarea } from "@/components/ui";
 
 /** Les polices du moteur, chargées pour que l'aperçu ait la vraie typo. */
 const FONT_FACES = `
@@ -93,28 +94,28 @@ export function CaptionsPanel({ value, onChange, files, copy, onCopy, pv }: Prop
   return (
     <div>
       <style dangerouslySetInnerHTML={{ __html: FONT_FACES }} />
-      <p className="text-[12.5px] leading-relaxed text-[var(--app-text-muted)]">{t("textOverlay.captionIntro")}</p>
+      <p className="text-xs leading-relaxed text-ink-muted">{t("textOverlay.captionIntro")}</p>
       <label className="mt-3 inline-flex cursor-pointer items-center gap-3">
         <Switch checked={c.enabled} onChange={(v) => set({ enabled: v })} />
-        <span className="text-sm font-semibold text-[var(--app-text)]">{t("textOverlay.captionEnable")}</span>
+        <span className="text-sm font-semibold text-ink">{t("textOverlay.captionEnable")}</span>
       </label>
 
       {c.enabled && (
         <Layout preview={<PreviewColumn value={value} onChange={onChange} files={files} copy={copy} onCopy={onCopy} pv={pv} skip="noCaption" />}>
           <Group title={t("textOverlay.captionTextTitle")}>
             <div className="flex items-baseline justify-end">
-              <span className="text-[11px] tabular-nums text-[var(--app-text-faint)]">{c.text.length}/{MAX_CAPTION_CHARS}</span>
+              <span className="text-xs tabular-nums text-ink-muted">{c.text.length}/{MAX_CAPTION_CHARS}</span>
             </div>
-            <textarea rows={2} maxLength={MAX_CAPTION_CHARS} value={c.text} onChange={(e) => set({ text: e.target.value })}
+            <Textarea rows={2} maxLength={MAX_CAPTION_CHARS} value={c.text} onChange={(e) => set({ text: e.target.value })}
               placeholder={t("textOverlay.captionPlaceholder")} aria-label={t("textOverlay.captionTextTitle")}
-              className="mt-1 w-full resize-none rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-sm text-[var(--app-text)] placeholder-[var(--app-text-faint)] outline-none focus:border-indigo-400/70" />
-            {!c.text.trim() && <p className="mt-1 text-[12px] font-medium text-amber-300">{t("textOverlay.needText")}</p>}
+              className="mt-1 resize-none" />
+            {!c.text.trim() && <p className="mt-1 text-xs font-medium text-warning">{t("textOverlay.needText")}</p>}
             <div className="mt-3">
-              <p className="text-[12px] font-medium text-[var(--app-text-muted)]">{t("textOverlay.durationTitle")}</p>
-              <div className="mt-1.5 inline-flex rounded-lg border border-[var(--app-border-strong)] bg-[var(--app-surface)] p-0.5">
+              <p className="text-xs font-medium text-ink-muted">{t("textOverlay.durationTitle")}</p>
+              <div className="mt-1.5 inline-flex rounded-control bg-subtle p-1">
                 {(["all", "range"] as const).map((d) => (
                   <button key={d} type="button" onClick={() => set({ duration: d })} aria-pressed={c.duration === d}
-                    className={`rounded-md px-3 py-1.5 text-[12.5px] font-semibold transition ${c.duration === d ? "bg-indigo-500 text-white shadow-sm" : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]"}`}>
+                    className={`rounded-field px-3 py-1.5 text-xs font-semibold transition ${c.duration === d ? "bg-surface text-ink shadow-1" : "text-ink-muted hover:text-ink"}`}>
                     {t(d === "all" ? "textOverlay.durationAll" : "textOverlay.durationCustom")}
                   </button>
                 ))}
@@ -137,7 +138,7 @@ export function CaptionsPanel({ value, onChange, files, copy, onCopy, pv }: Prop
               {!onlyNoBg && <Row label={t("textOverlay.bgColor")}><Swatches selected={c.bgColors} onPick={(x) => pick("bgColors", x)} /></Row>}
               {/* Position et taille : à la souris dans l'aperçu (plus de boutons). */}
               {c.size !== CAPTION_SIZE.default && (
-                <button type="button" onClick={() => set({ size: CAPTION_SIZE.default })} className="text-[12px] font-semibold text-indigo-400 hover:underline">
+                <button type="button" onClick={() => set({ size: CAPTION_SIZE.default })} className="text-xs font-semibold text-primary hover:underline">
                   {t("textOverlay.sizeReset")}
                 </button>
               )}
@@ -164,10 +165,10 @@ export function SubtitlesPanel({ value, onChange, files, copy, onCopy, pv }: Pro
   return (
     <div>
       <style dangerouslySetInnerHTML={{ __html: FONT_FACES }} />
-      <p className="text-[12.5px] leading-relaxed text-[var(--app-text-muted)]">{t("textOverlay.subtitlesIntro")}</p>
+      <p className="text-xs leading-relaxed text-ink-muted">{t("textOverlay.subtitlesIntro")}</p>
       <label className="mt-3 inline-flex cursor-pointer items-center gap-3">
         <Switch checked={s.enabled} onChange={(v) => set({ enabled: v })} />
-        <span className="text-sm font-semibold text-[var(--app-text)]">{t("textOverlay.subtitlesEnable")}</span>
+        <span className="text-sm font-semibold text-ink">{t("textOverlay.subtitlesEnable")}</span>
       </label>
 
       {s.enabled && (
@@ -176,19 +177,19 @@ export function SubtitlesPanel({ value, onChange, files, copy, onCopy, pv }: Pro
             <div className="grid gap-2 sm:grid-cols-2">
               {SUBTITLE_STYLES.map((st) => (
                 <button key={st} type="button" onClick={() => pick("styles", st)} aria-pressed={s.styles.includes(st)}
-                  className={`duup-glass rounded-xl px-3.5 py-3 text-left ${s.styles.includes(st) ? "duup-choix--on" : ""}`}>
+                  className={`duup-glass rounded-control px-3.5 py-3 text-left ${s.styles.includes(st) ? "duup-choix--on" : ""}`}>
                   <span className="flex items-center gap-2">
                     <StyleSample style={st} />
-                    <span className="text-[13px] font-semibold text-[var(--app-text)]">{t(`textOverlay.sub_${st}`)}</span>
-                    {st === "karaoke" && <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-emerald-400">{t("textOverlay.viral")}</span>}
+                    <span className="text-sm font-semibold text-ink">{t(`textOverlay.sub_${st}`)}</span>
+                    {st === "karaoke" && <Badge variant="success">{t("textOverlay.viral")}</Badge>}
                   </span>
-                  <span className="mt-1 block text-[11.5px] leading-snug text-[var(--app-text-muted)]">{t(`textOverlay.sub_${st}_desc`)}</span>
+                  <span className="mt-1 block text-xs leading-snug text-ink-muted">{t(`textOverlay.sub_${st}_desc`)}</span>
                 </button>
               ))}
             </div>
           </Group>
 
-          <p className="rounded-lg bg-[var(--app-surface-2)] px-3 py-2 text-[12px] leading-snug text-[var(--app-text-muted)]">ℹ️ {t("textOverlay.subtitlesNote")}</p>
+          <p className="rounded-card border border-line bg-subtle px-3 py-2 text-xs leading-snug text-ink-muted">ℹ️ {t("textOverlay.subtitlesNote")}</p>
 
           <VaryCard on={s.vary} total={total} onChange={(v) => onChange({ ...value, subtitles: v ? { ...s, vary: true } : { ...firstOnly(s), vary: false } })} />
 
@@ -241,26 +242,26 @@ function PreviewColumn({ value, onChange, copy, onCopy, pv, skip }: Props & { sk
 
   return (
     <div className="lg:sticky lg:top-4 lg:self-start">
-      <p className="text-sm font-semibold text-[var(--app-text)]">{t("textOverlay.previewTitle")}</p>
+      <p className="text-sm font-semibold text-ink">{t("textOverlay.previewTitle")}</p>
       {videos.length > 1 && (
         <div className="mt-2" style={{ width: PREVIEW_W }}>
           <div className="flex flex-wrap gap-1">
             {videos.map((f, k) => (
               <button key={`${f.name}-${k}`} type="button" onClick={() => (pv.validated[k] ? pv.load(k) : pv.setIndex(k))} aria-pressed={k === vi} title={f.name}
-                className={`min-w-[30px] rounded-md border px-2 py-1 text-[11.5px] font-semibold transition ${k === vi ? "border-indigo-400/70 bg-indigo-500/15 text-[var(--app-text)]" : pv.validated[k] ? "border-emerald-400/50 bg-emerald-500/10 text-emerald-500" : "border-[var(--app-border)] text-[var(--app-text-muted)] hover:text-[var(--app-text)]"}`}>
+                className={`min-w-[30px] rounded-field border px-2 py-1 text-xs font-semibold transition ${k === vi ? "border-primary bg-primary/10 text-ink" : pv.validated[k] ? "border-success/50 bg-success/10 text-success" : "border-line text-ink-muted hover:text-ink"}`}>
                 {pv.validated[k] ? "✓ " : ""}{k + 1}
               </button>
             ))}
           </div>
-          <p className="mt-1 truncate text-[11px] text-[var(--app-text-faint)]">{t("textOverlay.previewVideo", { n: vi + 1, total: videos.length })} · {current?.name}</p>
+          <p className="mt-1 truncate text-xs text-ink-muted">{t("textOverlay.previewVideo", { n: vi + 1, total: videos.length })} · {current?.name}</p>
         </div>
       )}
-      <div className="relative mt-2 overflow-hidden rounded-2xl border border-[var(--app-border)] bg-black shadow-lg" style={{ width: PREVIEW_W, aspectRatio: "9 / 16" }}>
+      <div className="relative mt-2 overflow-hidden rounded-card border border-line bg-black shadow-2" style={{ width: PREVIEW_W, aspectRatio: "9 / 16" }}>
         {url ? (
           <video key={url} src={url} muted loop autoPlay playsInline onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
             onLoadedMetadata={(e) => pv.setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : null)} className="absolute inset-0 h-full w-full object-cover" />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-slate-600 via-slate-800 to-slate-900 px-6 text-center text-[12px] leading-snug text-white/70">
+          <div className="absolute inset-0 flex items-center justify-center bg-black px-6 text-center text-xs leading-snug text-white/70">
             {t("textOverlay.previewEmpty")}
           </div>
         )}
@@ -278,7 +279,7 @@ function PreviewColumn({ value, onChange, copy, onCopy, pv, skip }: Props & { sk
           </Draggable>
         )}
         {value.caption.enabled && cw.duration === "range" && url && (
-          <span className="pointer-events-none absolute left-2 top-2 z-30 rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white">
+          <span className="pointer-events-none absolute left-2 top-2 z-30 rounded-field bg-black/55 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-white">
             {time.toFixed(1)} s{!captionShown ? ` · ${t(time < cw.from ? "textOverlay.captionNotYet" : "textOverlay.captionHidden")}` : ""}
           </span>
         )}
@@ -287,36 +288,31 @@ function PreviewColumn({ value, onChange, copy, onCopy, pv, skip }: Props & { sk
           sous-titre ») pour la vidéo affichée, puis passer à la suivante. */}
       {videos.length > 1 && (
         <div className="mt-3 space-y-2" style={{ width: PREVIEW_W }}>
-          <button type="button" onClick={() => pv.validate("current")}
-            className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-white"
-            style={{ background: "linear-gradient(180deg,#6366F1,#4F46E5 55%,#4338CA)", boxShadow: "0 8px 20px -10px rgba(79,70,229,0.85), inset 0 1px 0 rgba(255,255,255,0.35)" }}>
+          <Button fullWidth onClick={() => pv.validate("current")}>
             ✓ {isValidated ? t("textOverlay.pvUpdate") : t("textOverlay.pvValidate")}
-          </button>
-          <button type="button" onClick={() => pv.validate(skip)}
-            className="duup-btn w-full rounded-xl px-3 py-2 text-[12.5px] font-semibold text-[var(--app-text)]">
+          </Button>
+          <Button variant="secondary" fullWidth onClick={() => pv.validate(skip)}>
             {t(skip === "noCaption" ? "textOverlay.pvNoCaption" : "textOverlay.pvNoSubtitles")}
-          </button>
-          <p className="text-[11px] leading-snug text-[var(--app-text-faint)]">
+          </Button>
+          <p className="text-xs leading-snug text-ink-muted">
             {allValidated ? t("textOverlay.pvAllDone") : t("textOverlay.pvHint")}
           </p>
           {pv.validated.some(Boolean) && (
-            <button type="button" onClick={pv.sameForAll} className="text-[11.5px] font-semibold text-indigo-400 hover:underline">
+            <button type="button" onClick={pv.sameForAll} className="text-xs font-semibold text-primary hover:underline">
               {t("textOverlay.pvSameForAll")}
             </button>
           )}
         </div>
       )}
-      <p className="mt-2 text-[11px] leading-snug text-[var(--app-text-faint)]" style={{ width: PREVIEW_W }}>✋ {t("textOverlay.dragHint")}</p>
+      <p className="mt-2 text-xs leading-snug text-ink-muted" style={{ width: PREVIEW_W }}>✋ {t("textOverlay.dragHint")}</p>
       {total > 1 && (
         <div className="mt-2.5 flex items-center justify-between" style={{ width: PREVIEW_W }}>
-          <button type="button" onClick={() => onCopy((copy - 1 + total) % total)} aria-label={t("textOverlay.previous")}
-            className="duup-btn grid h-8 w-8 place-items-center rounded-lg text-[var(--app-text)]">‹</button>
-          <span className="text-[12px] font-semibold text-[var(--app-text-muted)]">{t("textOverlay.previewCopy", { n: copy + 1 })}</span>
-          <button type="button" onClick={() => onCopy((copy + 1) % total)} aria-label={t("textOverlay.next")}
-            className="duup-btn grid h-8 w-8 place-items-center rounded-lg text-[var(--app-text)]">›</button>
+          <Button variant="secondary" iconOnly onClick={() => onCopy((copy - 1 + total) % total)} aria-label={t("textOverlay.previous")}>‹</Button>
+          <span className="text-xs font-semibold text-ink-muted">{t("textOverlay.previewCopy", { n: copy + 1 })}</span>
+          <Button variant="secondary" iconOnly onClick={() => onCopy((copy + 1) % total)} aria-label={t("textOverlay.next")}>›</Button>
         </div>
       )}
-      <p className="mt-2 text-[11px] leading-snug text-[var(--app-text-faint)]" style={{ width: PREVIEW_W }}>{t("textOverlay.previewNote")}</p>
+      <p className="mt-2 text-xs leading-snug text-ink-muted" style={{ width: PREVIEW_W }}>{t("textOverlay.previewNote")}</p>
     </div>
   );
 }
@@ -406,15 +402,15 @@ function Draggable({ at, onMove, title, resize, children }: {
   return (
     <>
       {/* Repères de centrage (visibles seulement quand l'élément est accroché). */}
-      {guides.v && <span aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-px -translate-x-1/2 bg-fuchsia-400" />}
-      {guides.h && <span aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 z-10 h-px -translate-y-1/2 bg-fuchsia-400" />}
+      {guides.v && <span aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-px -translate-x-1/2 bg-accent" />}
+      {guides.h && <span aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 z-10 h-px -translate-y-1/2 bg-accent" />}
       <div ref={ref} style={{ ...anchor(at.y, at.x), pointerEvents: "auto", width: "max-content", touchAction: "none" }}
         onPointerDown={startMove} title={title}
-        className={`group z-20 cursor-move rounded-md outline-offset-2 ${active ? "outline outline-[1.5px] outline-dashed outline-indigo-400" : "hover:outline hover:outline-[1.5px] hover:outline-dashed hover:outline-white/80"}`}>
+        className={`group z-20 cursor-move rounded-field outline-offset-2 ${active ? "outline outline-[1.5px] outline-dashed outline-primary" : "hover:outline hover:outline-[1.5px] hover:outline-dashed hover:outline-white/80"}`}>
         <div style={{ textAlign: "center" }}>{children}</div>
         {resize && (
           <span onPointerDown={startResize} title={resize.title} style={{ touchAction: "none" }}
-            className="absolute -bottom-2 -right-2 h-4 w-4 cursor-nwse-resize rounded-full border-2 border-white bg-indigo-500 opacity-80 shadow transition group-hover:opacity-100" />
+            className="absolute -bottom-2 -right-2 h-4 w-4 cursor-nwse-resize rounded-full border-2 border-white bg-primary opacity-80 shadow-1 transition group-hover:opacity-100" />
         )}
       </div>
     </>
@@ -474,33 +470,33 @@ function CaptionWindow({ c, set, duration }: { c: CaptionConfig; set: (p: Partia
     { key: "end", label: t("textOverlay.rangeEnd"), apply: () => set({ from: r1(Math.max(0, max - span)), to: null }) },
   ];
   return (
-    <div className="mt-3 space-y-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] p-3.5">
+    <div className="mt-3 space-y-3 rounded-card border border-line bg-subtle p-3.5">
       <div className="flex flex-wrap items-center gap-1.5">
         {presets.map((p) => <Chip key={p.key} on={false} onClick={p.apply}>{p.label}</Chip>)}
-        <span className="ml-auto text-[11px] text-[var(--app-text-faint)]">
+        <span className="ml-auto text-xs text-ink-muted">
           {duration ? t("textOverlay.rangeVideoLen", { s: fmtS(duration) }) : t("textOverlay.rangeNoVideo")}
         </span>
       </div>
       {/* Frise : où la caption est visible sur la durée de la vidéo. */}
-      <div className="relative h-2 rounded-full bg-[var(--app-surface-2)]">
-        <span className="absolute inset-y-0 rounded-full bg-indigo-500" style={{ left: `${(from / max) * 100}%`, width: `${Math.max(1, ((to - from) / max) * 100)}%` }} />
+      <div className="relative h-2 rounded-full bg-line">
+        <span className="absolute inset-y-0 rounded-full bg-primary" style={{ left: `${(from / max) * 100}%`, width: `${Math.max(1, ((to - from) / max) * 100)}%` }} />
       </div>
       <label className="flex items-center gap-3">
-        <span className="w-24 shrink-0 text-[12px] font-medium text-[var(--app-text-muted)]">{t("textOverlay.rangeFrom")}</span>
+        <span className="w-24 shrink-0 text-xs font-medium text-ink-muted">{t("textOverlay.rangeFrom")}</span>
         <input type="range" min={0} max={max} step={0.1} value={from}
           onChange={(e) => { const f = Number(e.target.value); set({ from: f, to: toEnd ? null : Math.max(c.to ?? max, r1(f + 0.5)) }); }}
-          className="w-full accent-indigo-500" />
-        <span className="w-14 shrink-0 text-right text-[12px] font-semibold tabular-nums text-[var(--app-text)]">{fmtS(from)}</span>
+          className="w-full accent-primary" />
+        <span className="w-14 shrink-0 text-right text-xs font-semibold tabular-nums text-ink">{fmtS(from)}</span>
       </label>
       <label className="flex items-center gap-3">
-        <span className="w-24 shrink-0 text-[12px] font-medium text-[var(--app-text-muted)]">{t("textOverlay.rangeTo")}</span>
+        <span className="w-24 shrink-0 text-xs font-medium text-ink-muted">{t("textOverlay.rangeTo")}</span>
         <input type="range" min={0} max={max} step={0.1} value={to} disabled={toEnd}
           onChange={(e) => set({ to: Math.max(r1(from + 0.1), Number(e.target.value)) })}
-          className="w-full accent-indigo-500 disabled:opacity-40" />
-        <span className="w-14 shrink-0 text-right text-[12px] font-semibold tabular-nums text-[var(--app-text)]">{toEnd ? t("textOverlay.rangeEndShort") : fmtS(to)}</span>
+          className="w-full accent-primary disabled:opacity-40" />
+        <span className="w-14 shrink-0 text-right text-xs font-semibold tabular-nums text-ink">{toEnd ? t("textOverlay.rangeEndShort") : fmtS(to)}</span>
       </label>
-      <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] text-[var(--app-text-muted)]">
-        <input type="checkbox" checked={toEnd} onChange={(e) => set({ to: e.target.checked ? null : r1(Math.min(max, from + span)) })} className="h-3.5 w-3.5 accent-indigo-500" />
+      <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-muted">
+        <input type="checkbox" checked={toEnd} onChange={(e) => set({ to: e.target.checked ? null : r1(Math.min(max, from + span)) })} className="h-3.5 w-3.5 accent-primary" />
         {t("textOverlay.rangeToEnd")}
       </label>
     </div>
@@ -518,8 +514,8 @@ function LocalThumb({ file }: { file: File }) {
     return () => URL.revokeObjectURL(u);
   }, [file]);
   return url
-    ? <video src={`${url}#t=0.1`} muted playsInline preload="metadata" className="h-14 w-8 shrink-0 rounded-md bg-black object-cover" />
-    : <span className="h-14 w-8 shrink-0 rounded-md bg-[var(--app-surface-2)]" />;
+    ? <video src={`${url}#t=0.1`} muted playsInline preload="metadata" className="h-14 w-8 shrink-0 rounded-field bg-black object-cover" />
+    : <span className="h-14 w-8 shrink-0 rounded-field bg-subtle" />;
 }
 
 /** Les vidéos déjà validées, sous les réglages : un clic les remet dans
@@ -531,8 +527,8 @@ function ValidatedVideos({ pv }: { pv: PerVideoCtl }) {
   return (
     <section>
       <div className="flex items-baseline gap-2">
-        <h4 className="text-[13px] font-semibold text-[var(--app-text)]">{t("textOverlay.pvValidatedTitle")}</h4>
-        <span className="text-[11.5px] text-[var(--app-text-faint)]">{t("textOverlay.pvValidatedCount", { n: items.length, total: pv.videos.length })}</span>
+        <h4 className="text-sm font-semibold text-ink">{t("textOverlay.pvValidatedTitle")}</h4>
+        <span className="text-xs text-ink-muted">{t("textOverlay.pvValidatedCount", { n: items.length, total: pv.videos.length })}</span>
       </div>
       <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
         {items.map(({ f, i, cfg }) => {
@@ -546,23 +542,23 @@ function ValidatedVideos({ pv }: { pv: PerVideoCtl }) {
             : t("textOverlay.pvNoSubtitlesShort");
           return (
             <div key={`${f.name}-${i}`}
-              className={`group relative flex items-center gap-3 rounded-xl border px-3 py-2.5 transition ${active ? "border-indigo-400/70 bg-indigo-500/10 ring-1 ring-indigo-400/30" : "border-[var(--app-border)] bg-[var(--app-surface)] hover:border-indigo-400/50"}`}>
+              className={`group relative flex items-center gap-3 rounded-control border px-3 py-2.5 transition ${active ? "border-primary bg-primary/10" : "border-line bg-surface hover:border-line-strong"}`}>
               <button type="button" onClick={() => pv.load(i)} title={t("textOverlay.pvLoad")} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                 <LocalThumb file={f} />
                 <span className="min-w-0">
                   <span className="flex items-center gap-1.5">
-                    <span className="truncate text-[12.5px] font-semibold text-[var(--app-text)]">{t("textOverlay.previewVideo", { n: i + 1, total: pv.videos.length })}</span>
-                    <span className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-emerald-500">{t("textOverlay.pvBadge")}</span>
+                    <span className="truncate text-xs font-semibold text-ink">{t("textOverlay.previewVideo", { n: i + 1, total: pv.videos.length })}</span>
+                    <Badge variant="success">{t("textOverlay.pvBadge")}</Badge>
                   </span>
-                  <span className="block truncate text-[11px] text-[var(--app-text-faint)]">{f.name}</span>
-                  <span className="mt-0.5 block truncate text-[11.5px] text-[var(--app-text-muted)]">{cap}</span>
-                  <span className="block truncate text-[11.5px] text-[var(--app-text-muted)]">{sub}</span>
+                  <span className="block truncate text-xs text-ink-muted">{f.name}</span>
+                  <span className="mt-0.5 block truncate text-xs text-ink-muted">{cap}</span>
+                  <span className="block truncate text-xs text-ink-muted">{sub}</span>
                 </span>
               </button>
-              <button type="button" onClick={() => pv.unvalidate(i)} title={t("textOverlay.pvUnvalidate")} aria-label={t("textOverlay.pvUnvalidate")}
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[var(--app-text-faint)] opacity-0 transition hover:bg-rose-500/10 hover:text-rose-500 focus:opacity-100 group-hover:opacity-100">
+              <Button variant="secondary" iconOnly onClick={() => pv.unvalidate(i)} title={t("textOverlay.pvUnvalidate")} aria-label={t("textOverlay.pvUnvalidate")}
+                className="shrink-0 opacity-0 hover:text-danger focus:opacity-100 group-hover:opacity-100">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
-              </button>
+              </Button>
             </div>
           );
         })}
@@ -585,15 +581,15 @@ function Layout({ children, preview }: { children: React.ReactNode; preview: Rea
 function VaryCard({ on, total, onChange }: { on: boolean; total: number; onChange: (v: boolean) => void }) {
   const { t } = useTranslation();
   return (
-    <label className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 transition ${on ? "border-indigo-400/60 bg-indigo-500/[0.07]" : "border-[var(--app-border)] bg-[var(--app-surface)] hover:border-indigo-400/40"}`}>
+    <label className={`flex cursor-pointer items-start gap-3 rounded-card border px-4 py-3 transition ${on ? "border-primary bg-primary/10" : "border-line bg-surface hover:border-line-strong"}`}>
       <Switch checked={on} onChange={onChange} />
       <span className="min-w-0">
-        <span className="block text-[13px] font-semibold text-[var(--app-text)]">🎲 {t("textOverlay.varyTitle")}</span>
-        <span className="mt-0.5 block text-[12px] leading-snug text-[var(--app-text-muted)]">{t("textOverlay.varyDesc")}</span>
+        <span className="block text-sm font-semibold text-ink">🎲 {t("textOverlay.varyTitle")}</span>
+        <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{t("textOverlay.varyDesc")}</span>
         {on && (
-          <span className="mt-1.5 inline-block rounded-full bg-indigo-500/15 px-2 py-0.5 text-[11px] font-bold text-indigo-400">
+          <Badge variant="primary" className="mt-1.5">
             {total > 1 ? t("textOverlay.combos", { n: total }) : t("textOverlay.combosOne")}
-          </span>
+          </Badge>
         )}
       </span>
     </label>
@@ -603,8 +599,8 @@ function VaryCard({ on, total, onChange }: { on: boolean; total: number; onChang
 function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={checked} onClick={(e) => { e.preventDefault(); onChange(!checked); }}
-      className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition ${checked ? "border-transparent bg-indigo-500" : "border-[var(--app-border-strong)] bg-[var(--app-surface-2)]"}`}>
-      <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition ${checked ? "translate-x-4" : ""}`} />
+      className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition ${checked ? "border-transparent bg-primary" : "border-line-strong bg-subtle"}`}>
+      <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-1 transition ${checked ? "translate-x-4" : ""}`} />
     </button>
   );
 }
@@ -613,8 +609,8 @@ function Group({ title, hint, children }: { title: string; hint?: string; childr
   return (
     <section>
       <div className="flex items-baseline gap-2">
-        <h4 className="text-[13px] font-semibold text-[var(--app-text)]">{title}</h4>
-        {hint && <span className="text-[11.5px] text-indigo-400">{hint}</span>}
+        <h4 className="text-sm font-semibold text-ink">{title}</h4>
+        {hint && <span className="text-xs text-primary">{hint}</span>}
       </div>
       <div className="mt-2.5">{children}</div>
     </section>
@@ -624,7 +620,7 @@ function Group({ title, hint, children }: { title: string; hint?: string; childr
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="mb-1.5 text-[12px] font-medium text-[var(--app-text-muted)]">{label}</p>
+      <p className="mb-1.5 text-xs font-medium text-ink-muted">{label}</p>
       <div className="flex flex-wrap items-center gap-1.5">{children}</div>
     </div>
   );
@@ -633,9 +629,9 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on}
-      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12.5px] font-medium transition ${on
-        ? "border-indigo-400/70 bg-indigo-500/15 text-[var(--app-text)] ring-1 ring-indigo-400/30"
-        : "border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text-muted)] hover:border-indigo-400/40 hover:text-[var(--app-text)]"}`}>
+      className={`inline-flex items-center gap-1.5 rounded-control border px-3 py-1.5 text-xs font-medium transition ${on
+        ? "border-primary bg-primary/10 text-ink"
+        : "border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink"}`}>
       {children}
     </button>
   );
@@ -660,9 +656,9 @@ function Swatches({ selected, onPick }: { selected: string[]; onPick: (c: string
         const on = selected.includes(c);
         return (
           <button key={c} type="button" onClick={() => onPick(c)} aria-pressed={on} aria-label={c} title={c}
-            className={`grid h-8 w-8 place-items-center rounded-full border transition ${on ? "border-indigo-400 ring-2 ring-indigo-400/40" : "border-[var(--app-border-strong)] hover:scale-105"}`}
+            className={`grid h-8 w-8 place-items-center rounded-full border transition ${on ? "border-primary ring-2 ring-primary/40" : "border-line-strong hover:scale-105"}`}
             style={{ background: c }}>
-            {on && <span className="text-[13px] font-bold" style={{ color: isLight(c) ? "#111" : "#fff" }}>✓</span>}
+            {on && <span className={`text-sm font-bold ${isLight(c) ? "text-black" : "text-white"}`}>✓</span>}
           </button>
         );
       })}
@@ -671,10 +667,10 @@ function Swatches({ selected, onPick }: { selected: string[]; onPick: (c: string
 }
 
 function BgIcon({ bg }: { bg: TextBg }) {
-  if (bg === "none") return <span className="inline-block w-5 text-center text-[10px] font-bold">Aa</span>;
+  if (bg === "none") return <span className="inline-block w-5 text-center text-xs font-bold">Aa</span>;
   if (bg === "lines") return (
     <span className="inline-flex flex-col items-center gap-[1px]" aria-hidden>
-      <span className="block h-[5px] w-5 rounded-[2px] bg-current opacity-70" /><span className="block h-[5px] w-3 rounded-[2px] bg-current opacity-70" />
+      <span className="block h-[5px] w-5 rounded-field bg-current opacity-70" /><span className="block h-[5px] w-3 rounded-field bg-current opacity-70" />
     </span>
   );
   return <span className="inline-block h-3.5 w-5 bg-current opacity-70" style={{ borderRadius: bg === "square" ? 0 : 5 }} aria-hidden />;
@@ -684,9 +680,9 @@ function BgIcon({ bg }: { bg: TextBg }) {
 function StyleSample({ style }: { style: SubtitleStyle }) {
   const { locale } = useTranslation();
   const en = locale !== "fr";
-  const box = "grid h-7 w-11 shrink-0 place-items-center rounded-md bg-slate-800 text-[8px] font-black leading-none";
-  if (style === "karaoke") return <span className={box} style={{ fontFamily: '"Archivo Black"' }}><span><span className="text-white">{en ? "THE " : "LE "}</span><span className="text-yellow-300">{en ? "WORD" : "MOT"}</span></span></span>;
+  const box = "grid h-7 w-11 shrink-0 place-items-center rounded-field bg-black text-xs font-bold leading-none";
+  if (style === "karaoke") return <span className={box} style={{ fontFamily: '"Archivo Black"' }}><span><span className="text-white">{en ? "THE " : "LE "}</span><span className="text-warning">{en ? "WORD" : "MOT"}</span></span></span>;
   if (style === "word") return <span className={box} style={{ fontFamily: '"Archivo Black"', fontSize: 11 }}><span className="text-white">{en ? "WORD" : "MOT"}</span></span>;
-  if (style === "native") return <span className={box}><span className="rounded-[2px] bg-white px-1 py-[1px] text-[7px] font-semibold text-black">{en ? "Text" : "Texte"}</span></span>;
-  return <span className={box}><span className="text-[7.5px] font-semibold text-white">{en ? "Text" : "Texte"}</span></span>;
+  if (style === "native") return <span className={box}><span className="rounded-field bg-white px-1 py-[1px] text-xs font-semibold text-black">{en ? "Text" : "Texte"}</span></span>;
+  return <span className={box}><span className="text-xs font-semibold text-white">{en ? "Text" : "Texte"}</span></span>;
 }

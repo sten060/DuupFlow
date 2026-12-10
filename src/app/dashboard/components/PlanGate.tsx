@@ -26,6 +26,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { Badge, Button } from "@/components/ui";
 import { useTranslation } from "@/lib/i18n/context";
 import {
   PLAN_REQUIRED_CODE,
@@ -133,6 +134,17 @@ export function PlanGateProvider({
       if (window.fetch === wrapped) window.fetch = original;
     };
   }, []);
+
+  // Pendant qu'une fenêtre « plan requis » / plans est ouverte, les bulles du
+  // guide (GuidedPath, ModuleCoach, z-[98–100]) passaient PAR-DESSUS. On le
+  // signale sur <html> ; la CSS (.guide-layer) les masque le temps de la fenêtre.
+  const planModalOpen = lockedModule != null || plansOpen;
+  useEffect(() => {
+    const el = document.documentElement;
+    if (planModalOpen) el.setAttribute("data-plan-modal", "1");
+    else el.removeAttribute("data-plan-modal");
+    return () => el.removeAttribute("data-plan-modal");
+  }, [planModalOpen]);
 
   const value = useMemo(
     () => ({ plan, isFree, guard, showPlanRequired, openPlans }),
@@ -473,79 +485,59 @@ function PlanRequiredModal({
 
   const content = (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center p-4"
-      style={{ background: "rgba(5,8,22,0.45)", backdropFilter: "blur(3px)" }}
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       data-testid="plan-required-modal"
     >
       <div
-        className="relative w-full max-w-xl rounded-2xl px-8 py-9 sm:px-11 sm:py-10"
-        style={{
-          background: "var(--app-surface)",
-          border: "1px solid var(--app-border)",
-          boxShadow: "0 24px 70px rgba(0,0,0,0.35)",
-        }}
+        className="relative w-full max-w-xl rounded-card border border-line bg-surface px-8 py-9 shadow-2 sm:px-11 sm:py-10"
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={en ? "Close" : "Fermer"}
-          className="absolute right-4 top-4 h-9 w-9 rounded-xl flex items-center justify-center text-[var(--app-text-muted)] transition hover:text-[var(--app-text)] hover:bg-[var(--app-border)]"
-        >
-          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
+        <div className="absolute right-4 top-4">
+          <Button variant="secondary" iconOnly onClick={onClose} aria-label={en ? "Close" : "Fermer"}>
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </Button>
+        </div>
 
         <div className="flex items-center gap-4">
           <div
-            className="h-14 w-14 shrink-0 rounded-2xl flex items-center justify-center text-[28px]"
-            style={{
-              background: "linear-gradient(135deg, rgba(79,123,255,0.16), rgba(124,92,255,0.16))",
-              border: "1px solid rgba(99,102,241,0.30)",
-            }}
+            className="h-14 w-14 shrink-0 rounded-card flex items-center justify-center border border-primary/30 bg-primary/10 text-3xl"
           >
             {c.emoji}
           </div>
           <div className="min-w-0">
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em]"
-              style={{ background: "rgba(99,102,241,0.12)", color: "#6366F1" }}
-            >
-              <span aria-hidden>🔒</span>
-              <span>{c.name}</span>
-            </span>
-            <h2 className="mt-2 text-2xl font-bold leading-tight text-[var(--app-text)]">
+            <Badge variant="primary" icon={<span aria-hidden>🔒</span>}>
+              {c.name}
+            </Badge>
+            <h2 className="mt-2 text-2xl font-bold leading-tight text-ink">
               {en ? "This module requires a plan" : "Ce module nécessite un plan"}
             </h2>
           </div>
         </div>
 
-        <p className="mt-6 text-[15px] leading-relaxed text-[var(--app-text-muted)]">
+        <p className="mt-6 text-base leading-relaxed text-ink-muted">
           {isGuest
             ? en
               ? <>Your workspace is on the free plan. To {c.action}, the workspace owner needs to pick a plan.</>
               : <>Ton espace d&apos;équipe est sur le plan gratuit. Pour {c.action}, le propriétaire de l&apos;espace doit choisir un plan.</>
             : en
-              ? <>Your free account lets you explore all of DuupFlow. To <strong className="text-[var(--app-text)]">{c.action}</strong>, choose a plan.</>
-              : <>Ton compte gratuit te permet d&apos;explorer tout DuupFlow. Pour <strong className="text-[var(--app-text)]">{c.action}</strong>, choisis un plan.</>}
+              ? <>Your free account lets you explore all of DuupFlow. To <strong className="text-ink">{c.action}</strong>, choose a plan.</>
+              : <>Ton compte gratuit te permet d&apos;explorer tout DuupFlow. Pour <strong className="text-ink">{c.action}</strong>, choisis un plan.</>}
         </p>
 
-        <div
-          className="mt-6 rounded-2xl p-5"
-          style={{ background: "rgba(99,102,241,0.06)", border: "1px solid rgba(99,102,241,0.18)" }}
-        >
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#6366F1]">
+        <div className="mt-6 rounded-card border border-primary/20 bg-primary/5 p-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-primary">
             {en ? "With a plan" : "Avec un plan"}
           </p>
           <ul className="mt-3 space-y-2.5">
             {c.perks.map((p) => (
-              <li key={p} className="flex items-start gap-2.5 text-sm text-[var(--app-text)]">
-                <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full flex items-center justify-center" style={{ background: "rgba(16,185,129,0.15)" }}>
-                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="#10B981" strokeWidth="3">
+              <li key={p} className="flex items-start gap-2.5 text-sm text-ink">
+                <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full flex items-center justify-center bg-success/15 text-success">
+                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="3">
                     <path d="M20 6 9 17l-5-5" />
                   </svg>
                 </span>
@@ -556,23 +548,13 @@ function PlanRequiredModal({
         </div>
 
         <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 rounded-xl py-3 text-sm font-medium text-[var(--app-text-muted)] transition hover:text-[var(--app-text)]"
-            style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)" }}
-          >
+          <Button variant="secondary" className="flex-1" onClick={onClose}>
             {en ? "Keep exploring" : "Continuer à explorer"}
-          </button>
+          </Button>
           {!isGuest && (
-            <button
-              type="button"
-              onClick={onSeePlans}
-              className="flex-1 rounded-xl py-3 text-sm font-semibold text-white transition hover:opacity-90"
-              style={{ background: "linear-gradient(135deg,#4f7bff,#7c5cff)", boxShadow: "0 8px 26px rgba(99,102,241,0.35)" }}
-            >
-              {en ? "See plans →" : "Voir les plans →"}
-            </button>
+            <Button variant="special" className="flex-1" onClick={onSeePlans}>
+              {en ? "See plans" : "Voir les plans"}
+            </Button>
           )}
         </div>
       </div>

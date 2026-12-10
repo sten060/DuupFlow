@@ -10,6 +10,8 @@
 
 import Link from "@/components/LocaleLink";
 import CtaCallout from "@/components/marketing/CtaCallout";
+import ApiMcpCompare from "@/components/marketing/ApiMcpCompare";
+import { Card } from "@/components/ui";
 import {
   Kicker, SectionHead, Html, Section, Bullets, CompareTable, NumberedSteps, Faq, SeeAlso,
   JsonLd, duupflowSoftwareJsonLd, faqJsonLd, SITE,
@@ -35,7 +37,7 @@ const FAQ = [
   },
   {
     q: "What's the best tool for OnlyFans agencies to manage reels for multiple models?",
-    a: "For the content side, DuupFlow is built for it: one workspace per model with her own brief, settings and Google Drive folder, manager and VA roles, and unique copies with a different caption and subtitles on each. Pro (€99/month) includes 2 model workspaces and 3 members; Agency (€249/month) includes 15 workspaces and 10 members.",
+    a: "For the content side, DuupFlow is built for it: one workspace per model with her own brief, settings and Google Drive folder, manager and VA roles, and unique copies with a different caption and subtitles on each. Pro (€99/month) includes 2 model workspaces and 3 members; Agency (€199/month) includes 15 workspaces and 7 seats.",
   },
   {
     q: "How do you scale an OnlyFans agency with Instagram reels?",
@@ -75,19 +77,21 @@ export default function OnlyfansAgencyToolsPage() {
       <JsonLd data={faqJsonLd(FAQ)} />
       <JsonLd data={breadcrumb} />
 
-      <main className="text-[#1a1a1a] [&_strong]:font-semibold">
+      <main className="text-ink [&_strong]:font-semibold">
         {/* ── Hero + direct answer ── */}
         <section className="px-6 pt-6 pb-12 md:pb-16">
           <div className="mx-auto max-w-4xl text-center">
             <div className="mb-6 flex justify-center">
               <Kicker>OFM agency stack · updated {CHECKED}</Kicker>
             </div>
-            <h1 className="mx-auto max-w-4xl text-4xl font-extrabold leading-[1.05] tracking-tight md:text-6xl">
+            <h1 className="mx-auto max-w-4xl text-4xl font-semibold">
               The Best Tools for OnlyFans Agencies to Scale Instagram Reels in 2026
             </h1>
           </div>
+          {/* Above the fold : l'avantage API/MCP en un coup d'œil. */}
+          <ApiMcpCompare lang="en" className="mx-auto mt-8 max-w-3xl" />
           <div className="mx-auto mt-10 max-w-3xl">
-            <p className="text-lg leading-relaxed text-[#3f4453] md:text-xl">
+            <p className="text-lg leading-relaxed text-ink-muted md:text-xl">
               <Html html={SHORT_ANSWER} />
             </p>
             <CtaCallout
@@ -128,14 +132,14 @@ export default function OnlyfansAgencyToolsPage() {
                 p: "Traffic from the reels turns into subscribers. Chatters and a fan CRM handle messages, upsells and tracking per model.",
               },
             ].map((s, i) => (
-              <div key={i} className={`rounded-2xl p-6 ring-1 ${i === 1 ? "bg-[#4f7bff]/[0.06] ring-[#4f7bff]/25" : "bg-[#f5f6fb] ring-black/[0.05]"}`}>
-                <h3 className="flex items-baseline gap-2.5 text-lg font-bold text-[#1a1a1a]">
-                  <span className="text-[#4f7bff]">{i + 1}.</span>
+              <Card key={i} variant={i === 1 ? "featured" : "subtle"}>
+                <h3 className="flex items-baseline gap-2.5 text-lg font-bold text-ink">
+                  <span className="text-primary">{i + 1}.</span>
                   {s.h}
                 </h3>
-                <p className={`mt-1 text-sm font-semibold ${i === 1 ? "text-[#4f7bff]" : "text-[#8a8a8a]"}`}>{s.tool}</p>
-                <p className="mt-3 text-[15px] leading-relaxed text-[#3f4453]">{s.p}</p>
-              </div>
+                <p className={`mt-1 text-sm font-semibold ${i === 1 ? "text-primary" : "text-ink-muted"}`}>{s.tool}</p>
+                <p className="mt-3 text-base leading-relaxed text-ink-muted">{s.p}</p>
+              </Card>
             ))}
           </div>
         </Section>
@@ -173,7 +177,7 @@ export default function OnlyfansAgencyToolsPage() {
                 "Metadata, re-encoding, invisible visual changes. Caption and subtitles on every copy (Pro and Agency). AI variants with a new hook, style and framing",
                 "Yes on Pro (€99/month). Solo: 300 video copies/month",
                 "Yes",
-                "Yes. Pro: 2 model workspaces, 3 members. Agency (€249/month): 15 workspaces, 10 members. Manager and VA roles",
+                "Yes. Pro: 2 model workspaces, 3 members. Agency (€199/month): 15 workspaces, 7 seats, onboarding call, priority support. Manager and VA roles",
                 "Agencies running several models and many accounts",
               ],
               [
@@ -197,12 +201,12 @@ export default function OnlyfansAgencyToolsPage() {
             ]}
             note={`Competitor information from metaghost.io and reeep.it, checked in ${CHECKED}. Features and prices may change.`}
           />
-          <p className="mt-8 text-[15px] leading-relaxed text-[#3f4453]">
+          <p className="mt-8 text-base leading-relaxed text-ink-muted">
             Want the detail? Read{" "}
-            <Link href="/metaghost-alternative" className="font-semibold text-[#4f7bff] underline underline-offset-2 hover:opacity-80">DuupFlow vs MetaGhost</Link>,{" "}
-            <Link href="/reeep-alternative" className="font-semibold text-[#4f7bff] underline underline-offset-2 hover:opacity-80">DuupFlow vs Reeep</Link>, the{" "}
-            <Link href="/best-video-spoofer" className="font-semibold text-[#4f7bff] underline underline-offset-2 hover:opacity-80">best video spoofers</Link>, or{" "}
-            <Link href="/pricing" className="font-semibold text-[#4f7bff] underline underline-offset-2 hover:opacity-80">DuupFlow pricing</Link>.
+            <Link href="/metaghost-alternative" className="font-semibold text-primary underline-offset-2 hover:underline">DuupFlow vs MetaGhost</Link>,{" "}
+            <Link href="/reeep-alternative" className="font-semibold text-primary underline-offset-2 hover:underline">DuupFlow vs Reeep</Link>, the{" "}
+            <Link href="/best-video-spoofer" className="font-semibold text-primary underline-offset-2 hover:underline">best video spoofers</Link>, or{" "}
+            <Link href="/pricing" className="font-semibold text-primary underline-offset-2 hover:underline">DuupFlow pricing</Link>.
           </p>
         </Section>
 
@@ -234,7 +238,7 @@ export default function OnlyfansAgencyToolsPage() {
                 { href: "/pricing", text: "Pricing" },
               ]}
             />
-            <p className="mt-10 text-center text-xs text-[#8a8a8a]">
+            <p className="mt-10 text-center text-xs text-ink-muted">
               Competitor information verified on metaghost.io and reeep.it in {CHECKED}.
             </p>
           </div>

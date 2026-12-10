@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
+import { Button, Card, buttonClasses } from "@/components/ui";
 
 /* Connexion Google Drive du compte — pour que Claude (MCP) exporte les variantes
    dans le dossier « DuupFlow variantes » du Drive du propriétaire, sans page
@@ -15,8 +16,6 @@ type Status = {
   folderName: string;
   folderUrl: string | null;
 };
-
-const SURFACE = { background: "var(--app-surface)", border: "1px solid var(--app-border)" } as const;
 
 export default function GoogleDriveCard() {
   const { t } = useTranslation();
@@ -48,16 +47,16 @@ export default function GoogleDriveCard() {
 
   return (
     <div id="google-drive" className="scroll-mt-24">
-      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--app-text-faint)] mb-3">{t("dashboard.drive.section")}</p>
-      <div className="rounded-2xl p-5" style={SURFACE}>
+      <p className="text-xs font-bold uppercase tracking-[0.12em] text-ink-muted mb-3">{t("dashboard.drive.section")}</p>
+      <Card padding="none" className="p-5">
         <div className="flex flex-wrap items-start gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/app/icons8-google-drive-96.png" alt="" className="h-10 w-10 object-contain shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-bold text-[var(--app-text)]">
+            <p className="text-base font-bold text-ink">
               {s?.connected ? t("dashboard.drive.titleConnected") : t("dashboard.drive.title")}
             </p>
-            <p className="mt-1 text-sm font-medium text-[var(--app-text-muted)] leading-relaxed">
+            <p className="mt-1 text-sm font-medium text-ink-muted leading-relaxed">
               {s?.connected
                 ? t("dashboard.drive.leadConnected", { email: s.email ?? "Google", folder: s.folderName })
                 : t("dashboard.drive.lead", { folder: s?.folderName ?? "DuupFlow variantes" })}
@@ -65,37 +64,33 @@ export default function GoogleDriveCard() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {s?.connected && s.folderUrl && (
-              <a href={s.folderUrl} target="_blank" rel="noopener noreferrer"
-                className="rounded-xl px-3.5 py-2 text-sm font-semibold text-[var(--app-text)] transition hover:bg-[var(--app-surface-2)]"
-                style={{ border: "1px solid var(--app-border-strong)" }}>
+              <Button variant="secondary" href={s.folderUrl}>
                 {t("dashboard.drive.openFolder")} ↗
-              </a>
+              </Button>
             )}
             {s && !s.isGuest && (s.connected ? (
-              <button type="button" onClick={disconnect} disabled={busy}
-                className="rounded-xl px-3.5 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-500/10 disabled:opacity-50"
-                style={{ border: "1px solid rgba(239,68,68,0.35)" }}>
+              <Button variant="secondary" onClick={disconnect} loading={busy}>
                 {t("dashboard.drive.disconnect")}
-              </button>
+              </Button>
             ) : (
               <a href="/api/google/drive/connect"
-                className={`rounded-xl px-4 py-2.5 text-sm font-bold text-white transition hover:brightness-110 ${s.configured ? "" : "opacity-50 pointer-events-none"}`}
-                style={{ background: "linear-gradient(135deg,#6366F1,#38BDF8)" }}>
+                aria-disabled={!s.configured || undefined}
+                className={buttonClasses({ variant: "primary" })}>
                 {t("dashboard.drive.connect")}
               </a>
             ))}
           </div>
         </div>
         {s && !s.connected && s.isGuest && (
-          <p className="mt-3 text-[13px] font-medium text-[var(--app-text-muted)]">{t("dashboard.drive.guestHint")}</p>
+          <p className="mt-3 text-sm font-medium text-ink-muted">{t("dashboard.drive.guestHint")}</p>
         )}
         {s && !s.configured && !s.isGuest && (
-          <p className="mt-3 text-[13px] font-medium text-[var(--app-text-muted)]">{t("dashboard.drive.notConfigured")}</p>
+          <p className="mt-3 text-sm font-medium text-ink-muted">{t("dashboard.drive.notConfigured")}</p>
         )}
         {notice && (
-          <p className={`mt-3 text-sm font-semibold ${notice.ok ? "text-emerald-600" : "text-red-600"}`}>{notice.text}</p>
+          <p className={`mt-3 text-sm font-semibold ${notice.ok ? "text-success" : "text-danger"}`}>{notice.text}</p>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

@@ -23,6 +23,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/context";
+import { Badge, Button, Card } from "@/components/ui";
 import { useOnboarding } from "./OnboardingProvider";
 import { setIntroOuverte } from "./introStore";
 import { PARCOURS, type CleParcours } from "./parcours";
@@ -40,7 +41,8 @@ type Ecran = {
 type Intro = {
   area: string;
   route: string;
-  accent: string;
+  /** Teinte du module — token du design system. */
+  accent: "primary" | "accent";
   /**
    * Parcours à enchaîner quand la fenêtre se ferme, s'il n'y en a pas déjà un.
    *
@@ -68,7 +70,7 @@ const INTROS: Intro[] = [
     area: "intro-videos",
     parcours: "dup",
     route: "/dashboard/videos",
-    accent: "#6366F1",
+    accent: "primary",
     ecrans: [
       { cle: "vid1", puces: 3, ctaKey: "onb.intro.ok" },
       // ⚠️ Deux modes seulement. Le mode IA auto n'est pas présenté ici : le
@@ -82,7 +84,7 @@ const INTROS: Intro[] = [
     area: "intro-ai-editor",
     parcours: "ai",
     route: "/dashboard/ai-editor",
-    accent: "#8B5CF6",
+    accent: "accent",
     logos: true,
     ecrans: [{ cle: "aie1", puces: 3, ctaKey: "onb.intro.go" }],
   },
@@ -90,7 +92,7 @@ const INTROS: Intro[] = [
     area: "intro-images",
     parcours: "dup",
     route: "/dashboard/images",
-    accent: "#C026D3",
+    accent: "accent",
     ecrans: [{ cle: "img1", puces: 3, ctaKey: "onb.intro.go" }],
   },
 ];
@@ -149,7 +151,7 @@ export default function ModuleIntro() {
     <div
       className="fixed inset-0 z-[120] flex items-center justify-center px-4"
       style={{
-        background: "rgba(2,6,23,0.55)",
+        background: "rgb(0 0 0 / 0.5)",
         backdropFilter: "blur(6px)",
         WebkitBackdropFilter: "blur(6px)",
         opacity: entree ? 1 : 0,
@@ -157,14 +159,11 @@ export default function ModuleIntro() {
       }}
     >
       <div
-        className="w-full max-w-3xl rounded-2xl px-12 py-11"
+        className="w-full max-w-3xl rounded-card border border-line bg-surface px-12 py-11 shadow-2"
         style={{
           opacity: entree ? 1 : 0,
           transform: entree ? "translateY(0) scale(1)" : "translateY(10px) scale(.985)",
           transition: "opacity .34s ease, transform .34s cubic-bezier(.16,1,.3,1)",
-          background: "var(--app-surface)",
-          border: "1px solid var(--app-border)",
-          boxShadow: "0 40px 120px rgba(0,0,0,0.55)",
         }}
       >
         {/* Bandeau : de quel module on parle, et où on en est */}
@@ -172,52 +171,42 @@ export default function ModuleIntro() {
           // Éditeur IA : les deux visages du module, l'outil et le Claude du
           // user. Une étiquette texte ne dirait pas que c'est SON Claude.
           <div className="mb-7 flex items-center gap-3">
-            <span
-              className="grid h-14 w-14 place-items-center rounded-2xl text-white"
-              style={{
-                background: "linear-gradient(160deg,#A78BFA 0%,#7C3AED 55%,#5B21B6 100%)",
-                boxShadow: "inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -2px 6px rgba(0,0,0,0.25), 0 12px 26px -12px rgba(124,58,237,0.9)",
-              }}
-            >
+            <span className="grid h-14 w-14 place-items-center rounded-card bg-accent text-white shadow-1">
               {IconeEditeur}
             </span>
-            <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white">
+            <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-card bg-white">
               {/* Le PNG a sa propre marge : on le recadre pour que la marque
                   pèse autant à l'œil que l'icône violette à côté. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/claude-ai-logo-rounded-hd-free-png-1.webp" alt="Claude" className="h-full w-full scale-[1.22] object-cover" />
             </span>
-            <span className="ml-1 text-[11px] font-bold tracking-[0.16em] text-[var(--app-text-faint)]">
+            <Badge variant="neutral" className="ml-1">
               {t("onb.intro.tagAiEditor")}
-            </span>
+            </Badge>
           </div>
         ) : (
           <div className="mb-6 flex items-center gap-2.5">
-            <span
-              className="rounded-lg px-2.5 py-1 text-[10.5px] font-bold tracking-[0.16em]"
-              style={{ color: actif.accent, background: `${actif.accent}1F`, border: `1px solid ${actif.accent}4D` }}
-            >
+            <Badge variant={actif.accent}>
               {t(`onb.intro.${actif.area === "intro-videos" ? "tagVideo" : "tagImage"}`)}
-            </span>
+            </Badge>
             {actif.ecrans.length > 1 && (
-              <span className="text-[11px] font-semibold text-[var(--app-text-faint)]">
+              <span className="text-xs font-semibold text-ink-muted">
                 {ecran + 1}/{actif.ecrans.length}
               </span>
             )}
           </div>
         )}
 
-        <h2 className="mb-4 text-[28px] font-bold leading-tight tracking-tight text-[var(--app-text)]">{t(k("t"))}</h2>
-        <p className="text-[15.5px] leading-relaxed text-[var(--app-text-muted)]">{t(k("b"))}</p>
+        <h2 className="mb-4 text-3xl font-bold leading-tight tracking-tight text-ink">{t(k("t"))}</h2>
+        <p className="text-base leading-relaxed text-ink-muted">{t(k("b"))}</p>
 
         {/* Écran « concept » : quelques puces, jamais un pavé */}
         {e.puces && (
           <ul className="mt-6 space-y-3">
             {Array.from({ length: e.puces }, (_, i) => (
-              <li key={i} className="flex items-start gap-2.5 text-[14.5px] font-medium leading-snug text-[var(--app-text)]">
+              <li key={i} className="flex items-start gap-2.5 text-sm font-medium leading-snug text-ink">
                 <span
-                  className="mt-[3px] flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white"
-                  style={{ background: actif.accent }}
+                  className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${actif.accent === "accent" ? "bg-accent" : "bg-primary"}`}
                 >
                   ✓
                 </span>
@@ -231,25 +220,16 @@ export default function ModuleIntro() {
         {e.blocs && (
           <div className="mt-7 grid gap-4 sm:grid-cols-2">
             {e.blocs.map((b) => (
-              <div
-                key={b}
-                className="rounded-xl px-6 py-5"
-                style={{
-                  // Un dégradé de blancs ne se voit pas sur un thème clair : on
-                  // part des surfaces du thème, qui existent dans les deux.
-                  background: "linear-gradient(160deg, var(--app-surface-2), var(--app-surface))",
-                  border: "1px solid var(--app-border)",
-                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.07)",
-                }}
-              >
-                <p className="mb-1.5 text-[15px] font-bold text-[var(--app-text)]">{t(k(`${b}T`))}</p>
-                <p className="text-[14px] leading-relaxed text-[var(--app-text-muted)]">{t(k(`${b}B`))}</p>
-              </div>
+              <Card key={b} variant="subtle" padding="none" className="px-6 py-5">
+                <p className="mb-1.5 text-base font-bold text-ink">{t(k(`${b}T`))}</p>
+                <p className="text-sm leading-relaxed text-ink-muted">{t(k(`${b}B`))}</p>
+              </Card>
             ))}
           </div>
         )}
 
-        <button
+        <Button
+          fullWidth
           onClick={() => {
             if (!dernier) { setEcran((n) => n + 1); return; }
             setActif(null);
@@ -260,11 +240,10 @@ export default function ModuleIntro() {
               if (i > -1) lancerParcours(actif.parcours, i);
             }
           }}
-          className="mt-9 w-full rounded-xl py-3.5 text-[14.5px] font-bold text-white transition hover:opacity-90"
-          style={{ background: "linear-gradient(135deg,#6366F1,#38BDF8)", boxShadow: "0 14px 34px rgba(99,102,241,0.35)" }}
+          className="mt-9"
         >
           {t(e.ctaKey)}
-        </button>
+        </Button>
       </div>
     </div>
   );

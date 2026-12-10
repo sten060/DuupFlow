@@ -4,9 +4,21 @@
     {
       "name": "dev",
       "runtimeExecutable": "/bin/bash",
-      "runtimeArgs": ["-c", "source ~/.nvm/nvm.sh && npm run dev"],
+      "runtimeArgs": [
+        "-c",
+        "source ~/.nvm/nvm.sh && npm run dev"
+      ],
       "port": 3000,
       "autoPort": true
+    },
+    {
+      "name": "dev-3002",
+      "runtimeExecutable": "/bin/bash",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/kevinmeunier/Documents/Content---Duplicator && source ~/.nvm/nvm.sh && NODE_OPTIONS=--max-http-header-size=131072 npx next dev -p 3002"
+      ],
+      "port": 3002
     }
   ]
 }

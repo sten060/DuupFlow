@@ -121,12 +121,11 @@ export default function Dropzone({
       <div
         onDrop={onDrop}
         onDragOver={(e) => e.preventDefault()}
-        className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-6 text-center text-[var(--app-text)]
-                   hover:border-[var(--app-border-strong)] transition cursor-pointer"
+        className="duup-glass p-6 text-center text-ink cursor-pointer"
         onClick={() => inputRef.current?.click()}
       >
         <div className="text-lg font-medium">{t("vid.drop.title")}</div>
-        <div className="text-sm opacity-70">
+        <div className="text-sm text-ink-muted">
           {t("vid.drop.browse")} {maxFiles ? t("vid.drop.max", { max: maxFiles }) : ""}
         </div>
 
@@ -144,7 +143,7 @@ export default function Dropzone({
       {/* aperçus + bouton supprimer */}
       {items.length > 0 && (
         <>
-          <div className="text-sm text-[var(--app-text-muted)] mb-2">
+          <div className="text-sm text-ink-muted mb-2">
             {t("vid.drop.selectedCount", { count: items.length })}
           </div>
 
@@ -156,7 +155,7 @@ export default function Dropzone({
             {items.map((it) => (
               <div
                 key={it.id}
-                className="group relative aspect-video overflow-hidden rounded-xl border border-[var(--app-border)] bg-black/40"
+                className="group relative aspect-video overflow-hidden rounded-control border border-line bg-black/40"
               >
                 {isImage && (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -174,7 +173,7 @@ export default function Dropzone({
                   />
                 )}
                 {!isImage && !isVideo && (
-                  <div className="flex h-full w-full items-center justify-center px-2 text-center text-[11px] text-white/70">
+                  <div className="flex h-full w-full items-center justify-center px-2 text-center text-xs text-white/70">
                     {it.file.name}
                   </div>
                 )}
@@ -186,8 +185,7 @@ export default function Dropzone({
                 <button
                   type="button"
                   onClick={() => removeOne(it.id)}
-                  className="absolute right-1.5 top-1.5 z-20 grid h-7 w-7 place-items-center rounded-full text-white opacity-0 transition hover:bg-red-500/80 group-hover:opacity-100"
-                  style={{ background: "rgba(0,0,0,0.45)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
+                  className="absolute right-1.5 top-1.5 z-20 grid h-7 w-7 place-items-center rounded-full bg-black/45 text-white opacity-0 backdrop-blur-md transition hover:bg-danger/80 group-hover:opacity-100"
                   aria-label={t("vid.drop.remove", { name: it.file.name })}
                   title={t("vid.drop.remove", { name: it.file.name })}
                 >
@@ -198,8 +196,7 @@ export default function Dropzone({
 
                 <div className="pointer-events-none absolute inset-x-1.5 bottom-1.5 z-20 opacity-0 transition group-hover:opacity-100">
                   <span
-                    className="block truncate rounded-lg px-2 py-1 text-[11px] font-semibold text-white"
-                    style={{ background: "rgba(0,0,0,0.45)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
+                    className="block truncate rounded-field bg-black/45 px-2 py-1 text-xs font-semibold text-white backdrop-blur-md"
                   >
                     {it.file.name}
                   </span>

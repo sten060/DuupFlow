@@ -43,7 +43,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
       offers: [
         { "@type": "Offer", name: "Solo", price: "39", priceCurrency: "EUR" },
         { "@type": "Offer", name: "Pro", price: "99", priceCurrency: "EUR" },
-        { "@type": "Offer", name: "Agency", price: "249", priceCurrency: "EUR" },
+        { "@type": "Offer", name: "Agency", price: "199", priceCurrency: "EUR" },
       ],
     },
     {

@@ -100,7 +100,7 @@ export async function POST(request: Request) {
   }
 
   // Agence → Pro : Pro n'a que 3 sièges. Sans ce garde-fou l'hôte garderait
-  // ses 10 invités sur un abonnement Pro. (Vers Solo/Starter, les invités
+  // ses 7 invités sur un abonnement Pro. (Vers Solo/Starter, les invités
   // retombent déjà en gratuit — voir usage.ts.)
   const targetSeats = teamSeatsForPlan(target);
   if (descendEnPalier && targetSeats > 0) {

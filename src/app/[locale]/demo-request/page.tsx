@@ -6,11 +6,9 @@
 import { useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { useTranslation } from "@/lib/i18n/context";
-import { NavPill, Footer, SmoothScroll, Label, BLUE, CTA_GRAD } from "@/components/landing/shell";
+import { NavPill, Footer, SmoothScroll, Label } from "@/components/landing/shell";
+import { Button, Card, Input, Textarea, cardClasses } from "@/components/ui";
 import { isPaidPlan } from "@/lib/plans";
-
-const INPUT =
-  "w-full rounded-xl border border-black/10 bg-[#f6f7f9] px-4 py-3 text-sm text-[#1a1a1a] placeholder-[#9aa2b2] outline-none transition focus:border-[#4f7bff]/50 focus:ring-2 focus:ring-[#4f7bff]/15";
 
 const requestTypes = (en: boolean) =>
   en ? ["Demo", "Partnership", "Affiliate", "Support", "Other"] : ["Démo", "Partenariat", "Affiliation", "Support", "Autre"];
@@ -115,22 +113,21 @@ export default function DemoRequestPage() {
   ];
 
   return (
-    <div className="lunera min-h-screen bg-white text-[#1a1a1a]">
+    <div className="lunera min-h-screen bg-canvas text-ink">
       <SmoothScroll />
       <NavPill />
 
       <section className="relative overflow-hidden px-6 pb-24 pt-36 sm:pt-44">
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[520px]"
-          style={{ background: "radial-gradient(60% 100% at 50% 0%, rgba(99,102,241,0.10), transparent 70%)" }} />
+          style={{ background: "radial-gradient(60% 100% at 50% 0%, rgb(var(--ds-primary-rgb) / 0.10), transparent 70%)" }} />
 
         <div className="relative mx-auto max-w-6xl">
           <div className="text-center">
             <Label>Contact</Label>
-            <h1 className="mx-auto mt-6 max-w-2xl font-semibold tracking-[-0.03em] text-[#1a1a1a]"
-              style={{ fontSize: "clamp(32px, 4.6vw, 54px)", lineHeight: 1.06 }}>
+            <h1 className="mx-auto mt-6 max-w-2xl text-4xl font-semibold text-ink">
               {en ? "A question? We love to help." : "Une question ? On adore aider."}
             </h1>
-            <p className="mx-auto mt-5 max-w-lg text-[17px] leading-relaxed text-[#3a3f4b] sm:text-[18px]">
+            <p className="mx-auto mt-5 max-w-lg text-lg leading-relaxed text-ink-muted sm:text-lg">
               {en ? "Write to us anytime — we reply within one business day at most." : "Écris-nous à tout moment — on te répond en un jour ouvré maximum."}
             </p>
           </div>
@@ -141,14 +138,14 @@ export default function DemoRequestPage() {
               {INFOS.map((it) => (
                 <Link key={it.title} href={it.href}
                   {...(it.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                  className="group flex items-start gap-4 rounded-[24px] bg-white p-6 ring-1 ring-black/[0.06] shadow-[0_14px_40px_rgba(20,40,90,0.06)] transition hover:shadow-[0_20px_50px_rgba(20,40,90,0.10)]">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white" style={{ background: CTA_GRAD }}>
+                  className={cardClasses({ interactive: true, className: "group flex items-start gap-4" })}>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-primary/10 text-primary">
                     <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{it.icon}</svg>
                   </span>
                   <div>
-                    <h3 className="text-[16px] font-semibold text-[#1a1a1a]">{it.title}</h3>
-                    <p className="mt-1 text-[14px] leading-relaxed text-[#605f5f]">{it.desc}</p>
-                    <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium" style={{ color: BLUE }}>
+                    <h3 className="text-base font-semibold text-ink">{it.title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-muted">{it.desc}</p>
+                    <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
                       {it.value}
                       <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
                     </span>
@@ -158,26 +155,26 @@ export default function DemoRequestPage() {
             </div>
 
             {/* Formulaire */}
-            <div className="rounded-[28px] bg-white p-7 ring-1 ring-black/[0.06] shadow-[0_24px_70px_rgba(20,40,90,0.10)] sm:p-9">
+            <Card padding="none" className="p-7 sm:p-9">
               {sent ? (
                 <div className="py-10 text-center">
-                  <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 ring-1 ring-emerald-200">
-                    <svg viewBox="0 0 24 24" className="h-7 w-7 text-emerald-500" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M20 6 9 17l-5-5" /></svg>
+                  <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success/10 ring-1 ring-success/25">
+                    <svg viewBox="0 0 24 24" className="h-7 w-7 text-success" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M20 6 9 17l-5-5" /></svg>
                   </div>
-                  <h2 className="text-lg font-semibold text-[#1a1a1a]">{t("demoRequest.successTitle")}</h2>
-                  <p className="mt-1.5 text-sm text-[#605f5f]">{t("demoRequest.successDesc")}</p>
+                  <h2 className="text-lg font-semibold text-ink">{t("demoRequest.successTitle")}</h2>
+                  <p className="mt-1.5 text-sm text-ink-muted">{t("demoRequest.successDesc")}</p>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
-                    <label className="mb-1.5 block text-[13px] font-medium text-[#1a1a1a]">{en ? "Request type" : "Type de demande"}</label>
+                    <label className="mb-1.5 block text-sm font-medium text-ink">{en ? "Request type" : "Type de demande"}</label>
                     <div className="flex flex-wrap gap-2">
                       {REQUEST_TYPES.map((ty) => {
                         const active = sujet === ty;
                         return (
                           <button key={ty} type="button" onClick={() => setSujet(ty)}
-                            className={`rounded-full px-4 py-2 text-[13px] font-medium ring-1 transition ${active ? "text-white ring-transparent" : "bg-[#f6f7f9] text-[#1a1a1a] ring-black/10 hover:bg-[#eef0f4]"}`}
-                            style={active ? { background: CTA_GRAD } : undefined}>
+                            aria-pressed={active}
+                            className={`rounded-control border px-4 py-2 text-sm font-medium transition ${active ? "border-primary bg-primary/10 text-primary" : "border-line bg-surface text-ink hover:border-line-strong"}`}>
                             {ty}
                           </button>
                         );
@@ -186,35 +183,33 @@ export default function DemoRequestPage() {
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1.5 block text-[13px] font-medium text-[#1a1a1a]">{t("demoRequest.firstNameLabel")}</label>
-                      <input value={prenom} onChange={(e) => setPrenom(e.target.value)} placeholder={t("demoRequest.firstNamePlaceholder")} className={INPUT} />
+                      <label className="mb-1.5 block text-sm font-medium text-ink">{t("demoRequest.firstNameLabel")}</label>
+                      <Input value={prenom} onChange={(e) => setPrenom(e.target.value)} placeholder={t("demoRequest.firstNamePlaceholder")} />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-[13px] font-medium text-[#1a1a1a]">{t("demoRequest.nameLabel")}</label>
-                      <input value={nom} onChange={(e) => setNom(e.target.value)} placeholder={t("demoRequest.namePlaceholder")} className={INPUT} />
+                      <label className="mb-1.5 block text-sm font-medium text-ink">{t("demoRequest.nameLabel")}</label>
+                      <Input value={nom} onChange={(e) => setNom(e.target.value)} placeholder={t("demoRequest.namePlaceholder")} />
                     </div>
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-[13px] font-medium text-[#1a1a1a]">{t("demoRequest.emailLabel")}</label>
-                    <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("demoRequest.emailPlaceholder")} className={INPUT} />
+                    <label className="mb-1.5 block text-sm font-medium text-ink">{t("demoRequest.emailLabel")}</label>
+                    <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("demoRequest.emailPlaceholder")} />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-[13px] font-medium text-[#1a1a1a]">{t("demoRequest.messageLabel")}</label>
-                    <textarea value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t("demoRequest.messagePlaceholder")} rows={5} className={`${INPUT} resize-none`} />
+                    <label className="mb-1.5 block text-sm font-medium text-ink">{t("demoRequest.messageLabel")}</label>
+                    <Textarea value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t("demoRequest.messagePlaceholder")} rows={5} className="resize-none" />
                   </div>
 
                   {error && (
-                    <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-500">{error}</p>
+                    <p className="rounded-field border border-danger/25 bg-danger/10 px-3 py-2 text-xs text-danger">{error}</p>
                   )}
 
-                  <button type="submit" disabled={loading}
-                    className="w-full rounded-full py-3.5 text-sm font-medium text-white shadow-[0_12px_34px_rgba(90,90,240,0.38)] transition hover:opacity-90 disabled:opacity-50"
-                    style={{ background: CTA_GRAD }}>
+                  <Button type="submit" fullWidth loading={loading}>
                     {loading ? t("demoRequest.sending") : t("demoRequest.submit")}
-                  </button>
+                  </Button>
                 </form>
               )}
-            </div>
+            </Card>
           </div>
         </div>
       </section>
@@ -224,28 +219,28 @@ export default function DemoRequestPage() {
         <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
           <div className="lg:pt-4">
             <Label>FAQ</Label>
-            <h2 className="mt-6 font-semibold tracking-[-0.03em] text-[#1a1a1a]" style={{ fontSize: "clamp(30px, 4vw, 46px)", lineHeight: 1.05 }}>
+            <h2 className="mt-6 text-3xl font-semibold text-ink">
               {en ? <>Your questions,<br className="hidden sm:block" /> our answers.</> : <>Tes questions,<br className="hidden sm:block" /> nos réponses.</>}
             </h2>
-            <p className="mt-5 max-w-sm text-[16px] leading-relaxed text-[#605f5f]">
+            <p className="mt-5 max-w-sm text-base leading-relaxed text-ink-muted">
               {en ? "Can't find your answer? Write to us via the form above." : "Tu ne trouves pas ta réponse ? Écris-nous via le formulaire ci-dessus."}
             </p>
           </div>
-          <div className="rounded-[28px] bg-[#f4f5f8] p-3 sm:p-4">
+          <Card variant="subtle" padding="none" className="p-3 sm:p-4">
             <div className="space-y-3">
               {FAQS.map(([q, a], i) => (
-                <div key={i} className="group overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.06] transition-shadow hover:ring-2 hover:ring-[#4f7bff]">
+                <div key={i} className="group overflow-hidden rounded-card border border-line bg-surface shadow-1 transition-colors hover:border-primary">
                   <div className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left">
-                    <span className="text-[16px] font-medium text-[#1a1a1a]">{q}</span>
-                    <span className="shrink-0 text-xl leading-none text-[#8a8a8a] transition-transform duration-300 group-hover:rotate-45">+</span>
+                    <span className="text-base font-medium text-ink">{q}</span>
+                    <span className="shrink-0 text-xl leading-none text-ink-muted transition-transform duration-300 group-hover:rotate-45">+</span>
                   </div>
                   <div className="max-h-0 overflow-hidden transition-[max-height] duration-[350ms] ease group-hover:max-h-[320px]">
-                    <p className="px-6 pb-6 text-[15px] leading-relaxed text-[#605f5f]">{a}</p>
+                    <p className="px-6 pb-6 text-base leading-relaxed text-ink-muted">{a}</p>
                   </div>
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
         </div>
       </section>
 

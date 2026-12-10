@@ -2,7 +2,8 @@
 
 import Link from "@/components/LocaleLink";
 import { useTranslation } from "@/lib/i18n/context";
-import LanguageSwitch from "@/components/LanguageSwitch";
+import { Badge } from "@/components/ui";
+import { NavPill, Footer } from "@/components/landing/shell";
 
 const LAST_UPDATED = { fr: "19 mars 2026", en: "March 19, 2026" } as const;
 
@@ -10,32 +11,17 @@ export default function PrivacyPage() {
   const { t, locale } = useTranslation();
 
   return (
-    <div className="min-h-screen bg-[#0B0F1A] text-white">
-      {/* Header */}
-      <header className="border-b border-white/[0.08] px-6 py-4">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <Link href="/" className="text-xl font-extrabold tracking-tight">
-            <span style={{ color: "#818CF8" }}>Duup</span>
-            <span className="text-white/55">Flow</span>
-          </Link>
-          <div className="flex items-center gap-4">
-            <Link href="/legal/terms" className="text-sm text-white/40 hover:text-white/70 transition">
-            {t("legal.cguLink")}
-          </Link>
-            <LanguageSwitch variant="dark" />
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-canvas text-ink">
+      <NavPill />
 
-      <main className="max-w-4xl mx-auto px-6 py-12">
+      <main className="max-w-4xl mx-auto px-6 pb-16 pt-32 sm:pt-40">
         {/* Title */}
         <div className="mb-12">
-          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium mb-4"
-            style={{ background: "rgba(99,102,241,0.10)", border: "1px solid rgba(99,102,241,0.20)", color: "#818CF8" }}>
+          <Badge variant="primary" className="mb-4">
             {t("legal.lastUpdated")} {LAST_UPDATED[locale]}
-          </div>
-          <h1 className="text-4xl font-bold text-white mb-3">{t("legal.privacyPageTitle")}</h1>
-          <p className="text-white/50 text-base max-w-2xl">
+          </Badge>
+          <h1 className="text-4xl font-bold text-ink mb-3">{t("legal.privacyPageTitle")}</h1>
+          <p className="text-ink-muted text-base max-w-2xl">
             {t("legal.privacyPageSubtitle")}
           </p>
         </div>
@@ -43,12 +29,13 @@ export default function PrivacyPage() {
         {locale === "fr" ? <PrivacyFr /> : <PrivacyEn />}
 
         {/* Footer nav */}
-        <div className="mt-16 pt-8 border-t border-white/[0.08] flex flex-wrap gap-4 text-sm text-white/40">
-          <Link href="/" className="hover:text-white/70 transition">{t("legal.backToHome")}</Link>
-          <Link href="/legal/terms" className="hover:text-white/70 transition">{t("legal.cguTitle")}</Link>
-          <Link href="/legal" className="hover:text-white/70 transition">{t("legal.title")}</Link>
+        <div className="mt-16 pt-8 border-t border-line flex flex-wrap gap-4 text-sm text-ink-muted">
+          <Link href="/" className="hover:text-ink transition">{t("legal.backToHome")}</Link>
+          <Link href="/legal/terms" className="hover:text-ink transition">{t("legal.cguTitle")}</Link>
+          <Link href="/legal" className="hover:text-ink transition">{t("legal.title")}</Link>
         </div>
       </main>
+      <Footer />
     </div>
   );
 }
@@ -56,15 +43,15 @@ export default function PrivacyPage() {
 /* Version française (texte de référence). */
 function PrivacyFr() {
   return (
-    <div className="space-y-10 text-white/70 leading-relaxed">
+    <div className="space-y-10 text-ink leading-relaxed">
 
       {/* 1 */}
       <Section title="1. Identité du responsable de traitement">
         <p>
-          Le service DuupFlow est édité et exploité par <strong className="text-white">DuupFlow</strong> (ci-après «&nbsp;nous&nbsp;», «&nbsp;notre&nbsp;» ou «&nbsp;la Société&nbsp;»).
+          Le service DuupFlow est édité et exploité par <strong className="text-ink">DuupFlow</strong> (ci-après «&nbsp;nous&nbsp;», «&nbsp;notre&nbsp;» ou «&nbsp;la Société&nbsp;»).
         </p>
         <p>
-          Pour toute question relative à vos données personnelles, vous pouvez nous contacter à l&apos;adresse : <a href="mailto:hello@duupflow.com" className="text-indigo-400 hover:text-indigo-300">hello@duupflow.com</a>
+          Pour toute question relative à vos données personnelles, vous pouvez nous contacter à l&apos;adresse : <a href="mailto:hello@duupflow.com" className="text-primary hover:underline">hello@duupflow.com</a>
         </p>
       </Section>
 
@@ -90,23 +77,23 @@ function PrivacyFr() {
         <p>
           DuupFlow propose la connexion via Google (Google OAuth 2.0). Lorsque vous choisissez cette option, nous accédons uniquement aux informations suivantes depuis votre compte Google :
         </p>
-        <ul className="list-disc list-inside space-y-1 ml-2 text-white/60">
+        <ul className="list-disc list-inside space-y-1 ml-2 text-ink-muted">
           <li>Votre adresse e-mail</li>
           <li>Votre nom affiché (prénom / nom public)</li>
           <li>Votre photo de profil (si disponible)</li>
         </ul>
         <p className="mt-3">
-          Nous <strong className="text-white">n&apos;accédons pas</strong> à vos contacts Google, à vos e-mails, à votre agenda, ni à aucune autre donnée de votre compte Google. Nous ne revendons ni ne partageons vos informations Google avec des tiers à des fins publicitaires.
+          Nous <strong className="text-ink">n&apos;accédons pas</strong> à vos contacts Google, à vos e-mails, à votre agenda, ni à aucune autre donnée de votre compte Google. Nous ne revendons ni ne partageons vos informations Google avec des tiers à des fins publicitaires.
         </p>
         <p>
           Vous pouvez révoquer l&apos;accès accordé à DuupFlow à tout moment depuis votre compte Google :{" "}
-          <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" className="text-indigo-400 hover:text-indigo-300">
+          <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
             myaccount.google.com/permissions
           </a>
         </p>
         <p>
           Notre utilisation des données Google est conforme à la{" "}
-          <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" className="text-indigo-400 hover:text-indigo-300">
+          <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
             Politique d&apos;utilisation des données des services API Google
           </a>
           , y compris les exigences relatives à l&apos;utilisation limitée.
@@ -133,30 +120,30 @@ function PrivacyFr() {
 
       {/* 5 */}
       <Section title="5. Durée de conservation">
-        <ul className="list-disc list-inside space-y-2 ml-2 text-white/60">
-          <li><strong className="text-white/80">Données de compte :</strong> conservées pendant toute la durée de l&apos;abonnement, puis supprimées dans un délai de 30 jours après résiliation du compte.</li>
-          <li><strong className="text-white/80">Fichiers médias uploadés :</strong> conservés le temps du traitement, puis supprimés automatiquement selon la politique de nettoyage du service.</li>
-          <li><strong className="text-white/80">Données de facturation :</strong> conservées 10 ans conformément aux obligations légales françaises (Code de commerce).</li>
-          <li><strong className="text-white/80">Journaux de connexion :</strong> conservés 12 mois maximum.</li>
+        <ul className="list-disc list-inside space-y-2 ml-2 text-ink-muted">
+          <li><strong className="text-ink">Données de compte :</strong> conservées pendant toute la durée de l&apos;abonnement, puis supprimées dans un délai de 30 jours après résiliation du compte.</li>
+          <li><strong className="text-ink">Fichiers médias uploadés :</strong> conservés le temps du traitement, puis supprimés automatiquement selon la politique de nettoyage du service.</li>
+          <li><strong className="text-ink">Données de facturation :</strong> conservées 10 ans conformément aux obligations légales françaises (Code de commerce).</li>
+          <li><strong className="text-ink">Journaux de connexion :</strong> conservés 12 mois maximum.</li>
         </ul>
       </Section>
 
       {/* 6 */}
       <Section title="6. Vos droits (RGPD)">
         <p>Conformément au Règlement Général sur la Protection des Données (UE) 2016/679, vous disposez des droits suivants :</p>
-        <ul className="list-disc list-inside space-y-2 ml-2 text-white/60">
-          <li><strong className="text-white/80">Droit d&apos;accès</strong> — obtenir une copie de vos données personnelles.</li>
-          <li><strong className="text-white/80">Droit de rectification</strong> — corriger des données inexactes.</li>
-          <li><strong className="text-white/80">Droit à l&apos;effacement</strong> («&nbsp;droit à l&apos;oubli&nbsp;») — demander la suppression de vos données.</li>
-          <li><strong className="text-white/80">Droit à la portabilité</strong> — recevoir vos données dans un format structuré.</li>
-          <li><strong className="text-white/80">Droit d&apos;opposition</strong> — vous opposer à certains traitements fondés sur l&apos;intérêt légitime.</li>
-          <li><strong className="text-white/80">Droit à la limitation du traitement</strong> — suspendre l&apos;utilisation de vos données dans certains cas.</li>
+        <ul className="list-disc list-inside space-y-2 ml-2 text-ink-muted">
+          <li><strong className="text-ink">Droit d&apos;accès</strong> — obtenir une copie de vos données personnelles.</li>
+          <li><strong className="text-ink">Droit de rectification</strong> — corriger des données inexactes.</li>
+          <li><strong className="text-ink">Droit à l&apos;effacement</strong> («&nbsp;droit à l&apos;oubli&nbsp;») — demander la suppression de vos données.</li>
+          <li><strong className="text-ink">Droit à la portabilité</strong> — recevoir vos données dans un format structuré.</li>
+          <li><strong className="text-ink">Droit d&apos;opposition</strong> — vous opposer à certains traitements fondés sur l&apos;intérêt légitime.</li>
+          <li><strong className="text-ink">Droit à la limitation du traitement</strong> — suspendre l&apos;utilisation de vos données dans certains cas.</li>
         </ul>
         <p className="mt-3">
           Pour exercer ces droits, contactez-nous à{" "}
-          <a href="mailto:hello@duupflow.com" className="text-indigo-400 hover:text-indigo-300">hello@duupflow.com</a>.
+          <a href="mailto:hello@duupflow.com" className="text-primary hover:underline">hello@duupflow.com</a>.
           Nous répondrons dans un délai de 30 jours. Vous disposez également du droit d&apos;introduire une réclamation auprès de la{" "}
-          <a href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer" className="text-indigo-400 hover:text-indigo-300">CNIL</a>.
+          <a href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">CNIL</a>.
         </p>
       </Section>
 
@@ -181,7 +168,7 @@ function PrivacyFr() {
         <p>
           Nous mettons en œuvre des mesures techniques et organisationnelles appropriées pour protéger vos données contre tout accès non autorisé, toute divulgation, altération ou destruction, notamment :
         </p>
-        <ul className="list-disc list-inside space-y-1 ml-2 text-white/60">
+        <ul className="list-disc list-inside space-y-1 ml-2 text-ink-muted">
           <li>Chiffrement des communications via HTTPS/TLS</li>
           <li>Authentification par lien magique (magic link) sans mot de passe stocké</li>
           <li>Accès à la base de données restreint par Row Level Security (RLS)</li>
@@ -207,7 +194,7 @@ function PrivacyFr() {
       <Section title="11. Contact">
         <p>
           Pour toute question relative à la présente politique ou à vos données personnelles :<br />
-          <a href="mailto:hello@duupflow.com" className="text-indigo-400 hover:text-indigo-300">hello@duupflow.com</a>
+          <a href="mailto:hello@duupflow.com" className="text-primary hover:underline">hello@duupflow.com</a>
         </p>
       </Section>
     </div>
@@ -217,14 +204,14 @@ function PrivacyFr() {
 /* English version — translation of the French policy above. */
 function PrivacyEn() {
   return (
-    <div className="space-y-10 text-white/70 leading-relaxed">
+    <div className="space-y-10 text-ink leading-relaxed">
 
       <Section title="1. Data controller">
         <p>
-          The DuupFlow service is published and operated by <strong className="text-white">DuupFlow</strong> (hereinafter &ldquo;we&rdquo;, &ldquo;our&rdquo; or &ldquo;the Company&rdquo;).
+          The DuupFlow service is published and operated by <strong className="text-ink">DuupFlow</strong> (hereinafter &ldquo;we&rdquo;, &ldquo;our&rdquo; or &ldquo;the Company&rdquo;).
         </p>
         <p>
-          For any question about your personal data, you can contact us at: <a href="mailto:hello@duupflow.com" className="text-indigo-400 hover:text-indigo-300">hello@duupflow.com</a>
+          For any question about your personal data, you can contact us at: <a href="mailto:hello@duupflow.com" className="text-primary hover:underline">hello@duupflow.com</a>
         </p>
       </Section>
 
@@ -248,23 +235,23 @@ function PrivacyEn() {
         <p>
           DuupFlow offers sign-in with Google (Google OAuth 2.0). When you choose this option, we only access the following information from your Google account:
         </p>
-        <ul className="list-disc list-inside space-y-1 ml-2 text-white/60">
+        <ul className="list-disc list-inside space-y-1 ml-2 text-ink-muted">
           <li>Your email address</li>
           <li>Your display name (public first / last name)</li>
           <li>Your profile picture (if available)</li>
         </ul>
         <p className="mt-3">
-          We <strong className="text-white">do not access</strong> your Google contacts, emails, calendar or any other data in your Google account. We never sell or share your Google information with third parties for advertising purposes.
+          We <strong className="text-ink">do not access</strong> your Google contacts, emails, calendar or any other data in your Google account. We never sell or share your Google information with third parties for advertising purposes.
         </p>
         <p>
           You can revoke DuupFlow&apos;s access at any time from your Google account:{" "}
-          <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" className="text-indigo-400 hover:text-indigo-300">
+          <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
             myaccount.google.com/permissions
           </a>
         </p>
         <p>
           Our use of Google data complies with the{" "}
-          <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" className="text-indigo-400 hover:text-indigo-300">
+          <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
             Google API Services User Data Policy
           </a>
           , including the Limited Use requirements.
@@ -289,29 +276,29 @@ function PrivacyEn() {
       </Section>
 
       <Section title="5. Retention periods">
-        <ul className="list-disc list-inside space-y-2 ml-2 text-white/60">
-          <li><strong className="text-white/80">Account data:</strong> kept for as long as your subscription lasts, then deleted within 30 days after the account is closed.</li>
-          <li><strong className="text-white/80">Uploaded media files:</strong> kept for the time needed to process them, then deleted automatically under the service&apos;s clean-up policy.</li>
-          <li><strong className="text-white/80">Billing data:</strong> kept for 10 years as required by French law (Commercial Code).</li>
-          <li><strong className="text-white/80">Connection logs:</strong> kept for 12 months maximum.</li>
+        <ul className="list-disc list-inside space-y-2 ml-2 text-ink-muted">
+          <li><strong className="text-ink">Account data:</strong> kept for as long as your subscription lasts, then deleted within 30 days after the account is closed.</li>
+          <li><strong className="text-ink">Uploaded media files:</strong> kept for the time needed to process them, then deleted automatically under the service&apos;s clean-up policy.</li>
+          <li><strong className="text-ink">Billing data:</strong> kept for 10 years as required by French law (Commercial Code).</li>
+          <li><strong className="text-ink">Connection logs:</strong> kept for 12 months maximum.</li>
         </ul>
       </Section>
 
       <Section title="6. Your rights (GDPR)">
         <p>Under the General Data Protection Regulation (EU) 2016/679, you have the following rights:</p>
-        <ul className="list-disc list-inside space-y-2 ml-2 text-white/60">
-          <li><strong className="text-white/80">Right of access</strong> — get a copy of your personal data.</li>
-          <li><strong className="text-white/80">Right to rectification</strong> — correct inaccurate data.</li>
-          <li><strong className="text-white/80">Right to erasure</strong> (&ldquo;right to be forgotten&rdquo;) — ask us to delete your data.</li>
-          <li><strong className="text-white/80">Right to data portability</strong> — receive your data in a structured format.</li>
-          <li><strong className="text-white/80">Right to object</strong> — object to certain processing based on legitimate interest.</li>
-          <li><strong className="text-white/80">Right to restriction of processing</strong> — pause the use of your data in certain cases.</li>
+        <ul className="list-disc list-inside space-y-2 ml-2 text-ink-muted">
+          <li><strong className="text-ink">Right of access</strong> — get a copy of your personal data.</li>
+          <li><strong className="text-ink">Right to rectification</strong> — correct inaccurate data.</li>
+          <li><strong className="text-ink">Right to erasure</strong> (&ldquo;right to be forgotten&rdquo;) — ask us to delete your data.</li>
+          <li><strong className="text-ink">Right to data portability</strong> — receive your data in a structured format.</li>
+          <li><strong className="text-ink">Right to object</strong> — object to certain processing based on legitimate interest.</li>
+          <li><strong className="text-ink">Right to restriction of processing</strong> — pause the use of your data in certain cases.</li>
         </ul>
         <p className="mt-3">
           To exercise these rights, contact us at{" "}
-          <a href="mailto:hello@duupflow.com" className="text-indigo-400 hover:text-indigo-300">hello@duupflow.com</a>.
+          <a href="mailto:hello@duupflow.com" className="text-primary hover:underline">hello@duupflow.com</a>.
           We will reply within 30 days. You also have the right to lodge a complaint with the{" "}
-          <a href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer" className="text-indigo-400 hover:text-indigo-300">CNIL</a>{" "}
+          <a href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">CNIL</a>{" "}
           (the French data protection authority) or with your local supervisory authority.
         </p>
       </Section>
@@ -335,7 +322,7 @@ function PrivacyEn() {
         <p>
           We apply appropriate technical and organisational measures to protect your data against unauthorised access, disclosure, alteration or destruction, including:
         </p>
-        <ul className="list-disc list-inside space-y-1 ml-2 text-white/60">
+        <ul className="list-disc list-inside space-y-1 ml-2 text-ink-muted">
           <li>Encrypted communications over HTTPS/TLS</li>
           <li>Passwordless sign-in by magic link (no stored password)</li>
           <li>Database access restricted by Row Level Security (RLS)</li>
@@ -361,7 +348,7 @@ function PrivacyEn() {
       <Section title="11. Contact">
         <p>
           For any question about this policy or your personal data:<br />
-          <a href="mailto:hello@duupflow.com" className="text-indigo-400 hover:text-indigo-300">hello@duupflow.com</a>
+          <a href="mailto:hello@duupflow.com" className="text-primary hover:underline">hello@duupflow.com</a>
         </p>
       </Section>
     </div>
@@ -371,7 +358,7 @@ function PrivacyEn() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="text-lg font-semibold text-white mb-3 pb-2 border-b border-white/[0.06]">{title}</h2>
+      <h2 className="text-lg font-semibold text-ink mb-3 pb-2 border-b border-line">{title}</h2>
       <div className="space-y-3">{children}</div>
     </section>
   );
@@ -379,20 +366,20 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Table({ headers, rows }: { headers: string[]; rows: string[][] }) {
   return (
-    <div className="overflow-x-auto rounded-xl mt-3" style={{ border: "1px solid rgba(255,255,255,0.07)" }}>
+    <div className="mt-3 overflow-x-auto rounded-card border border-line">
       <table className="w-full text-sm">
         <thead>
-          <tr style={{ background: "rgba(255,255,255,0.04)" }}>
+          <tr className="bg-subtle">
             {headers.map((h) => (
-              <th key={h} className="text-left px-4 py-2.5 text-white/60 font-medium whitespace-nowrap">{h}</th>
+              <th key={h} className="text-left px-4 py-2.5 text-ink-muted font-medium whitespace-nowrap">{h}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((row, i) => (
-            <tr key={i} style={{ borderTop: "1px solid rgba(255,255,255,0.05)" }}>
+            <tr key={i} className="border-t border-line">
               {row.map((cell, j) => (
-                <td key={j} className={`px-4 py-2.5 text-white/50 ${j === 0 ? "text-white/70 font-medium" : ""}`}>{cell}</td>
+                <td key={j} className={`px-4 py-2.5 text-ink-muted ${j === 0 ? "text-ink font-medium" : ""}`}>{cell}</td>
               ))}
             </tr>
           ))}

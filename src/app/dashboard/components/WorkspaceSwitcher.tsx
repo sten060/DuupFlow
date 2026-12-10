@@ -110,7 +110,7 @@ export function WorkspaceAvatar({ name, color, size = 28, round = false }: { nam
     .join("") || "?";
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center font-bold text-white ${round ? "rounded-full" : "rounded-lg"}`}
+      className={`inline-flex shrink-0 items-center justify-center font-bold text-white ${round ? "rounded-full" : "rounded-control"}`}
       style={{ width: size, height: size, background: color, fontSize: Math.round(size * 0.38) }}
       aria-hidden
     >
@@ -123,8 +123,8 @@ export function WorkspaceAvatar({ name, color, size = 28, round = false }: { nam
 function AdminAvatar({ size = 28, round = false }: { size?: number; round?: boolean }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center text-white ${round ? "rounded-full" : "rounded-lg"}`}
-      style={{ width: size, height: size, background: "linear-gradient(135deg,#0F172A,#475569)", fontSize: Math.round(size * 0.5) }}
+      className={`inline-flex shrink-0 items-center justify-center bg-ink ${round ? "rounded-full" : "rounded-control"}`}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.5) }}
       aria-hidden
     >
       👑
@@ -203,7 +203,7 @@ export default function WorkspaceSwitcher({ collapsed = false }: { collapsed?: b
         onClick={toggle}
         title={collapsed ? (isAdmin ? t("dashboard.workspaces.adminView") : active?.name ?? t("dashboard.workspaces.noneAssigned")) : undefined}
         className={[
-          "ws-pill w-full flex items-center rounded-full",
+          "w-full flex items-center rounded-control border border-line bg-surface shadow-1 transition hover:border-line-strong hover:bg-subtle",
           collapsed ? "justify-center p-1" : "gap-2.5 py-1 pl-1 pr-3",
         ].join(" ")}
       >
@@ -212,19 +212,19 @@ export default function WorkspaceSwitcher({ collapsed = false }: { collapsed?: b
         ) : active ? (
           <WorkspaceAvatar name={active.name} color={active.color} size={collapsed ? 28 : 26} round />
         ) : (
-          <span className="h-[26px] w-[26px] rounded-full shrink-0" style={{ background: "var(--app-surface)", border: "1px dashed var(--app-border-strong)" }} />
+          <span className="h-[26px] w-[26px] rounded-full shrink-0 border border-dashed border-line-strong bg-surface" />
         )}
         {!collapsed && (
           <>
             <span className="flex-1 min-w-0 text-left">
-              <span className="block text-[9.5px] font-bold uppercase tracking-wider text-[var(--app-text-faint)] leading-none mb-0.5">
+              <span className="block text-xs font-bold uppercase tracking-wider text-ink-muted leading-none mb-0.5">
                 {isAdmin ? t("dashboard.workspaces.adminLabel") : t("dashboard.workspaces.switcherLabel")}
               </span>
-              <span className="block truncate text-[13px] font-bold text-[var(--app-text)] leading-tight">
+              <span className="block truncate text-sm font-bold text-ink leading-tight">
                 {isAdmin ? t("dashboard.workspaces.adminAll") : active?.name ?? t("dashboard.workspaces.noneAssigned")}
               </span>
             </span>
-            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-faint)]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-ink-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" />
             </svg>
           </>
@@ -236,48 +236,45 @@ export default function WorkspaceSwitcher({ collapsed = false }: { collapsed?: b
         <>
           <div className="fixed inset-0 z-[190]" onClick={() => setOpen(false)} />
           <div
-            className="fixed z-[200] rounded-2xl border p-2"
+            className="fixed z-[200] rounded-card border border-line bg-surface p-2 shadow-2"
             style={{
               top: pos.top,
               left: pos.left,
               width: pos.width,
-              borderColor: "var(--app-border)",
-              background: "linear-gradient(var(--app-surface), var(--app-surface)), var(--app-bg)",
-              boxShadow: "0 18px 44px rgba(0,0,0,.35)",
             }}
           >
             {/* Vue admin : uniquement le propriétaire du compte. */}
             {isOwner && (
-              <div className="mb-1.5 pb-1.5" style={{ borderBottom: "1px solid var(--app-border)" }}>
+              <div className="mb-1.5 border-b border-line pb-1.5">
                 <button
                   type="button"
                   onClick={() => choose(ADMIN_VIEW)}
-                  className="w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-[var(--app-surface-2)]"
+                  className="w-full flex items-center gap-2.5 rounded-control px-2.5 py-2 text-left transition hover:bg-subtle"
                 >
                   <AdminAvatar size={26} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold text-[var(--app-text)]">{t("dashboard.workspaces.adminView")}</span>
-                    <span className="block truncate text-[11px] font-medium text-[var(--app-text-muted)]">{t("dashboard.workspaces.adminHint")}</span>
+                    <span className="block truncate text-sm font-bold text-ink">{t("dashboard.workspaces.adminView")}</span>
+                    <span className="block truncate text-xs font-medium text-ink-muted">{t("dashboard.workspaces.adminHint")}</span>
                   </span>
                   {isAdmin && (
-                    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-indigo-500" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M20 6 9 17l-5-5" /></svg>
+                    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-primary" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M20 6 9 17l-5-5" /></svg>
                   )}
                 </button>
               </div>
             )}
             <div className="flex items-center justify-between px-2.5 pt-1 pb-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--app-text-faint)]">
+              <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">
                 {t("dashboard.workspaces.switcherTitle")}
               </span>
               {canManage && (
-                <span className="text-[10px] font-bold text-[var(--app-text-faint)]">
+                <span className="text-xs font-bold text-ink-muted">
                   {data.total}/{data.limit}
                 </span>
               )}
             </div>
             <div className="max-h-[50vh] overflow-y-auto space-y-0.5">
               {data.workspaces.length === 0 && (
-                <p className="px-2.5 py-3 text-xs text-[var(--app-text-muted)] leading-relaxed">
+                <p className="px-2.5 py-3 text-xs text-ink-muted leading-relaxed">
                   {t("dashboard.workspaces.vaNoWorkspace")}
                 </p>
               )}
@@ -286,21 +283,21 @@ export default function WorkspaceSwitcher({ collapsed = false }: { collapsed?: b
                   key={w.id}
                   type="button"
                   onClick={() => choose(w.id)}
-                  className="w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-[var(--app-surface-2)]"
+                  className="w-full flex items-center gap-2.5 rounded-control px-2.5 py-2 text-left transition hover:bg-subtle"
                 >
                   <WorkspaceAvatar name={w.name} color={w.color} size={26} />
-                  <span className="flex-1 truncate text-sm font-semibold text-[var(--app-text)]">{w.name}</span>
+                  <span className="flex-1 truncate text-sm font-semibold text-ink">{w.name}</span>
                   {w.id === shown && (
-                    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-indigo-500" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M20 6 9 17l-5-5" /></svg>
+                    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-primary" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M20 6 9 17l-5-5" /></svg>
                   )}
                 </button>
               ))}
             </div>
-            <div className="mt-1.5 pt-1.5" style={{ borderTop: "1px solid var(--app-border)" }}>
+            <div className="mt-1.5 border-t border-line pt-1.5">
               <Link
                 href="/dashboard/workspaces"
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-2)] hover:text-[var(--app-text)]"
+                className="flex items-center gap-2.5 rounded-control px-2.5 py-2 text-sm font-medium text-ink-muted transition hover:bg-subtle hover:text-ink"
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   {canManage ? <><path d="M12 5v14" /><path d="M5 12h14" /></> : <><circle cx="12" cy="12" r="3" /><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" /></>}

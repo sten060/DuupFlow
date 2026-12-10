@@ -1,6 +1,5 @@
 "use client";
 
-import { BLUE, CTA_GRAD } from "@/components/landing/shell";
 import { useEffect, useRef } from "react";
 import { useLoopInView } from "@/components/landing/videoShowcase";
 
@@ -15,14 +14,14 @@ const CHROME_DOT = "h-2 w-2 rounded-full";
 /* Barre de fenêtre commune aux deux grands mockups. */
 function Chrome({ title, badge }: { title: string; badge?: string }) {
   return (
-    <div className="flex items-center gap-2 border-b border-black/[0.06] px-3.5 py-2.5">
-      <span className={`${CHROME_DOT} bg-[#e5e8ef]`} />
-      <span className={`${CHROME_DOT} bg-[#e5e8ef]`} />
-      <span className={`${CHROME_DOT} bg-[#e5e8ef]`} />
-      <span className="ml-1.5 text-[11px] font-semibold text-[#1a1a1a]">{title}</span>
+    <div className="flex items-center gap-2 border-b border-line px-3.5 py-2.5">
+      <span className={`${CHROME_DOT} bg-line`} />
+      <span className={`${CHROME_DOT} bg-line`} />
+      <span className={`${CHROME_DOT} bg-line`} />
+      <span className="ml-1.5 text-[11px] font-semibold text-ink">{title}</span>
       {badge && (
-        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-[#4686FE]/10 px-2 py-0.5 text-[9px] font-semibold" style={{ color: BLUE }}>
-          <span className="duup-breathe h-1.5 w-1.5 rounded-full" style={{ background: BLUE }} />
+        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-semibold" style={{ color: "var(--ds-primary)" }}>
+          <span className="duup-breathe h-1.5 w-1.5 rounded-full" style={{ background: "var(--ds-primary)" }} />
           {badge}
         </span>
       )}
@@ -56,8 +55,8 @@ function Bubble({ mine, children, className }: { mine?: boolean; children: React
   return (
     <div className={`${className ?? ""} flex ${mine ? "justify-end" : "justify-start"}`}>
       <span
-        className={`max-w-[86%] rounded-[12px] px-2.5 py-1.5 text-[11px] leading-snug ${mine ? "text-white" : "bg-[#f2f4f8] text-[#1a1a1a]"}`}
-        style={mine ? { background: CTA_GRAD } : undefined}
+        className={`max-w-[86%] rounded-control px-2.5 py-1.5 text-[11px] leading-snug ${mine ? "text-white" : "bg-subtle text-ink"}`}
+        style={mine ? { background: "var(--ds-primary)" } : undefined}
       >
         {children}
       </span>
@@ -79,7 +78,7 @@ function ClaudeSays({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-end gap-1.5">
       <img src={CLAUDE_MARK} alt="" className="h-4 w-4 shrink-0 rounded-[4px] object-contain" />
-      <span className="max-w-[88%] rounded-[12px] rounded-bl-[4px] bg-[#f2f4f8] px-2.5 py-1.5 text-[11px] leading-snug text-[#1a1a1a]">{children}</span>
+      <span className="max-w-[88%] rounded-control rounded-bl-[4px] bg-subtle px-2.5 py-1.5 text-[11px] leading-snug text-ink">{children}</span>
     </div>
   );
 }
@@ -98,10 +97,10 @@ export function AiEditorMockup({ locale, reduced }: { locale: "fr" | "en"; reduc
   const hues = ["none", "hue-rotate(28deg) saturate(1.1)", "hue-rotate(-30deg) brightness(1.05)"];
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden rounded-[16px] bg-white shadow-[0_1px_3px_rgba(20,40,90,0.05),0_10px_24px_rgba(20,40,90,0.08),0_28px_56px_rgba(20,40,90,0.07)]">
-      <div className="flex items-center gap-2 border-b border-black/[0.05] px-4 py-2.5">
-        <span className="text-[11.5px] font-semibold text-[#1a1a1a]">{fr ? "Éditeur IA" : "AI Editor"}</span>
-        <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-[#4686FE]/10 px-2 py-0.5 text-[9.5px] font-semibold" style={{ color: BLUE }}>
+    <div className="flex h-full w-full flex-col overflow-hidden rounded-card bg-surface shadow-2">
+      <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
+        <span className="text-[11.5px] font-semibold text-ink">{fr ? "Éditeur IA" : "AI Editor"}</span>
+        <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-[9.5px] font-semibold" style={{ color: "var(--ds-primary)" }}>
           <img src={CLAUDE_MARK} alt="" className="h-3 w-3 rounded-[3px] object-contain" />
           Claude
         </span>
@@ -119,12 +118,12 @@ export function AiEditorMockup({ locale, reduced }: { locale: "fr" | "en"; reduc
           >
             <Msg beat="duup-ae-m1">
               <div className="flex justify-end">
-                <div className="flex gap-1.5 rounded-[12px] bg-[#eef2ff] p-1.5">
+                <div className="flex gap-1.5 rounded-control bg-primary/10 p-1.5">
                   {attachments.map((a, i) => (
-                    <span key={i} className="relative h-9 w-9 overflow-hidden rounded-[7px] bg-[#e3e8f2]">
+                    <span key={i} className="relative h-9 w-9 overflow-hidden rounded-[7px] bg-line">
                       {a.audio ? (
                         /* Fichier son : note de musique + mini forme d'onde */
-                        <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 text-white" style={{ background: CTA_GRAD }}>
+                        <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 text-white" style={{ background: "var(--ds-primary)" }}>
                           <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M9 18V6l11-2v12" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" /></svg>
                           <span className="flex items-end gap-[1.5px]">
                             {[4, 7, 5, 8, 3].map((h, j) => <span key={j} className="w-[2px] rounded-full bg-white/85" style={{ height: h }} />)}
@@ -145,8 +144,8 @@ export function AiEditorMockup({ locale, reduced }: { locale: "fr" | "en"; reduc
             <Msg beat="duup-ae-m3">
               <ClaudeSays>
                 {fr ? "Je monte ta vidéo…" : "Editing your video…"}
-                <span className="mt-1 block h-1 w-24 overflow-hidden rounded-full bg-[#e3e7ef]">
-                  <span className="duup-ae-bar duup-ae block h-1 rounded-full" style={{ background: CTA_GRAD }} />
+                <span className="mt-1 block h-1 w-24 overflow-hidden rounded-full bg-line">
+                  <span className="duup-ae-bar duup-ae block h-1 rounded-full" style={{ background: "var(--ds-primary)" }} />
                 </span>
               </ClaudeSays>
             </Msg>
@@ -157,7 +156,7 @@ export function AiEditorMockup({ locale, reduced }: { locale: "fr" | "en"; reduc
                 {fr ? "Voilà tes 3 variantes 👇" : "Here are your 3 variants 👇"}
                 <span className="mt-1.5 flex gap-1">
                   {variants.map((v, i) => (
-                    <span key={v} className={`${v} duup-ae block h-[38px] w-[22px] overflow-hidden rounded-[5px] bg-[#e3e8f2]`}>
+                    <span key={v} className={`${v} duup-ae block h-[38px] w-[22px] overflow-hidden rounded-[5px] bg-line`}>
                       <img src={OUTPUT_POSTER} alt="" className="h-full w-full object-cover" style={{ filter: hues[i] }} />
                     </span>
                   ))}
@@ -167,31 +166,31 @@ export function AiEditorMockup({ locale, reduced }: { locale: "fr" | "en"; reduc
           </div>
 
           {/* Le champ de saisie : la consigne s'y écrit, puis part dans le fil */}
-          <div className="mt-2 flex h-8 shrink-0 items-center gap-2 rounded-full bg-[#f2f4f8] pl-3 pr-1.5">
+          <div className="mt-2 flex h-8 shrink-0 items-center gap-2 rounded-full bg-subtle pl-3 pr-1.5">
             <span className="relative h-4 min-w-0 flex-1 overflow-hidden text-[10.5px] leading-4">
-              <span className="duup-ae-ph duup-ae absolute inset-0 truncate text-[#9aa0ad]">{fr ? "Écris à Claude…" : "Message Claude…"}</span>
-              <span className="duup-ae-t1 duup-ae absolute inset-0 truncate whitespace-nowrap text-[#1a1a1a]">{ask1}</span>
-              <span className="duup-ae-t2 duup-ae absolute inset-0 truncate whitespace-nowrap text-[#1a1a1a]">{ask2}</span>
+              <span className="duup-ae-ph duup-ae absolute inset-0 truncate text-ink-muted">{fr ? "Écris à Claude…" : "Message Claude…"}</span>
+              <span className="duup-ae-t1 duup-ae absolute inset-0 truncate whitespace-nowrap text-ink">{ask1}</span>
+              <span className="duup-ae-t2 duup-ae absolute inset-0 truncate whitespace-nowrap text-ink">{ask2}</span>
             </span>
-            <span className="duup-ae-send duup-ae flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white" style={{ background: CTA_GRAD }}>
+            <span className="duup-ae-send duup-ae flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white" style={{ background: "var(--ds-primary)" }}>
               <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </span>
           </div>
         </div>
 
         {/* ── L'aperçu : vide → montage → vidéo finie ── */}
-        <div className="relative aspect-[9/16] h-full shrink-0 overflow-hidden rounded-[11px] bg-[#f4f6fb] ring-1 ring-black/[0.05]">
-          <div className="duup-ae-pv0 duup-ae absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-[#a3a9b6]">
+        <div className="relative aspect-[9/16] h-full shrink-0 overflow-hidden rounded-control bg-subtle ring-1 ring-line">
+          <div className="duup-ae-pv0 duup-ae absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-ink-muted">
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M10 9.5v5l4-2.5z" /></svg>
             <span className="text-[9.5px] font-medium">{fr ? "Aperçu" : "Preview"}</span>
           </div>
-          <div className="duup-ae-pv1 duup-ae absolute inset-0 overflow-hidden" style={{ background: "linear-gradient(165deg,#dfe8ff 0%,#e9e0ff 100%)" }}>
+          <div className="duup-ae-pv1 duup-ae absolute inset-0 overflow-hidden" style={{ background: "linear-gradient(165deg, rgb(var(--ds-primary-rgb) / 0.16) 0%, rgb(var(--ds-accent-rgb) / 0.16) 100%), var(--ds-surface)" }}>
             <span className="duup-ae-shimmer absolute inset-y-0 -left-1/2 w-1/2" style={{ background: "linear-gradient(90deg,transparent,rgba(255,255,255,0.65),transparent)" }} />
             <div className="absolute inset-x-2.5 bottom-3 space-y-1.5">
               <span className="block h-1.5 w-3/4 rounded-full bg-white/70" />
               <span className="block h-1.5 w-1/2 rounded-full bg-white/60" />
             </div>
-            <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[9.5px] font-semibold text-[#4a4f5c]">{fr ? "Montage…" : "Editing…"}</span>
+            <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[9.5px] font-semibold text-ink-muted">{fr ? "Montage…" : "Editing…"}</span>
           </div>
           <div className="duup-ae-pv2 duup-ae absolute inset-0">
             <video
@@ -206,7 +205,7 @@ export function AiEditorMockup({ locale, reduced }: { locale: "fr" | "en"; reduc
               aria-label={fr ? "Vidéo montée par l'éditeur IA" : "Video edited by the AI editor"}
               className="h-full w-full object-cover"
             />
-            <span className="duup-ae-x3 duup-ae absolute right-1.5 top-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[9px] font-bold shadow-sm" style={{ color: BLUE }}>×3</span>
+            <span className="duup-ae-x3 duup-ae absolute right-1.5 top-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[9px] font-bold shadow-sm" style={{ color: "var(--ds-primary)" }}>×3</span>
           </div>
         </div>
       </div>
@@ -317,7 +316,7 @@ export function DuplicationMockup({ locale }: { locale: "fr" | "en" }) {
   ];
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden rounded-[14px] bg-white shadow-[0_1px_3px_rgba(20,40,90,0.05),0_10px_24px_rgba(20,40,90,0.08),0_28px_56px_rgba(20,40,90,0.07)]">
+    <div className="flex h-full w-full flex-col overflow-hidden rounded-card bg-surface shadow-2">
       <Chrome title="Duplication" />
 
       <div className="duup-dp-stage duup-dp relative min-h-0 flex-1 overflow-hidden">
@@ -325,34 +324,34 @@ export function DuplicationMockup({ locale }: { locale: "fr" | "en" }) {
         <div ref={planA} className="duup-dp-sA duup-dp absolute inset-0 flex gap-3 p-3.5" style={{ transformOrigin: "42% 38%" }}>
           {/* Source */}
           <div className="flex w-[22%] shrink-0 flex-col justify-center">
-            <div ref={dropRef} className="relative aspect-[9/16] w-full overflow-hidden rounded-[10px]">
-              <div className="duup-dp-drop duup-dp absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed border-[#c9d1e2] bg-[#f7f9fc] px-1 text-center text-[8.5px] font-medium leading-tight text-[#9aa0ad]">
+            <div ref={dropRef} className="relative aspect-[9/16] w-full overflow-hidden rounded-control">
+              <div className="duup-dp-drop duup-dp absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-control border border-dashed border-line bg-subtle px-1 text-center text-[8.5px] font-medium leading-tight text-ink-muted">
                 <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16" /></svg>
                 {fr ? "Dépose ta vidéo" : "Drop your video"}
               </div>
-              <div className="duup-dp-src duup-dp absolute inset-0 overflow-hidden rounded-[10px] ring-1 ring-black/[0.06]">
+              <div className="duup-dp-src duup-dp absolute inset-0 overflow-hidden rounded-control ring-1 ring-line">
                 <DupVideo />
                 <span className="absolute bottom-1 left-1 rounded bg-black/50 px-1 py-px text-[7px] font-semibold text-white">1080p</span>
               </div>
             </div>
-            <p className="mt-1.5 truncate text-center text-[9px] font-medium text-[#8a8a8a]">reel.mp4</p>
+            <p className="mt-1.5 truncate text-center text-[9px] font-medium text-ink-muted">reel.mp4</p>
           </div>
 
           {/* Réglage + grille des copies */}
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex shrink-0 items-center gap-2">
-              <span className="flex items-center gap-1.5 rounded-full bg-[#f4f6fb] px-2 py-1 text-[9.5px] font-medium text-[#605f5f] ring-1 ring-black/[0.04]">
+              <span className="flex items-center gap-1.5 rounded-full bg-subtle px-2 py-1 text-[9.5px] font-medium text-ink-muted ring-1 ring-line">
                 {fr ? "Copies" : "Copies"}
-                <span className="relative block h-3 w-3.5 overflow-hidden text-center font-bold text-[#1a1a1a]">
+                <span className="relative block h-3 w-3.5 overflow-hidden text-center font-bold text-ink">
                   <span className="duup-dp-count duup-dp absolute inset-x-0 top-0 flex flex-col leading-3">
                     {Array.from({ length: 10 }, (_, i) => <span key={i}>{i + 1}</span>)}
                   </span>
                 </span>
               </span>
-              <span ref={genRef} className="duup-dp-gen duup-dp rounded-full px-2.5 py-1 text-[9.5px] font-semibold text-white shadow-[0_6px_14px_rgba(90,90,240,0.30)]" style={{ background: CTA_GRAD }}>
+              <span ref={genRef} className="duup-dp-gen duup-dp rounded-full px-2.5 py-1 text-[9.5px] font-semibold text-white shadow-1" style={{ background: "var(--ds-primary)" }}>
                 {fr ? "Générer" : "Generate"}
               </span>
-              <span className="ml-auto flex items-center text-[9.5px] font-semibold tabular-nums" style={{ color: BLUE }}>
+              <span className="ml-auto flex items-center text-[9.5px] font-semibold tabular-nums" style={{ color: "var(--ds-primary)" }}>
                 <span className="relative block h-3 w-3.5 overflow-hidden text-right">
                   <span className="duup-dp-done duup-dp absolute inset-x-0 top-0 flex flex-col leading-3">
                     {Array.from({ length: 11 }, (_, i) => <span key={i}>{i}</span>)}
@@ -365,7 +364,7 @@ export function DuplicationMockup({ locale }: { locale: "fr" | "en" }) {
               {Array.from({ length: 10 }, (_, i) => (
                 <div
                   key={i}
-                  className={`duup-dp-c${i} duup-dp relative aspect-[9/16] h-full max-w-full overflow-hidden rounded-[6px] bg-[#eef1f7] ring-1 ring-black/[0.06]`}
+                  className={`duup-dp-c${i} duup-dp relative aspect-[9/16] h-full max-w-full overflow-hidden rounded-[6px] bg-subtle ring-1 ring-line`}
                   style={{ ["--dx" as string]: `${-(i % 5 + 1.6) * 110}%`, ["--dy" as string]: `${i < 5 ? 25 : -80}%` } as React.CSSProperties}
                 >
                   <img src={DUP_POSTER} alt="" className="h-full w-full object-cover" style={{ filter: copyFilter(i) }} />
@@ -374,7 +373,7 @@ export function DuplicationMockup({ locale }: { locale: "fr" | "en" }) {
                   {GRID_CAPS[i] && (
                     <span aria-hidden className="absolute left-1/2 w-max max-w-[88%] -translate-x-1/2 px-[3px] py-[1px] text-center text-[4.5px] font-semibold leading-[1.15] sm:text-[5px]" style={{ top: GRID_CAPS[i]!.top, ...GRID_CAPS[i]!.style }}>{GRID_CAPS[i]!.t}</span>
                   )}
-                  <span className="absolute right-0.5 top-0.5 flex h-2.5 w-2.5 items-center justify-center rounded-full text-white shadow" style={{ background: CTA_GRAD }}>
+                  <span className="absolute right-0.5 top-0.5 flex h-2.5 w-2.5 items-center justify-center rounded-full text-white shadow" style={{ background: "var(--ds-primary)" }}>
                     <svg className="h-1.5 w-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="5"><path d="M20 6 9 17l-5-5" /></svg>
                   </span>
                 </div>
@@ -385,7 +384,7 @@ export function DuplicationMockup({ locale }: { locale: "fr" | "en" }) {
           {/* Le curseur : dépose la vidéo, puis clique sur Générer */}
           <span aria-hidden className="duup-dp-cursor duup-dp pointer-events-none absolute left-0 top-0 z-10">
             {/* La pointe de la flèche (5,3 dans le viewBox) tombe sur le point visé. */}
-            <svg className="-ml-[5px] -mt-[3px] h-6 w-6 drop-shadow-[0_2px_3px_rgba(0,0,0,0.25)]" viewBox="0 0 24 24" fill="#1a1a1a" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round"><path d="M5 3l14 8-6.2 1.6L9.6 19z" /></svg>
+            <svg className="-ml-[5px] -mt-[3px] h-6 w-6 drop-shadow-md" viewBox="0 0 24 24" fill="#1a1a1a" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round"><path d="M5 3l14 8-6.2 1.6L9.6 19z" /></svg>
           </span>
         </div>
 
@@ -394,22 +393,22 @@ export function DuplicationMockup({ locale }: { locale: "fr" | "en" }) {
           <div className="flex h-full shrink-0 gap-2 py-5">
             {[fr ? "Original" : "Original", fr ? "Copie n°4" : "Copy #4"].map((label, i) => (
               <div key={label} className="flex h-full flex-col">
-                <div className="relative aspect-[9/16] h-[calc(100%-16px)] overflow-hidden rounded-[9px] ring-1 ring-black/[0.06]">
+                <div className="relative aspect-[9/16] h-[calc(100%-16px)] overflow-hidden rounded-[9px] ring-1 ring-line">
                   <DupVideo style={i ? { filter: copyFilter(3) } : undefined} />
                 </div>
-                <p className={`mt-1 text-center text-[8.5px] font-semibold ${i ? "" : "text-[#8a8a8a]"}`} style={i ? { color: BLUE } : undefined}>{label}</p>
+                <p className={`mt-1 text-center text-[8.5px] font-semibold ${i ? "" : "text-ink-muted"}`} style={i ? { color: "var(--ds-primary)" } : undefined}>{label}</p>
               </div>
             ))}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold leading-snug text-[#1a1a1a]">{fr ? "Même image à l'œil…" : "Same image to the eye…"}</p>
-            <p className="text-[10px] font-semibold leading-snug" style={{ color: BLUE }}>{fr ? "…fichier neuf pour la plateforme" : "…brand-new file to the platform"}</p>
-            <div className="mt-2 overflow-hidden rounded-[9px] ring-1 ring-black/[0.06]">
+            <p className="text-[10px] font-semibold leading-snug text-ink">{fr ? "Même image à l'œil…" : "Same image to the eye…"}</p>
+            <p className="text-[10px] font-semibold leading-snug" style={{ color: "var(--ds-primary)" }}>{fr ? "…fichier neuf pour la plateforme" : "…brand-new file to the platform"}</p>
+            <div className="mt-2 overflow-hidden rounded-[9px] ring-1 ring-line">
               {rows.map(([k, a, b], i) => (
-                <div key={k} className={`grid grid-cols-[0.9fr_1fr_1fr] items-center gap-1 px-2 py-[5px] text-[8.5px] ${i ? "border-t border-black/[0.05]" : ""}`}>
-                  <span className="truncate font-medium text-[#8a8a8a]">{k}</span>
-                  <span className="truncate text-[#605f5f]">{a}</span>
-                  <span className={`duup-dp-r${i} duup-dp truncate rounded-[4px] px-1 font-semibold`} style={{ color: BLUE, background: "rgba(70,134,254,0.10)" }}>{b}</span>
+                <div key={k} className={`grid grid-cols-[0.9fr_1fr_1fr] items-center gap-1 px-2 py-[5px] text-[8.5px] ${i ? "border-t border-line" : ""}`}>
+                  <span className="truncate font-medium text-ink-muted">{k}</span>
+                  <span className="truncate text-ink-muted">{a}</span>
+                  <span className={`duup-dp-r${i} duup-dp truncate rounded-[4px] px-1 font-semibold`} style={{ color: "var(--ds-primary)", background: "rgb(var(--ds-primary-rgb) / 0.10)" }}>{b}</span>
                 </div>
               ))}
             </div>
@@ -418,15 +417,15 @@ export function DuplicationMockup({ locale }: { locale: "fr" | "en" }) {
 
         {/* ── Plan C : les copies partent sur les comptes ── */}
         <div className="duup-dp-sC duup-dp absolute inset-0 flex flex-col justify-center gap-1 px-4 py-2.5 sm:gap-1.5 sm:py-3">
-          <p className="mb-0.5 text-[10px] font-semibold text-[#1a1a1a]">{fr ? "Prêtes à reposter" : "Ready to repost"}</p>
+          <p className="mb-0.5 text-[10px] font-semibold text-ink">{fr ? "Prêtes à reposter" : "Ready to repost"}</p>
           {accounts.map((a, i) => (
-            <div key={a.h} className={`duup-dp-a${i} duup-dp ${i === 3 ? "hidden sm:flex" : "flex"} items-center gap-2 rounded-[10px] bg-[#f7f8fb] px-2 py-1 ring-1 ring-black/[0.04] sm:py-1.5`}>
+            <div key={a.h} className={`duup-dp-a${i} duup-dp ${i === 3 ? "hidden sm:flex" : "flex"} items-center gap-2 rounded-control bg-subtle px-2 py-1 ring-1 ring-line sm:py-1.5`}>
               <span className="h-[26px] w-[15px] shrink-0 overflow-hidden rounded-[4px]">
                 <img src={DUP_POSTER} alt="" className="h-full w-full object-cover" style={{ filter: copyFilter(i + 1) }} />
               </span>
               <img src={PLATFORM_ICONS[a.icon]} alt="" className="h-4 w-4 shrink-0 object-contain" />
-              <span className="min-w-0 flex-1 truncate text-[10px] font-semibold text-[#1a1a1a]">{a.h}</span>
-              <span className={`duup-dp-k${i} duup-dp flex items-center gap-1 rounded-full bg-[#4686FE]/10 px-1.5 py-0.5 text-[8.5px] font-semibold`} style={{ color: BLUE }}>
+              <span className="min-w-0 flex-1 truncate text-[10px] font-semibold text-ink">{a.h}</span>
+              <span className={`duup-dp-k${i} duup-dp flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-[8.5px] font-semibold`} style={{ color: "var(--ds-primary)" }}>
                 <svg className="h-2 w-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><path d="M20 6 9 17l-5-5" /></svg>
                 {fr ? "prête" : "ready"}
               </span>

@@ -29,7 +29,7 @@ import { useInView } from "@/components/landing/useInView";
 type L = "fr" | "en";
 type Tx = Record<L, string>;
 
-const INDIGO = "#6366F1";
+const INDIGO = "var(--ds-primary)";
 const ROTATE_MS = 8000;
 const SLOT = 58; // hauteur visible d'une carte rangée derrière (px)
 
@@ -44,7 +44,7 @@ const CSS = `
 @keyframes vs-snap { 0%, 51% { opacity: 0 } 55%, 68% { opacity: 1 } 76%, 100% { opacity: 0 } }
 @keyframes vs-kara { 0%, 30% { color: #ffd84d } 34%, 100% { color: #fff } }
 @keyframes vs-toggle { 0%, 55% { left: 2px } 62%, 100% { left: 14px } }
-@keyframes vs-toggle-bg { 0%, 55% { background: #d7dbe3 } 62%, 100% { background: ${INDIGO} } }
+@keyframes vs-toggle-bg { 0%, 55% { background: var(--ds-line-strong) } 62%, 100% { background: ${INDIGO} } }
 @keyframes vs-slide { from { opacity: 0; transform: translateX(16px) } to { opacity: 1; transform: none } }
 @keyframes vs-status { 0%, 99% { opacity: 1 } 100% { opacity: 0 } }
 @keyframes vs-progress { from { transform: scaleX(0) } to { transform: scaleX(1) } }
@@ -88,10 +88,10 @@ function Caption({ text, kind, top, size = 7 }: { text: string; kind: keyof type
 /* Cadre « écran d'app » : barre de titre façon dashboard. */
 function AppFrame({ title, right, children }: { title: string; right?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-xl bg-[#f6f7f9] ring-1 ring-black/[0.07]">
-      <div className="flex shrink-0 items-center gap-2 border-b border-black/[0.06] bg-white px-3 py-2">
+    <div className="flex h-full flex-col overflow-hidden rounded-xl bg-subtle ring-1 ring-line">
+      <div className="flex shrink-0 items-center gap-2 border-b border-line bg-white px-3 py-2">
         <span className="flex gap-1" aria-hidden>{[0, 1, 2].map((d) => <span key={d} className="h-1.5 w-1.5 rounded-full bg-black/[0.12]" />)}</span>
-        <span className="ml-1 truncate text-[11px] font-semibold text-[#1a1a1a]">{title}</span>
+        <span className="ml-1 truncate text-[11px] font-semibold text-ink">{title}</span>
         <span className="ml-auto">{right}</span>
       </div>
       <div className="relative min-h-0 flex-1 p-3">{children}</div>
@@ -114,28 +114,28 @@ function DemoDuplication({ l }: { l: L }) {
       <div className="flex gap-3">
         <div className="w-[64px] shrink-0">
           <Clip w="100%" scene={0} className="rounded-lg ring-1 ring-black/10"><span className="absolute bottom-1 left-1 rounded bg-black/55 px-1 text-[6.5px] font-semibold text-white">1080p</span></Clip>
-          <p className="mt-1 truncate text-center text-[8.5px] text-[#8a8f99]">reel.mp4</p>
+          <p className="mt-1 truncate text-center text-[8.5px] text-ink-muted">reel.mp4</p>
         </div>
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex items-center gap-2">
-            <span className="text-[9.5px] font-medium text-[#605f5f]">{fr ? "Nombre de copies" : "Number of copies"}</span>
-            <span className="rounded-md bg-white px-2 py-0.5 text-[10px] font-semibold text-[#1a1a1a] ring-1 ring-black/[0.08]">10</span>
+            <span className="text-[9.5px] font-medium text-ink-muted">{fr ? "Nombre de copies" : "Number of copies"}</span>
+            <span className="rounded-md bg-white px-2 py-0.5 text-[10px] font-semibold text-ink ring-1 ring-line">10</span>
           </div>
           <div className="grid grid-cols-3 gap-1.5">
             {(fr ? ["Léger", "Équilibré", "Fort"] : ["Light", "Balanced", "Strong"]).map((p, i) => (
-              <span key={p} className="rounded-md px-1.5 py-1 text-[9px] font-semibold" style={i === 1 ? { background: "#eef0ff", color: "#3b3fb5", boxShadow: `inset 0 0 0 1px ${INDIGO}55` } : { background: "#fff", color: "#605f5f", boxShadow: "inset 0 0 0 1px rgba(0,0,0,.06)" }}>
+              <span key={p} className="rounded-md px-1.5 py-1 text-[9px] font-semibold" style={i === 1 ? { background: "rgb(var(--ds-primary-rgb) / 0.08)", color: "var(--ds-primary)", boxShadow: "inset 0 0 0 1px rgb(var(--ds-primary-rgb) / 0.33)" } : { background: "var(--ds-surface)", color: "var(--ds-ink-muted)", boxShadow: "inset 0 0 0 1px var(--ds-line)" }}>
                 {p}
               </span>
             ))}
           </div>
-          <div className="relative overflow-hidden rounded-md text-center text-[9.5px] font-semibold text-white" style={{ background: "linear-gradient(180deg,#6366F1,#4F46E5)" }}>
+          <div className="relative overflow-hidden rounded-md text-center text-[9.5px] font-semibold text-white" style={{ background: "linear-gradient(180deg,var(--ds-primary),var(--ds-primary))" }}>
             <span className="absolute inset-y-0 left-0 w-full origin-left bg-white/20" style={{ animation: "vs-bar 2.2s .4s ease-out both" }} />
             <span className="relative block py-1">{fr ? "Dupliquer les vidéos" : "Duplicate videos"}</span>
           </div>
         </div>
       </div>
 
-      <p className="mt-3 text-[9.5px] font-semibold text-[#1a1a1a]" style={at(1.2)}>{fr ? "Vidéos générées" : "Generated videos"} <span className="font-normal text-[#8a8f99]">· 10</span></p>
+      <p className="mt-3 text-[9.5px] font-semibold text-ink" style={at(1.2)}>{fr ? "Vidéos générées" : "Generated videos"} <span className="font-normal text-ink-muted">· 10</span></p>
       <div className="mt-1.5 grid grid-cols-10 gap-1">
         {Array.from({ length: 10 }, (_, i) => (
           <div key={i} className="relative" style={at(1.3 + i * 0.12, "vs-pop", 0.35)}>
@@ -146,12 +146,12 @@ function DemoDuplication({ l }: { l: L }) {
       </div>
 
       {/* Comparaison d'une copie : l'identité du fichier change */}
-      <div className="absolute right-3 top-3 w-[62%] rounded-lg bg-white p-2 shadow-[0_12px_28px_-12px_rgba(20,40,90,.45)] ring-1 ring-black/[0.08]" style={at(3, "vs-slide", 0.5)}>
-        <p className="mb-1 flex items-center justify-between text-[8.5px] font-semibold text-[#1a1a1a]">{fr ? "Copie 4 vs original" : "Copy 4 vs original"}<span className="rounded-full bg-emerald-500/12 px-1.5 text-[7.5px] font-semibold text-emerald-700">{fr ? "Fichiers distincts" : "Distinct files"}</span></p>
+      <div className="absolute right-3 top-3 w-[62%] rounded-lg bg-white p-2 shadow-2 ring-1 ring-line" style={at(3, "vs-slide", 0.5)}>
+        <p className="mb-1 flex items-center justify-between text-[8.5px] font-semibold text-ink">{fr ? "Copie 4 vs original" : "Copy 4 vs original"}<span className="rounded-full bg-success/12 px-1.5 text-[7.5px] font-semibold text-success">{fr ? "Fichiers distincts" : "Distinct files"}</span></p>
         {rows.map(([k, a, b]) => (
-          <div key={k} className="grid grid-cols-[0.9fr_1fr_1.1fr] gap-1 border-t border-black/[0.05] py-[3px] text-[8px]">
-            <span className="text-[#8a8f99]">{k}</span><span className="text-[#605f5f]">{a}</span>
-            <span className="rounded px-1 font-semibold" style={{ color: "#4686FE", background: "rgba(70,134,254,.1)" }}>{b}</span>
+          <div key={k} className="grid grid-cols-[0.9fr_1fr_1.1fr] gap-1 border-t border-line py-[3px] text-[8px]">
+            <span className="text-ink-muted">{k}</span><span className="text-ink-muted">{a}</span>
+            <span className="rounded px-1 font-semibold" style={{ color: "var(--ds-primary)", background: "rgb(var(--ds-primary-rgb) / 0.1)" }}>{b}</span>
           </div>
         ))}
       </div>
@@ -162,7 +162,7 @@ function DemoDuplication({ l }: { l: L }) {
 /* ── 2. Captions et sous-titres (bloc du mode Simple) ── */
 function Chip({ on, children }: { on?: boolean; children: React.ReactNode }) {
   return (
-    <span className="rounded-md px-1.5 py-[3px] text-[8.5px] font-semibold" style={on ? { background: "#eef0ff", color: "#3b3fb5", boxShadow: `inset 0 0 0 1px ${INDIGO}66` } : { background: "#fff", color: "#605f5f", boxShadow: "inset 0 0 0 1px rgba(0,0,0,.07)" }}>{children}</span>
+    <span className="rounded-md px-1.5 py-[3px] text-[8.5px] font-semibold" style={on ? { background: "rgb(var(--ds-primary-rgb) / 0.08)", color: "var(--ds-primary)", boxShadow: "inset 0 0 0 1px rgb(var(--ds-primary-rgb) / 0.4)" } : { background: "var(--ds-surface)", color: "var(--ds-ink-muted)", boxShadow: "inset 0 0 0 1px var(--ds-line)" }}>{children}</span>
   );
 }
 function DemoCaptions({ l }: { l: L }) {
@@ -173,44 +173,44 @@ function DemoCaptions({ l }: { l: L }) {
       <div className="flex h-full gap-3">
         <div className="min-w-0 flex-1 space-y-2.5">
           <div>
-            <p className="mb-1 text-[8.5px] font-semibold text-[#1a1a1a]">{fr ? "Texte de la caption" : "Caption text"}</p>
-            <div className="flex h-6 items-center rounded-md bg-white px-2 ring-1 ring-black/[0.08]">
-              <span className="inline-block overflow-hidden whitespace-nowrap text-[9.5px] text-[#1a1a1a]" style={{ animation: "vs-type 1.4s .3s steps(25) both" }}>POV: you finally found it</span>
-              <span className="ml-px h-3 w-px bg-[#1a1a1a]" style={{ animation: "vs-caret 1s steps(1) infinite" }} />
+            <p className="mb-1 text-[8.5px] font-semibold text-ink">{fr ? "Texte de la caption" : "Caption text"}</p>
+            <div className="flex h-6 items-center rounded-md bg-white px-2 ring-1 ring-line">
+              <span className="inline-block overflow-hidden whitespace-nowrap text-[9.5px] text-ink" style={{ animation: "vs-type 1.4s .3s steps(25) both" }}>POV: you finally found it</span>
+              <span className="ml-px h-3 w-px bg-ink" style={{ animation: "vs-caret 1s steps(1) infinite" }} />
             </div>
           </div>
           <div>
-            <p className="mb-1 text-[8.5px] font-semibold text-[#1a1a1a]">{fr ? "Affichage" : "Display"}</p>
+            <p className="mb-1 text-[8.5px] font-semibold text-ink">{fr ? "Affichage" : "Display"}</p>
             <div className="flex gap-1"><Chip on>{fr ? "Toute la vidéo" : "Whole video"}</Chip><Chip>{fr ? "Personnalisé" : "Custom"}</Chip></div>
           </div>
           <div>
-            <p className="mb-1 text-[8.5px] font-semibold text-[#1a1a1a]">{fr ? "Police" : "Font"}</p>
+            <p className="mb-1 text-[8.5px] font-semibold text-ink">{fr ? "Police" : "Font"}</p>
             <div className="flex flex-wrap gap-1"><Chip on>{fr ? "Classique" : "Classic"}</Chip><Chip>Montserrat</Chip><Chip>Poppins</Chip></div>
           </div>
           <div>
-            <p className="mb-1 text-[8.5px] font-semibold text-[#1a1a1a]">{fr ? "Fond" : "Background"}</p>
+            <p className="mb-1 text-[8.5px] font-semibold text-ink">{fr ? "Fond" : "Background"}</p>
             <div className="flex flex-wrap gap-1"><Chip>{fr ? "Aucun" : "None"}</Chip><Chip on>{fr ? "Bandeau" : "Band"}</Chip><Chip>{fr ? "Bloc arrondi" : "Rounded"}</Chip></div>
           </div>
-          <div className="flex items-center gap-2 rounded-md bg-white px-2 py-1.5 ring-1 ring-black/[0.06]">
+          <div className="flex items-center gap-2 rounded-md bg-white px-2 py-1.5 ring-1 ring-line">
             <span className="relative h-3.5 w-6 shrink-0 rounded-full" style={{ animation: "vs-toggle-bg 5s 1s both" }}>
               <span className="absolute top-[2px] h-2.5 w-2.5 rounded-full bg-white shadow" style={{ animation: "vs-toggle 5s 1s both" }} />
             </span>
-            <span className="text-[8.5px] font-semibold text-[#1a1a1a]">{fr ? "Varier sur chaque copie" : "Vary on every copy"}</span>
+            <span className="text-[8.5px] font-semibold text-ink">{fr ? "Varier sur chaque copie" : "Vary on every copy"}</span>
           </div>
         </div>
 
         {/* Aperçu : la caption glissée à la souris, les sous-titres karaoké */}
         <div className="flex h-full shrink-0 flex-col">
-          <p className="mb-1 text-[8.5px] font-semibold text-[#1a1a1a]">{fr ? "Aperçu" : "Preview"}</p>
+          <p className="mb-1 text-[8.5px] font-semibold text-ink">{fr ? "Aperçu" : "Preview"}</p>
           <Clip w="auto" scene={1} className="rounded-lg ring-1 ring-black/10" style={{ height: "calc(100% - 18px)" }}>
-            <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-pink-500/90" style={{ animation: "vs-snap 6s 1.6s linear infinite both" }} />
+            <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-accent/90" style={{ animation: "vs-snap 6s 1.6s linear infinite both" }} />
             <div className="absolute left-0 right-0" style={{ animation: "vs-drag 6s 1.6s cubic-bezier(.65,0,.35,1) infinite both" }}>
-              <div className="absolute left-1/2 w-max max-w-[86%] -translate-x-1/2 rounded-[3px] bg-white px-1.5 py-0.5 text-center text-[7.5px] font-semibold leading-tight text-[#111] ring-1 ring-pink-500/80">POV: you finally found it</div>
+              <div className="absolute left-1/2 w-max max-w-[86%] -translate-x-1/2 rounded-[3px] bg-white px-1.5 py-0.5 text-center text-[7.5px] font-semibold leading-tight text-ink ring-1 ring-accent/80">POV: you finally found it</div>
             </div>
             <svg viewBox="0 0 24 24" className="absolute h-4 w-4 drop-shadow" style={{ animation: "vs-cursor 6s 1.6s cubic-bezier(.65,0,.35,1) infinite both" }} aria-hidden>
               <path d="M5 3l14 7-6 2-2 6L5 3z" fill="#fff" stroke="#111" strokeWidth="1.6" strokeLinejoin="round" />
             </svg>
-            <div className="absolute bottom-[18%] left-1/2 flex -translate-x-1/2 gap-[3px] whitespace-nowrap text-[9px] font-extrabold uppercase text-white" style={{ WebkitTextStroke: "1.8px #000", paintOrder: "stroke fill" }}>
+            <div className="absolute bottom-[18%] left-1/2 flex -translate-x-1/2 gap-[3px] whitespace-nowrap text-[9px] font-bold uppercase text-white" style={{ WebkitTextStroke: "1.8px #000", paintOrder: "stroke fill" }}>
               {words.map((w, i) => <span key={i} style={{ animation: `vs-kara 2.4s steps(1) ${(i * 2.4) / words.length}s infinite` }}>{w}</span>)}
             </div>
           </Clip>
@@ -231,29 +231,29 @@ function DemoAiDup({ l }: { l: L }) {
   return (
     <AppFrame
       title={fr ? "Duplication IA en 1 clic" : "1-click AI duplication"}
-      right={<span className="rounded-md px-2 py-0.5 text-[8.5px] font-semibold text-white" style={{ background: "linear-gradient(180deg,#6366F1,#4F46E5)" }}>{fr ? "Tout télécharger (.zip)" : "Download all (.zip)"}</span>}
+      right={<span className="rounded-md px-2 py-0.5 text-[8.5px] font-semibold text-white" style={{ background: "linear-gradient(180deg,var(--ds-primary),var(--ds-primary))" }}>{fr ? "Tout télécharger (.zip)" : "Download all (.zip)"}</span>}
     >
-      <p className="text-[12px] font-extrabold tracking-tight text-[#1a1a1a]">{fr ? "C'est prêt" : "Ready"} <span className="ml-1 rounded-full bg-fuchsia-500/10 px-1.5 py-0.5 align-middle text-[7px] font-bold uppercase tracking-wider text-fuchsia-600">Beta</span></p>
-      <p className="mt-0.5 text-[8.5px] text-[#8a8f99]">{fr ? "3/3 copies prêtes · Variations" : "3/3 copies ready · Variations"}</p>
+      <p className="text-[12px] font-bold tracking-tight text-ink">{fr ? "C'est prêt" : "Ready"} <span className="ml-1 rounded-full bg-accent/10 px-1.5 py-0.5 align-middle text-[7px] font-bold uppercase tracking-wider text-accent">Beta</span></p>
+      <p className="mt-0.5 text-[8.5px] text-ink-muted">{fr ? "3/3 copies prêtes · Variations" : "3/3 copies ready · Variations"}</p>
       <div className="mt-2 grid grid-cols-3 gap-2">
         {copies.map((c, i) => (
-          <div key={i} className="overflow-hidden rounded-lg bg-white ring-1 ring-black/[0.07]" style={at(0.3 + i * 0.35, "vs-in", 0.5)}>
+          <div key={i} className="overflow-hidden rounded-lg bg-white ring-1 ring-line" style={at(0.3 + i * 0.35, "vs-in", 0.5)}>
             <Clip w="100%" scene={i + 1} style={{ aspectRatio: "1 / 1" }}>
               <Caption text={c.cap} kind={c.kind} top={c.top} size={7} />
               {i === 1 && (
-                <div className="absolute bottom-[14%] left-1/2 flex -translate-x-1/2 gap-[2px] whitespace-nowrap text-[7.5px] font-extrabold uppercase text-white" style={{ WebkitTextStroke: "1.5px #000", paintOrder: "stroke fill" }}>
+                <div className="absolute bottom-[14%] left-1/2 flex -translate-x-1/2 gap-[2px] whitespace-nowrap text-[7.5px] font-bold uppercase text-white" style={{ WebkitTextStroke: "1.5px #000", paintOrder: "stroke fill" }}>
                   <span>so</span><span style={{ color: "#ffd84d" }}>much</span><span>time</span>
                 </div>
               )}
               {/* statut : « Montage… » puis la coche */}
               <span className="absolute left-1 top-1 rounded-full bg-black/55 px-1.5 py-[1px] text-[6.5px] font-semibold text-white" style={{ animation: `vs-status ${1.4 + i * 0.4}s both` }}>{fr ? "Montage…" : "Editing…"}</span>
-              <span className="absolute right-1 top-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-emerald-500 text-white" style={at(1.4 + i * 0.4, "vs-pop", 0.3)}><Check /></span>
+              <span className="absolute right-1 top-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-success text-white" style={at(1.4 + i * 0.4, "vs-pop", 0.3)}><Check /></span>
             </Clip>
             <div className="p-1.5">
-              <p className="flex items-center justify-between text-[8.5px] font-semibold text-[#1a1a1a]">{fr ? "Copie" : "Copy"} {i + 1}
-                <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 text-[#8a8f99]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
+              <p className="flex items-center justify-between text-[8.5px] font-semibold text-ink">{fr ? "Copie" : "Copy"} {i + 1}
+                <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 text-ink-muted" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
               </p>
-              <p className="mt-0.5 line-clamp-2 text-[7px] leading-snug text-[#8a8f99]">{c.d}</p>
+              <p className="mt-0.5 line-clamp-2 text-[7px] leading-snug text-ink-muted">{c.d}</p>
             </div>
           </div>
         ))}
@@ -271,27 +271,27 @@ function DemoEditor({ l }: { l: L }) {
       <div className="flex h-full gap-2.5">
         {/* Référence + matière */}
         <div className="w-[23%] shrink-0 space-y-2">
-          <p className="text-[8px] font-semibold uppercase tracking-wider text-[#8a8f99]">{fr ? "Référence" : "Reference"}</p>
+          <p className="text-[8px] font-semibold uppercase tracking-wider text-ink-muted">{fr ? "Référence" : "Reference"}</p>
           <Clip w="100%" scene={3} className="rounded-md ring-1 ring-black/10" style={{ aspectRatio: "9 / 11" }}>
             <Caption text="the hook that went viral" kind="text" top="14%" size={6} />
           </Clip>
-          <p className="text-[8px] font-semibold uppercase tracking-wider text-[#8a8f99]">{fr ? "Matière" : "Footage"}</p>
+          <p className="text-[8px] font-semibold uppercase tracking-wider text-ink-muted">{fr ? "Matière" : "Footage"}</p>
           {["rush_01.mov", "rush_02.mov", "broll.mp4"].map((f) => (
-            <div key={f} className="flex items-center gap-1 rounded bg-white px-1 py-[3px] text-[7.5px] text-[#605f5f] ring-1 ring-black/[0.06]">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" /><span className="truncate">{f}</span>
+            <div key={f} className="flex items-center gap-1 rounded bg-white px-1 py-[3px] text-[7.5px] text-ink-muted ring-1 ring-line">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" /><span className="truncate">{f}</span>
             </div>
           ))}
         </div>
 
         {/* Variantes qui arrivent */}
         <div className="min-w-0 flex-1">
-          <p className="mb-1.5 text-[8px] font-semibold uppercase tracking-wider text-[#8a8f99]">{fr ? "Variantes" : "Variants"}</p>
+          <p className="mb-1.5 text-[8px] font-semibold uppercase tracking-wider text-ink-muted">{fr ? "Variantes" : "Variants"}</p>
           <div className="grid grid-cols-2 gap-1.5">
             {[{ t: "3 things I stopped doing", k: "white" as const }, { t: "this is your sign", k: "black" as const }].map((v, i) => (
               <div key={i} style={at(2.6 + i * 0.6, "vs-pop", 0.4)}>
                 <Clip w="100%" scene={i} className="rounded-md ring-1 ring-black/10">
                   <Caption text={v.t} kind={v.k} top="15%" size={6.5} />
-                  <span className="absolute bottom-1 left-1 rounded-full bg-white/90 px-1.5 py-[1px] text-[6.5px] font-semibold text-emerald-700">✓ {fr ? "prête" : "ready"}</span>
+                  <span className="absolute bottom-1 left-1 rounded-full bg-white/90 px-1.5 py-[1px] text-[6.5px] font-semibold text-success">✓ {fr ? "prête" : "ready"}</span>
                 </Clip>
               </div>
             ))}
@@ -299,20 +299,20 @@ function DemoEditor({ l }: { l: L }) {
         </div>
 
         {/* Chat Claude intégré */}
-        <div className="flex w-[40%] shrink-0 flex-col rounded-lg bg-white p-2 ring-1 ring-black/[0.07]">
-          <p className="flex items-center gap-1 text-[8.5px] font-semibold text-[#1a1a1a]"><span className="grid h-3.5 w-3.5 place-items-center rounded-full text-[7px] font-bold text-white" style={{ background: "#D97757" }}>✳</span>{fr ? "Claude intégré" : "Built-in Claude"}</p>
-          <div className="ml-auto mt-1.5 max-w-[92%] rounded-lg rounded-br-sm bg-[#f1f3f7] px-1.5 py-1 text-[7.5px] leading-snug text-[#1a1a1a]" style={at(0.3)}>
+        <div className="flex w-[40%] shrink-0 flex-col rounded-lg bg-white p-2 ring-1 ring-line">
+          <p className="flex items-center gap-1 text-[8.5px] font-semibold text-ink"><span className="grid h-3.5 w-3.5 place-items-center rounded-full text-[7px] font-bold text-white" style={{ background: "#D97757" }}>✳</span>{fr ? "Claude intégré" : "Built-in Claude"}</p>
+          <div className="ml-auto mt-1.5 max-w-[92%] rounded-lg rounded-br-sm bg-subtle px-1.5 py-1 text-[7.5px] leading-snug text-ink" style={at(0.3)}>
             {fr ? "Monte mes rushes comme ma référence, 2 variantes avec des hooks différents." : "Edit my footage like my reference, 2 variants with different hooks."}
           </div>
           <div className="mt-1.5 space-y-1">
             {tools.map((t, i) => (
-              <div key={t} className="flex items-center gap-1 text-[7.5px] text-[#605f5f]" style={at(0.9 + i * 0.5)}>
-                <span className="grid h-2.5 w-2.5 place-items-center rounded-full bg-emerald-500/15 text-emerald-600"><Check className="h-1.5 w-1.5" /></span>{t}
+              <div key={t} className="flex items-center gap-1 text-[7.5px] text-ink-muted" style={at(0.9 + i * 0.5)}>
+                <span className="grid h-2.5 w-2.5 place-items-center rounded-full bg-success/15 text-success"><Check className="h-1.5 w-1.5" /></span>{t}
               </div>
             ))}
           </div>
-          <p className="mt-1.5 text-[7.5px] leading-snug text-[#3a3f4b]" style={at(3.4)}>{fr ? "C'est prêt : 2 variantes, chacune avec son hook." : "Done: 2 variants, each with its own hook."}</p>
-          <div className="mt-auto rounded-md bg-[#f6f7f9] px-1.5 py-1 text-[7.5px] text-[#8a8f99] ring-1 ring-black/[0.05]">{fr ? "Écris à Claude…" : "Message Claude…"}</div>
+          <p className="mt-1.5 text-[7.5px] leading-snug text-ink-muted" style={at(3.4)}>{fr ? "C'est prêt : 2 variantes, chacune avec son hook." : "Done: 2 variants, each with its own hook."}</p>
+          <div className="mt-auto rounded-md bg-subtle px-1.5 py-1 text-[7.5px] text-ink-muted ring-1 ring-line">{fr ? "Écris à Claude…" : "Message Claude…"}</div>
         </div>
       </div>
     </AppFrame>
@@ -347,7 +347,7 @@ const TABS: Tab[] = [
     Demo: DemoEditor,
   },
   {
-    key: "aidup", color: "#C026D3",
+    key: "aidup", color: "var(--ds-accent)",
     icon: ic(<path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8L12 3zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />),
     label: { fr: "Duplication IA en 1 clic", en: "1-click AI duplication" },
     title: { fr: "L'IA fabrique des variantes toutes différentes", en: "The AI builds variants that all look different" },
@@ -357,7 +357,7 @@ const TABS: Tab[] = [
     Demo: DemoAiDup,
   },
   {
-    key: "captions", color: "#0EA5E9",
+    key: "captions", color: "var(--ds-primary)",
     icon: ic(<><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M7 15h4M13 15h4M7 11h10" /></>),
     label: { fr: "Captions et sous-titres", en: "Captions and subtitles" },
     title: { fr: "Un texte et des sous-titres sur chaque copie", en: "Text and subtitles on every copy" },
@@ -459,14 +459,14 @@ export default function VariantStack() {
               <div
                 key={t.key}
                 ref={isFront ? frontRef : undefined}
-                className="absolute overflow-hidden rounded-[22px] bg-white ring-1 ring-black/[0.06]"
+                className="absolute overflow-hidden rounded-card bg-surface ring-1 ring-line"
                 style={{
                   top: slot * SLOT,
                   left: inset,
                   right: inset,
                   zIndex: slot + 1,
                   maxHeight: isFront ? 1400 : SLOT + 30,
-                  boxShadow: isFront ? "0 -10px 30px -16px rgba(20,40,90,.22), 0 30px 60px -32px rgba(20,40,90,.30)" : "0 -6px 22px -14px rgba(20,40,90,.20)",
+                  boxShadow: isFront ? "var(--ds-shadow-2)" : "var(--ds-shadow-1)",
                   transition: `top ${dur} ${ease}, left ${dur} ${ease}, right ${dur} ${ease}, max-height ${dur} ${ease}, box-shadow ${dur} ${ease}`,
                 }}
               >
@@ -475,17 +475,17 @@ export default function VariantStack() {
                   role="tab"
                   aria-selected={isFront}
                   onClick={() => pick(i)}
-                  className={`flex w-full items-center gap-3 px-5 text-left transition-colors ${isFront ? "border-b border-black/[0.06] bg-[#fbfbfc]" : "bg-gradient-to-b from-[#fdfdfe] to-[#f5f6f9] hover:from-white"}`}
+                  className={`flex w-full items-center gap-3 px-5 text-left transition-colors ${isFront ? "border-b border-line bg-subtle" : "bg-subtle hover:bg-surface"}`}
                   style={{ height: SLOT }}
                 >
                   <span style={{ color: t.color }}>{t.icon}</span>
-                  <span className="min-w-0 truncate text-[15px] font-medium tracking-[-0.01em] text-[#1a1a1a] sm:text-[16px]">{t.label[l]}</span>
+                  <span className="min-w-0 truncate text-sm font-medium text-ink sm:text-base">{t.label[l]}</span>
                   {isFront && !reduced && !touched && (
-                    <span className="ml-auto hidden h-1 w-20 overflow-hidden rounded-full bg-black/[0.06] sm:block" aria-hidden>
+                    <span className="ml-auto hidden h-1 w-20 overflow-hidden rounded-full bg-line sm:block" aria-hidden>
                       <span key={`${runs}-${hold}-${inView}`} className="block h-full origin-left rounded-full" style={{ background: INDIGO, animation: hold || !inView ? "none" : `vs-progress ${ROTATE_MS}ms linear both` }} />
                     </span>
                   )}
-                  {!isFront && <span className="ml-auto hidden shrink-0 text-[12px] font-medium text-[#8a8f99] sm:inline">{l === "fr" ? "Voir" : "View"} →</span>}
+                  {!isFront && <span className="ml-auto hidden shrink-0 text-xs font-medium text-ink-muted sm:inline">{l === "fr" ? "Voir" : "View"}</span>}
                 </button>
 
                 <div
@@ -495,18 +495,18 @@ export default function VariantStack() {
                   style={{ opacity: isFront ? 1 : 0, transition: `opacity ${reduced ? "0s" : ".45s"} ease ${isFront ? ".15s" : "0s"}` }}
                 >
                   <div className="min-w-0">
-                    <h3 className="text-[22px] font-semibold leading-tight tracking-[-0.025em] text-[#1a1a1a] sm:text-[25px]">{t.title[l]}</h3>
-                    <p className="mt-2.5 text-[15px] leading-relaxed text-[#605f5f]">{t.body[l]}</p>
+                    <h3 className="text-2xl font-semibold leading-tight text-ink">{t.title[l]}</h3>
+                    <p className="mt-2.5 text-base leading-relaxed text-ink-muted">{t.body[l]}</p>
                     <ul className="mt-5 space-y-2">
                       {t.points[l].map((p) => (
-                        <li key={p} className="flex gap-2.5 text-[14px] leading-snug text-[#3a3f4b]">
+                        <li key={p} className="flex gap-2.5 text-sm leading-snug text-ink-muted">
                           <svg viewBox="0 0 24 24" className="mt-[2px] h-4 w-4 shrink-0" fill="none" stroke={t.color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6 9 17l-5-5" /></svg>
                           {p}
                         </li>
                       ))}
                     </ul>
-                    <div className="mt-5 rounded-xl px-3.5 py-3 text-[13px] leading-relaxed text-[#3a3f4b]" style={{ background: "linear-gradient(180deg,#f7f8fc,#f1f3f8)", boxShadow: "inset 0 0 0 1px rgba(0,0,0,.05)" }}>
-                      <span className="mr-1 font-semibold text-[#1a1a1a]">{l === "fr" ? "Pourquoi c'est important :" : "Why it matters:"}</span>
+                    <div className="mt-5 rounded-card border border-line bg-subtle px-3.5 py-3 text-sm leading-relaxed text-ink-muted">
+                      <span className="mr-1 font-semibold text-ink">{l === "fr" ? "Pourquoi c'est important :" : "Why it matters:"}</span>
                       {t.why[l]}
                     </div>
                   </div>

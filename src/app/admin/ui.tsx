@@ -1,10 +1,11 @@
-// Briques visuelles de l'espace admin — reprennent les classes du dashboard
-// (dash-card, var(--app-*)) pour un rendu identique en clair et en sombre.
+// Briques visuelles de l'espace admin — branchées sur le design system
+// (Card, Badge, tokens) pour un rendu identique en clair et en sombre.
 
 import Link from "next/link";
+import { Badge as DsBadge, cardClasses, type BadgeVariant } from "@/components/ui";
 
 export const PAGE = "px-4 py-6 sm:px-8 sm:py-8 2xl:px-12 max-w-[1400px]";
-export const CARD = "dash-card rounded-2xl";
+export const CARD = cardClasses({ padding: "none" });
 
 const TZ = "Europe/Paris";
 export function fmtDate(iso: string | null | undefined, withTime = true): string {
@@ -27,8 +28,8 @@ export function PageHeader({ title, subtitle, right }: { title: string; subtitle
   return (
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-3xl font-semibold text-[var(--app-text)] tracking-tight">{title}</h1>
-        {subtitle && <p className="text-sm text-[var(--app-text-faint)] mt-2 max-w-2xl leading-relaxed">{subtitle}</p>}
+        <h1 className="text-3xl font-semibold text-ink tracking-tight">{title}</h1>
+        {subtitle && <p className="text-sm text-ink-muted mt-2 max-w-2xl leading-relaxed">{subtitle}</p>}
       </div>
       {right}
     </div>
@@ -40,7 +41,7 @@ export function Card({ title, right, children, className = "" }: { title?: React
     <section className={`${CARD} p-5 sm:p-6 ${className}`}>
       {(title || right) && (
         <div className="mb-4 flex items-center justify-between gap-3">
-          {title && <h2 className="text-[15px] font-semibold text-[var(--app-text)]">{title}</h2>}
+          {title && <h2 className="text-base font-semibold text-ink">{title}</h2>}
           {right}
         </div>
       )}
@@ -50,31 +51,31 @@ export function Card({ title, right, children, className = "" }: { title?: React
 }
 
 export function Stat({ label, value, hint, tone = "default" }: { label: string; value: React.ReactNode; hint?: string; tone?: "default" | "good" | "warn" | "bad" }) {
-  const color = tone === "good" ? "#10b981" : tone === "warn" ? "#f59e0b" : tone === "bad" ? "#ef4444" : "var(--app-text)";
+  const color = tone === "good" ? "text-success" : tone === "warn" ? "text-warning" : tone === "bad" ? "text-danger" : "text-ink";
   return (
     <div className={`${CARD} p-5`}>
-      <p className="text-xs font-medium text-[var(--app-text-faint)]">{label}</p>
-      <p className="mt-2 text-3xl font-semibold tracking-tight" style={{ color }}>{value}</p>
-      {hint && <p className="mt-1 text-xs text-[var(--app-text-faint)]">{hint}</p>}
+      <p className="text-xs font-medium text-ink-muted">{label}</p>
+      <p className={`mt-2 text-3xl font-semibold tracking-tight ${color}`}>{value}</p>
+      {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
     </div>
   );
 }
 
-const TONES: Record<string, [string, string]> = {
-  indigo: ["rgba(99,102,241,0.12)", "#6366F1"],
-  sky: ["rgba(56,189,248,0.12)", "#0ea5e9"],
-  green: ["rgba(16,185,129,0.12)", "#10b981"],
-  amber: ["rgba(245,158,11,0.13)", "#d97706"],
-  red: ["rgba(239,68,68,0.12)", "#ef4444"],
-  gray: ["color-mix(in srgb, var(--app-text) 7%, transparent)", "var(--app-text-faint)"],
-  violet: ["rgba(124,92,255,0.12)", "#7c5cff"],
-};
+// Tons historiques de l'admin → variantes de la pastille du design system.
+const TONES = {
+  indigo: "primary",
+  sky: "primary",
+  green: "success",
+  amber: "warning",
+  red: "danger",
+  gray: "neutral",
+  violet: "accent",
+} satisfies Record<string, BadgeVariant>;
 export function Badge({ children, tone = "gray" }: { children: React.ReactNode; tone?: keyof typeof TONES }) {
-  const [bg, fg] = TONES[tone] ?? TONES.gray;
-  return <span className="inline-flex items-center whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold" style={{ background: bg, color: fg }}>{children}</span>;
+  return <DsBadge variant={TONES[tone] ?? "neutral"}>{children}</DsBadge>;
 }
 
-const PLAN_TONE: Record<string, keyof typeof TONES> = { free: "gray", starter: "sky", solo: "indigo", pro: "violet", agency: "amber" };
+const PLAN_TONE: Record<string, keyof typeof TONES> = { free: "gray", starter: "gray", solo: "indigo", pro: "violet", agency: "indigo" };
 const PLAN_LABEL: Record<string, string> = { free: "Gratuit", starter: "Starter", solo: "Solo", pro: "Pro", agency: "Agence" };
 export function PlanBadge({ plan }: { plan: string | null | undefined }) {
   const p = plan ?? "free";
@@ -108,23 +109,30 @@ export function SubStatus({ status }: { status: string | null | undefined }) {
   return <Badge tone={t}>{l}</Badge>;
 }
 
+/** Onglet / filtre (contrôle, pas un bouton) : actif = bordure primaire + aplat léger. */
+export function tabClass(active: boolean): string {
+  return `inline-flex items-center gap-1.5 rounded-control border px-3 py-1.5 text-sm font-medium transition-colors ${
+    active ? "border-primary bg-primary/10 text-ink" : "border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink"
+  }`;
+}
+
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-xl border border-dashed border-[var(--app-border)] px-4 py-6 text-center text-sm text-[var(--app-text-faint)]">{children}</p>;
+  return <p className="rounded-card border border-dashed border-line px-4 py-6 text-center text-sm text-ink-muted">{children}</p>;
 }
 
 export function ClientLink({ id, email }: { id: string | null; email: string | null }) {
-  if (!id) return <span className="text-[var(--app-text-faint)]">{email ?? "—"}</span>;
-  return <Link href={`/admin/clients/${id}`} className="font-medium text-[var(--app-text)] hover:text-[var(--app-accent)] transition-colors">{email ?? id.slice(0, 8)}</Link>;
+  if (!id) return <span className="text-ink-muted">{email ?? "—"}</span>;
+  return <Link href={`/admin/clients/${id}`} className="font-medium text-ink hover:text-primary transition-colors">{email ?? id.slice(0, 8)}</Link>;
 }
 
-export const TH = "px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-[var(--app-text-faint)]";
-export const TD = "px-3 py-3 align-top text-sm text-[var(--app-text-muted)]";
+export const TH = "px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-muted";
+export const TD = "px-3 py-3 align-top text-sm text-ink-muted";
 export function Table({ head, children }: { head: string[]; children: React.ReactNode }) {
   return (
     <div className="-mx-2 overflow-x-auto">
       <table className="w-full min-w-[640px] border-separate border-spacing-0">
-        <thead><tr>{head.map((h) => <th key={h} className={`${TH} border-b border-[var(--app-border)]`}>{h}</th>)}</tr></thead>
-        <tbody className="[&>tr>td]:border-b [&>tr>td]:border-[color-mix(in_srgb,var(--app-border)_55%,transparent)] [&>tr:last-child>td]:border-b-0">{children}</tbody>
+        <thead><tr>{head.map((h) => <th key={h} className={`${TH} border-b border-line`}>{h}</th>)}</tr></thead>
+        <tbody className="[&>tr>td]:border-b [&>tr>td]:border-line/60 [&>tr:last-child>td]:border-b-0">{children}</tbody>
       </table>
     </div>
   );

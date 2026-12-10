@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { CTA_GRAD, GradText, Label, SECTION_LEAD, SECTION_TITLE, SECTION_TITLE_STYLE } from "@/components/landing/shell";
+import { GradText, Label, SECTION_LEAD, SECTION_TITLE, SECTION_TITLE_STYLE } from "@/components/landing/shell";
 import { showcaseUrl, useInViewOnce, useLoopInView, useReducedMotion } from "@/components/landing/videoShowcase";
 import { AiEditorMockup, CLAUDE_WORDMARK, DuplicationMockup } from "@/components/landing/featureMockups";
 import { AgencyBento, ModulesBento } from "@/components/landing/Bento";
@@ -149,7 +149,7 @@ function SectionMedia({ media, mockup, locale, reduced }: { media: Media; mockup
     <div className="w-full" style={{ aspectRatio: "16 / 10" }}>
       {ready ? (
         <div className="flex h-full items-center justify-center">
-          <div className="relative h-full overflow-hidden rounded-[14px] bg-[#eef1f7] shadow-[0_2px_6px_rgba(20,40,90,0.05),0_16px_38px_rgba(20,40,90,0.13)]" style={{ aspectRatio: "9 / 16" }}>
+          <div className="relative h-full overflow-hidden rounded-control bg-subtle shadow-2" style={{ aspectRatio: "9 / 16" }}>
             <video
               ref={ref}
               src={media.src}
@@ -224,8 +224,8 @@ function Section({ section, locale, reduced, index }: { section: FeatureSection;
             {/* Signature : le montage est piloté depuis le Claude de l'utilisateur */}
             {section.poweredByClaude && (
               <div className="mt-6 flex justify-center">
-                <span className="inline-flex items-center gap-2.5 rounded-full border border-white/60 bg-white/55 px-4 py-2 shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_10px_30px_rgba(20,40,90,0.12)] backdrop-blur-xl backdrop-saturate-150">
-                  <span className="text-[12.5px] font-medium text-[#4a4f5c]">
+                <span className="inline-flex items-center gap-2.5 rounded-full border border-white/70 bg-white/70 px-4 py-2 shadow-2 backdrop-blur-xl">
+                  <span className="text-xs font-medium text-ink-muted">
                     {locale === "en" ? "Connected to" : "Connecté à"}
                   </span>
                   <img src={CLAUDE_WORDMARK} alt="Claude" className="h-[18px] w-auto object-contain" />
@@ -245,17 +245,17 @@ function Section({ section, locale, reduced, index }: { section: FeatureSection;
             </p>
 
             {section.lines && (
-              <ul className="mt-8 space-y-6 border-t border-black/[0.07] pt-7">
+              <ul className="mt-8 space-y-6 border-t border-line pt-7">
                 {section.lines.map((line, i) => {
                   const [title, desc] = line[locale];
                   return (
                     <li key={i} className="flex gap-4">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12.5px] font-semibold text-white shadow-[0_6px_14px_rgba(90,90,240,0.30)]" style={{ background: CTA_GRAD }}>
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white shadow-1">
                         {i + 1}
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-[16px] font-semibold leading-snug text-[#1a1a1a]">{title}</span>
-                        <span className="mt-1 block text-[14.5px] leading-relaxed text-[#605f5f]">{desc}</span>
+                        <span className="block text-base font-semibold leading-snug text-ink">{title}</span>
+                        <span className="mt-1 block text-sm leading-relaxed text-ink-muted">{desc}</span>
                       </span>
                     </li>
                   );

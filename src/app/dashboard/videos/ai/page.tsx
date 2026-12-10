@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
 import { usePlanGate } from "../../components/PlanGate";
 import Link from "next/link";
+import { Badge, Button, Card, Input, Textarea, buttonClasses } from "@/components/ui";
 import { aiDupCost, aiDupTokenEstimateCents, MIN_COPIES, MAX_COPIES, DEFAULT_COPIES, MAX_INDICATIONS_CHARS } from "@/lib/ai-dup/config";
 import { formatTokens } from "@/lib/tokens";
 import type { AiDupMode } from "@/lib/ai-dup/types";
@@ -64,14 +65,14 @@ function AiDupComingSoon() {
   return (
     <main className="grid h-full place-items-center p-8">
       <div className="max-w-md text-center">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-fuchsia-400" style={{ background: "rgba(217,70,239,0.10)", border: "1px solid rgba(217,70,239,0.22)" }}>
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-card border border-accent/20 bg-accent/10 text-accent">
           <Sparkles />
         </span>
-        <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-[var(--app-text)]">{t("dashboard.videos.aiTitle")}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-[var(--app-text-muted)]">{t("dashboard.videos.aiSoonDesc")}</p>
-        <a href="/dashboard/videos" className="mt-6 inline-block rounded-lg border border-[var(--app-border-strong)] px-4 py-2.5 text-sm font-medium text-[var(--app-text)] hover:bg-[var(--app-surface-2)]">
+        <h1 className="mt-5 text-2xl font-bold tracking-tight text-ink">{t("dashboard.videos.aiTitle")}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-ink-muted">{t("dashboard.videos.aiSoonDesc")}</p>
+        <Button variant="secondary" href="/dashboard/videos" className="mt-6">
           {t("dashboard.videos.aiSoonBack")}
-        </a>
+        </Button>
       </div>
     </main>
   );
@@ -281,10 +282,10 @@ function AiDupClient() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-extrabold tracking-tight text-[var(--app-text)]">{t(`dashboard.videos.aiStage_${stage}`)}</h1>
+              <h1 className="text-3xl font-bold tracking-tight text-ink">{t(`dashboard.videos.aiStage_${stage}`)}</h1>
               <BetaPill />
             </div>
-            <p className="mt-1 text-sm text-[var(--app-text-muted)]">
+            <p className="mt-1 text-sm text-ink-muted">
               {t("dashboard.videos.aiReadyCount", { done: done.length, total: job.requested })} · {t(job.mode === "invisible" ? "dashboard.videos.aiModeInvisibleTitle" : "dashboard.videos.aiModeVariationsTitle")}
               {job.finished && job.tokensCents ? <> · {t("dashboard.videos.aiTokensUsed", { tokens: formatTokens(job.tokensCents) })}</> : null}
             </p>
@@ -293,84 +294,83 @@ function AiDupClient() {
             <div className="flex flex-wrap items-center gap-2">
               {done.length > 0 && (
                 <>
-                  <a href={zipUrl} className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white" style={PRIMARY_STYLE}>
+                  <a href={zipUrl} className={buttonClasses()}>
                     <DownloadIcon /> {t("dashboard.videos.aiDownloadAll")}
                   </a>
-                  <button type="button" onClick={() => void sendToDrive()} disabled={drive?.status === "running"}
-                    className="duup-btn inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-[var(--app-text)] disabled:opacity-50">
-                    <DriveIcon /> {t("dashboard.videos.aiDrive")}
-                  </button>
+                  <Button variant="secondary" onClick={() => void sendToDrive()} disabled={drive?.status === "running"} leftIcon={<DriveIcon />}>
+                    {t("dashboard.videos.aiDrive")}
+                  </Button>
                 </>
               )}
-              <button type="button" onClick={reset} className="duup-btn rounded-xl px-4 py-2.5 text-sm font-medium text-[var(--app-text-muted)] hover:text-[var(--app-text)]">
+              <Button variant="secondary" onClick={reset}>
                 {t("dashboard.videos.aiNewRun")}
-              </button>
+              </Button>
             </div>
           )}
         </div>
 
         {/* Progression globale — même barre que la duplication Simple */}
         {!job.finished && (
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--app-surface-2)]">
-            <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-sky-500 shadow-[0_0_18px_rgba(99,102,241,.6)] transition-[width] duration-700" style={{ width: `${Math.max(3, job.progress)}%` }} />
+          <div className="h-2 w-full overflow-hidden rounded-full bg-subtle">
+            <div className="h-full rounded-full bg-primary transition-[width] duration-700" style={{ width: `${Math.max(3, job.progress)}%` }} />
           </div>
         )}
 
         {drive && (
-          <p className={`rounded-xl border px-4 py-2.5 text-sm ${drive.status === "failed" ? "border-rose-500/25 bg-rose-500/[0.06] text-rose-400" : "border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text-muted)]"}`}>
+          <p className={`rounded-card border px-4 py-2.5 text-sm ${drive.status === "failed" ? "border-danger/25 bg-danger/[0.06] text-danger" : "border-line bg-surface text-ink-muted"}`}>
             {drive.status === "running" && t("dashboard.videos.aiDriveSending", { done: drive.done, total: drive.total })}
-            {drive.status === "done" && <>✅ {t("dashboard.videos.aiDriveDone", { folder: drive.folderName })}{drive.folderUrl && <> · <a href={drive.folderUrl} target="_blank" rel="noreferrer" className="font-semibold text-indigo-400 hover:underline">{t("dashboard.videos.aiDriveOpen")}</a></>}</>}
+            {drive.status === "done" && <>✅ {t("dashboard.videos.aiDriveDone", { folder: drive.folderName })}{drive.folderUrl && <> · <a href={drive.folderUrl} target="_blank" rel="noreferrer" className="font-semibold text-primary hover:underline">{t("dashboard.videos.aiDriveOpen")}</a></>}</>}
             {drive.status === "failed" && drive.error}
           </p>
         )}
 
         {job.notices.length > 0 && (
-          <ul className="space-y-1.5 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] px-4 py-3 text-sm text-amber-200">
+          <ul className="space-y-1.5 rounded-card border border-warning/25 bg-warning/[0.06] px-4 py-3 text-sm text-warning">
             {job.notices.map((n) => <li key={n}>ℹ️ {n}</li>)}
           </ul>
         )}
-        {(error || job.error) && <p className="rounded-xl border border-red-500/20 bg-red-500/[0.06] px-4 py-2.5 text-sm text-red-400">{error ?? job.error}</p>}
+        {(error || job.error) && <p className="rounded-card border border-danger/20 bg-danger/[0.06] px-4 py-2.5 text-sm text-danger">{error ?? job.error}</p>}
 
         {/* Grille des copies */}
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {job.copies.map((c) => (
-            <div key={c.index} className="duup-glass duup-glass--carte flex flex-col overflow-hidden rounded-2xl">
+            <Card key={c.index} padding="none" className="flex flex-col overflow-hidden">
               {c.status === "done" && c.url ? (
                 <video controls preload="metadata" playsInline className="aspect-[9/16] w-full bg-black object-contain" src={c.url} />
               ) : c.expired ? (
-                <div className="flex aspect-[9/16] w-full flex-col items-center justify-center bg-[var(--app-surface-2)] px-4 text-center">
-                  <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--app-surface)] text-[var(--app-text-faint)]"><ClockIcon /></span>
-                  <p className="mt-3 text-xs font-semibold text-[var(--app-text-muted)]">{t("dashboard.videos.aiCopyExpired")}</p>
-                  <p className="mt-1 text-[11px] leading-snug text-[var(--app-text-faint)]">{t("dashboard.videos.aiCopyExpiredHint")}</p>
+                <div className="flex aspect-[9/16] w-full flex-col items-center justify-center bg-subtle px-4 text-center">
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-surface text-ink-muted"><ClockIcon /></span>
+                  <p className="mt-3 text-xs font-semibold text-ink-muted">{t("dashboard.videos.aiCopyExpired")}</p>
+                  <p className="mt-1 text-xs leading-snug text-ink-muted">{t("dashboard.videos.aiCopyExpiredHint")}</p>
                 </div>
               ) : (
-                <div className={`flex aspect-[9/16] w-full flex-col items-center justify-center px-4 text-center ${c.status === "discarded" ? "bg-rose-500/[0.05]" : "bg-indigo-500/[0.05]"}`}>
+                <div className={`flex aspect-[9/16] w-full flex-col items-center justify-center px-4 text-center ${c.status === "discarded" ? "bg-danger/[0.05]" : "bg-primary/[0.05]"}`}>
                   {c.status === "discarded"
-                    ? <span className="grid h-9 w-9 place-items-center rounded-full bg-rose-500/15 text-rose-400">✕</span>
-                    : <span className="h-7 w-7 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />}
-                  <p className={`mt-3 text-xs font-semibold ${c.status === "discarded" ? "text-rose-400" : "text-[var(--app-text)]"}`}>{t(`dashboard.videos.aiCopy_${c.status}`)}</p>
-                  {c.status === "retrying" && c.retryReason && <p className="mt-1 text-[11px] text-[var(--app-text-faint)]">{c.retryReason}</p>}
+                    ? <span className="grid h-9 w-9 place-items-center rounded-full bg-danger/15 text-danger">✕</span>
+                    : <span className="h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent" />}
+                  <p className={`mt-3 text-xs font-semibold ${c.status === "discarded" ? "text-danger" : "text-ink"}`}>{t(`dashboard.videos.aiCopy_${c.status}`)}</p>
+                  {c.status === "retrying" && c.retryReason && <p className="mt-1 text-xs text-ink-muted">{c.retryReason}</p>}
                   {c.status === "discarded" && (
-                    <p className="mt-1 text-[11px] leading-snug text-[var(--app-text-faint)]">{c.error}<br />{t("dashboard.videos.aiRefunded")}</p>
+                    <p className="mt-1 text-xs leading-snug text-ink-muted">{c.error}<br />{t("dashboard.videos.aiRefunded")}</p>
                   )}
                 </div>
               )}
               <div className="flex flex-1 flex-col gap-1.5 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[13px] font-semibold text-[var(--app-text)]">{t("dashboard.videos.aiCopyN", { n: c.index + 1 })}</p>
+                  <p className="text-sm font-semibold text-ink">{t("dashboard.videos.aiCopyN", { n: c.index + 1 })}</p>
                   {c.status === "done" && c.url && (
                     <a href={c.url} download={c.fileName ?? undefined} title={t("dashboard.videos.aiDownload")} aria-label={t("dashboard.videos.aiDownload")}
-                      className="duup-btn grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[var(--app-text-muted)] hover:text-[var(--app-text)]">
+                      className={buttonClasses({ variant: "secondary", iconOnly: true, className: "shrink-0" })}>
                       <DownloadIcon />
                     </a>
                   )}
                 </div>
-                {c.summary && <p className="text-[11.5px] leading-snug text-[var(--app-text-muted)]">{c.summary}</p>}
+                {c.summary && <p className="text-xs leading-snug text-ink-muted">{c.summary}</p>}
               </div>
-            </div>
+            </Card>
           ))}
         </div>
-        <p className="text-center text-[11px] text-[var(--app-text-faint)]">{t("dashboard.videos.aiDisclaimer")}</p>
+        <p className="text-center text-xs text-ink-muted">{t("dashboard.videos.aiDisclaimer")}</p>
       </main>
     );
   }
@@ -383,15 +383,15 @@ function AiDupClient() {
 
   const modeCard = (m: AiDupMode, icon: React.ReactNode, title: string, desc: string, recommended?: boolean) => (
     <button type="button" onClick={() => setMode(m)} aria-pressed={mode === m} aria-label={`${title} — ${desc}`}
-      className={`duup-glass rounded-xl px-4 py-3.5 text-left ${mode === m ? "duup-choix--on" : ""}`}>
+      className={`duup-glass rounded-control px-4 py-3.5 text-left ${mode === m ? "duup-choix--on" : ""}`}>
       <span className="flex items-center gap-2.5">
-        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${mode === m ? "bg-indigo-500/20 text-indigo-400" : "bg-[var(--app-surface-2)] text-[var(--app-text-muted)]"}`}>{icon}</span>
-        <span className="text-[13.5px] font-semibold text-[var(--app-text)]">{title}</span>
+        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-control ${mode === m ? "bg-primary/10 text-primary" : "bg-subtle text-ink-muted"}`}>{icon}</span>
+        <span className="text-sm font-semibold text-ink">{title}</span>
         {recommended && (
-          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-400">{t("dashboard.videos.aiRecommended")}</span>
+          <Badge variant="success">{t("dashboard.videos.aiRecommended")}</Badge>
         )}
       </span>
-      <span className="mt-2 block text-[12px] leading-snug text-[var(--app-text-muted)]">{desc}</span>
+      <span className="mt-2 block text-xs leading-snug text-ink-muted">{desc}</span>
     </button>
   );
 
@@ -403,10 +403,10 @@ function AiDupClient() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-extrabold tracking-tight text-[var(--app-text)]">{t("dashboard.videos.aiHeroTitle")}</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-ink">{t("dashboard.videos.aiHeroTitle")}</h1>
             <BetaPill />
           </div>
-          <p className="mt-1 text-sm text-[var(--app-text-muted)]">{t("dashboard.videos.aiHeroSubtitle")}</p>
+          <p className="mt-1 text-sm text-ink-muted">{t("dashboard.videos.aiHeroSubtitle")}</p>
         </div>
         <div className="flex items-center gap-2">
           {/* Vidéo démo — `aidup-demo` : le parcours de la mise à jour
@@ -425,59 +425,58 @@ function AiDupClient() {
         onDragLeave={() => setDragOver(false)}
         onDrop={(e) => { e.preventDefault(); setDragOver(false); void upload(e.dataTransfer.files); }}
         onClick={() => !material && !uploading && fileInputRef.current?.click()}
-        className={`duup-glass rounded-2xl ${material ? "p-4" : "cursor-pointer px-6 py-10"} ${dragOver ? "duup-choix--on" : ""}`}
+        className={`duup-glass rounded-card ${material ? "p-4" : "cursor-pointer px-6 py-10"} ${dragOver ? "duup-choix--on" : ""}`}
       >
         {material ? (
           <div className="flex items-center gap-4">
             {material.analysis?.thumb
-              ? <img src={material.analysis.thumb} alt="" className="h-24 w-[54px] shrink-0 rounded-lg bg-black object-cover" />
-              : <div className="h-24 w-[54px] shrink-0 rounded-lg bg-[var(--app-surface-2)]" />}
+              ? <img src={material.analysis.thumb} alt="" className="h-24 w-[54px] shrink-0 rounded-control bg-black object-cover" />
+              : <div className="h-24 w-[54px] shrink-0 rounded-control bg-subtle" />}
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--app-text-faint)]">{t("dashboard.videos.aiVideoTitle")}</p>
-              <p className="mt-0.5 truncate text-sm font-semibold text-[var(--app-text)]">{material.name}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{t("dashboard.videos.aiVideoTitle")}</p>
+              <p className="mt-0.5 truncate text-sm font-semibold text-ink">{material.name}</p>
               <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
-                <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold ${ready ? "bg-emerald-500/15 text-emerald-400" : material.status === "failed" ? "bg-rose-500/15 text-rose-400" : "bg-amber-400/15 text-amber-300"}`}>
-                  {!ready && material.status !== "failed" && <span className="h-2.5 w-2.5 animate-spin rounded-full border-[1.5px] border-current border-t-transparent" />}
+                <Badge variant={ready ? "success" : material.status === "failed" ? "danger" : "warning"}
+                  icon={!ready && material.status !== "failed" ? <span className="h-2.5 w-2.5 animate-spin rounded-full border-[1.5px] border-current border-t-transparent" /> : undefined}>
                   {ready ? `✓ ${t("dashboard.videos.aiReady")}` : material.status === "failed" ? t("dashboard.videos.aiFailed") : t("dashboard.videos.aiWaitAnalysis")}
-                </span>
-                {material.analysis?.durationSec ? <span className="text-[var(--app-text-faint)]">{Math.round(material.analysis.durationSec)} s</span> : null}
+                </Badge>
+                {material.analysis?.durationSec ? <span className="text-ink-muted">{Math.round(material.analysis.durationSec)} s</span> : null}
               </p>
             </div>
-            <button type="button" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}
-              className="duup-btn shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold text-[var(--app-text-muted)] hover:text-[var(--app-text)]">
+            <Button variant="secondary" className="shrink-0" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>
               {t("dashboard.videos.aiReplace")}
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="flex flex-col items-center text-center">
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-indigo-500/15 text-indigo-400">
+            <span className="grid h-11 w-11 place-items-center rounded-control bg-primary/10 text-primary">
               {uploading ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <UploadIcon />}
             </span>
-            <p className="mt-3 text-[15px] font-semibold text-[var(--app-text)]">{uploading ? t("dashboard.videos.aiUploading") : t("dashboard.videos.aiDrop")}</p>
-            <p className="mt-1 text-xs text-[var(--app-text-faint)]">{t("dashboard.videos.aiDropHint")}</p>
+            <p className="mt-3 text-base font-semibold text-ink">{uploading ? t("dashboard.videos.aiUploading") : t("dashboard.videos.aiDrop")}</p>
+            <p className="mt-1 text-xs text-ink-muted">{t("dashboard.videos.aiDropHint")}</p>
           </div>
         )}
       </div>
 
-      <div className="h-px bg-[var(--app-border)]" />
+      <div className="h-px bg-line" />
 
       {/* 2. Mode */}
       <section data-tour-id="aidup-mode">
-        <h3 className="text-sm font-semibold text-[var(--app-text)]">{t("dashboard.videos.aiModeTitle")}</h3>
-        <p className="mt-0.5 text-[12px] text-[var(--app-text-faint)]">{t("dashboard.videos.aiModeHint")}</p>
+        <h3 className="text-sm font-semibold text-ink">{t("dashboard.videos.aiModeTitle")}</h3>
+        <p className="mt-0.5 text-xs text-ink-muted">{t("dashboard.videos.aiModeHint")}</p>
         <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
           {modeCard("invisible", <EyeOffIcon />, t("dashboard.videos.aiModeInvisibleTitle"), t("dashboard.videos.aiModeInvisibleDesc"))}
           {modeCard("variations", <Sparkles className="h-4 w-4" />, t("dashboard.videos.aiModeVariationsTitle"), t("dashboard.videos.aiModeVariationsDesc"), true)}
         </div>
         {mode === "variations" && (
-          <label data-tour-id="aidup-rewrite" className="mt-2.5 flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-3 transition hover:border-indigo-400/50">
+          <label data-tour-id="aidup-rewrite" className="mt-2.5 flex cursor-pointer items-start gap-3 rounded-card border border-line bg-surface px-4 py-3 transition hover:border-line-strong">
             <input type="checkbox" className="sr-only" checked={replaceCaption} onChange={(e) => setReplaceCaption(e.target.checked)} />
-            <span aria-hidden className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition ${replaceCaption ? "border-transparent bg-indigo-500" : "border-[var(--app-border-strong)] bg-[var(--app-surface-2)]"}`}>
-              <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition ${replaceCaption ? "translate-x-4" : ""}`} />
+            <span aria-hidden className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition ${replaceCaption ? "border-transparent bg-primary" : "border-line-strong bg-subtle"}`}>
+              <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-1 transition ${replaceCaption ? "translate-x-4" : ""}`} />
             </span>
             <span className="min-w-0">
-              <span className="block text-[13px] font-semibold text-[var(--app-text)]">{t("dashboard.videos.aiReplaceCaption")}</span>
-              <span className="mt-0.5 block text-[12px] leading-snug text-[var(--app-text-muted)]">{t("dashboard.videos.aiReplaceCaptionHint")}</span>
+              <span className="block text-sm font-semibold text-ink">{t("dashboard.videos.aiReplaceCaption")}</span>
+              <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{t("dashboard.videos.aiReplaceCaptionHint")}</span>
             </span>
           </label>
         )}
@@ -485,23 +484,23 @@ function AiDupClient() {
 
       {/* 3. Nombre de copies */}
       <section data-tour-id="aidup-copies">
-        <h3 className="text-sm font-semibold text-[var(--app-text)]">{t("dashboard.videos.aiCopiesLabel")}</h3>
-        <p className="mt-0.5 text-[12px] text-[var(--app-text-faint)]">{t("dashboard.videos.aiCopiesHint")}</p>
+        <h3 className="text-sm font-semibold text-ink">{t("dashboard.videos.aiCopiesLabel")}</h3>
+        <p className="mt-0.5 text-xs text-ink-muted">{t("dashboard.videos.aiCopiesHint")}</p>
         <div className="mt-3 flex flex-wrap items-center gap-4">
-          <div className="inline-flex rounded-lg border border-[var(--app-border-strong)] bg-[var(--app-surface)] p-0.5">
+          <div className="inline-flex rounded-control bg-subtle p-1">
             {COPY_PRESETS.map((n) => (
               <button key={n} type="button" onClick={() => setCopies(n)} aria-pressed={copies === n}
-                className={`min-w-[42px] rounded-md px-3 py-1.5 text-sm font-semibold transition ${copies === n ? "bg-indigo-500 text-white shadow-sm" : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]"}`}>
+                className={`min-w-[42px] rounded-field px-3 py-1.5 text-sm font-semibold transition ${copies === n ? "bg-surface text-ink shadow-1" : "text-ink-muted hover:text-ink"}`}>
                 {n}
               </button>
             ))}
           </div>
           <div className="flex min-w-[220px] flex-1 items-center gap-3">
             <input aria-label={t("dashboard.videos.aiCopiesLabel")} type="range" min={MIN_COPIES} max={MAX_COPIES} value={copies}
-              onChange={(e) => setCopies(Number(e.target.value))} className="w-full accent-indigo-500" />
-            <input type="number" min={MIN_COPIES} max={MAX_COPIES} value={copies} aria-label={t("dashboard.videos.aiCopiesLabel")}
+              onChange={(e) => setCopies(Number(e.target.value))} className="w-full accent-primary" />
+            <Input type="number" min={MIN_COPIES} max={MAX_COPIES} value={copies} aria-label={t("dashboard.videos.aiCopiesLabel")}
               onChange={(e) => setCopies(Math.max(MIN_COPIES, Math.min(MAX_COPIES, Math.floor(Number(e.target.value) || MIN_COPIES))))}
-              className="w-[72px] rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-center text-sm font-semibold text-[var(--app-text)] outline-none focus:border-indigo-400/70" />
+              className="w-[72px] text-center font-semibold" />
           </div>
         </div>
       </section>
@@ -511,10 +510,10 @@ function AiDupClient() {
         <section data-tour-id="aidup-indications">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <label htmlFor="aidup-ind" className="text-sm font-semibold text-[var(--app-text)]">{t("dashboard.videos.aiIndicationsLabel")}</label>
-              <p className="mt-0.5 text-[12px] text-[var(--app-text-faint)]">{t("dashboard.videos.aiIndicationsHint")}</p>
+              <label htmlFor="aidup-ind" className="text-sm font-semibold text-ink">{t("dashboard.videos.aiIndicationsLabel")}</label>
+              <p className="mt-0.5 text-xs text-ink-muted">{t("dashboard.videos.aiIndicationsHint")}</p>
             </div>
-            <span className="shrink-0 text-[11px] tabular-nums text-[var(--app-text-faint)]">{indications.length}/{MAX_INDICATIONS_CHARS}</span>
+            <span className="shrink-0 text-xs tabular-nums text-ink-muted">{indications.length}/{MAX_INDICATIONS_CHARS}</span>
           </div>
           {/* Indications pré-écrites : un clic les ajoute au champ, un second
               clic les retire (la pastille reste allumée tant qu'elles y sont). */}
@@ -525,36 +524,33 @@ function AiDupClient() {
               return (
                 <button key={k} type="button" aria-pressed={on}
                   onClick={() => setIndications((cur) => toggleIndication(cur, phrase).slice(0, MAX_INDICATIONS_CHARS))}
-                  className={`rounded-full border px-3 py-1 text-[12px] font-medium transition ${on
-                    ? "border-indigo-400/70 bg-indigo-500/15 text-indigo-500"
-                    : "border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text-muted)] hover:border-indigo-400/50 hover:text-[var(--app-text)]"}`}>
+                  className={`rounded-full border px-3 py-1 text-xs font-medium transition ${on
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink"}`}>
                   {on ? "✓ " : "+ "}{phrase}
                 </button>
               );
             })}
           </div>
-          <textarea id="aidup-ind" rows={3} maxLength={MAX_INDICATIONS_CHARS} value={indications} onChange={(e) => setIndications(e.target.value)}
+          <Textarea id="aidup-ind" rows={3} maxLength={MAX_INDICATIONS_CHARS} value={indications} onChange={(e) => setIndications(e.target.value)}
             placeholder={t("dashboard.videos.aiIndicationsPlaceholder")}
-            className="mt-3 w-full resize-none rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-3 text-sm leading-relaxed text-[var(--app-text)] placeholder-[var(--app-text-faint)] outline-none transition focus:border-indigo-400/70 focus:ring-2 focus:ring-indigo-500/15" />
+            className="mt-3 resize-none" />
         </section>
       )}
 
       {/* 5. Barre d'action COLLANTE (même barre que la duplication Simple). Le
           bouton est à GAUCHE : le coin bas-droit appartient à la cloche et au
           chat de support. */}
-      <div className="sticky bottom-0 z-30 -mx-6 border-t border-[var(--app-border)] px-6 py-3.5"
-        style={{ background: "color-mix(in srgb, var(--app-bg) 82%, transparent)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}>
+      <div className="sticky bottom-0 z-30 -mx-6 border-t border-line bg-subtle/80 px-6 py-3.5 backdrop-blur-lg">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pr-20">
-          <button type="button" data-tour-id="aidup-submit" onClick={() => void launch()} disabled={!canLaunch}
-            className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-all ${canLaunch ? "text-white" : "duup-btn cursor-not-allowed text-[var(--app-text-muted)]"}`}
-            style={canLaunch ? PRIMARY_STYLE : undefined}>
-            <Sparkles className="h-4 w-4" />
+          <Button data-tour-id="aidup-submit" onClick={() => void launch()} disabled={!canLaunch} loading={launching}
+            leftIcon={<Sparkles className="h-4 w-4" />}>
             {launching ? t("dashboard.videos.aiLaunching") : analyzing ? t("dashboard.videos.aiWaitAnalysis") : t("dashboard.videos.aiLaunch")}
-          </button>
+          </Button>
           <div className="text-xs leading-relaxed">
-            <p className="font-semibold text-[var(--app-text)]">
+            <p className="font-semibold text-ink">
               {t("dashboard.videos.aiCost", { n: aiDupCost(mode, copies) })}
-              <span className="font-normal text-[var(--app-text-muted)]">
+              <span className="font-normal text-ink-muted">
                 {" · "}
                 {mode === "variations"
                   ? t("dashboard.videos.aiTokensEst", { tokens: formatTokens(aiDupTokenEstimateCents(mode, copies)) })
@@ -562,17 +558,17 @@ function AiDupClient() {
               </span>
             </p>
             {mode === "variations" && allowance && (
-              <p className="text-[var(--app-text-faint)]">{allowance.unlimited ? t("dashboard.videos.aiTokensUnlimited") : t("dashboard.videos.aiTokensLeft", { included: formatTokens(allowance.includedLeftCents), balance: formatTokens(allowance.balanceCents) })}</p>
+              <p className="text-ink-muted">{allowance.unlimited ? t("dashboard.videos.aiTokensUnlimited") : t("dashboard.videos.aiTokensLeft", { included: formatTokens(allowance.includedLeftCents), balance: formatTokens(allowance.balanceCents) })}</p>
             )}
           </div>
         </div>
         {noTokens && (
-          <p className="mt-3 mr-16 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] px-4 py-2.5 text-sm text-amber-200">
+          <p className="mt-3 mr-16 rounded-card border border-warning/25 bg-warning/[0.06] px-4 py-2.5 text-sm text-warning">
             {t("dashboard.videos.aiTokensEmpty")}{" "}
-            <Link href="/dashboard/abonnement" className="font-semibold underline">{t("dashboard.videos.aiBuyTokens")}</Link>
+            <Link href="/dashboard/abonnement" className="font-semibold text-primary hover:underline">{t("dashboard.videos.aiBuyTokens")}</Link>
           </p>
         )}
-        {error && <p className="mt-3 mr-16 rounded-xl border border-red-500/20 bg-red-500/[0.06] px-4 py-2.5 text-sm text-red-400">{error}</p>}
+        {error && <p className="mt-3 mr-16 rounded-card border border-danger/20 bg-danger/[0.06] px-4 py-2.5 text-sm text-danger">{error}</p>}
       </div>
 
       {/* 6. Historique : revenir sur une duplication déjà faite. */}
@@ -580,58 +576,54 @@ function AiDupClient() {
         // pr-16 / pb-24 : la liste ne doit jamais finir sous la cloche et le
         // chat de support (coin bas-droit, fixes).
         <section className="pb-24 pr-16">
-          <h3 data-tour-id="aidup-history" className="text-sm font-semibold text-[var(--app-text)]">{t("dashboard.videos.aiHistoryTitle")}</h3>
-          <p className="mt-0.5 text-[12px] text-[var(--app-text-faint)]">{t("dashboard.videos.aiHistoryHint")}</p>
+          <h3 data-tour-id="aidup-history" className="text-sm font-semibold text-ink">{t("dashboard.videos.aiHistoryTitle")}</h3>
+          <p className="mt-0.5 text-xs text-ink-muted">{t("dashboard.videos.aiHistoryHint")}</p>
           <ul className="mt-3 space-y-2">
             {history.map((h) => (
-              <li key={h.id} className="duup-glass duup-glass--carte flex items-center gap-3 rounded-xl px-3 py-2.5">
+              <Card as="li" key={h.id} padding="none" className="flex items-center gap-3 px-3 py-2.5">
                 {h.thumb
-                  ? <img src={h.thumb} alt="" className="h-14 w-8 shrink-0 rounded-md bg-black object-cover" />
-                  : <div className="h-14 w-8 shrink-0 rounded-md bg-[var(--app-surface-2)]" />}
+                  ? <img src={h.thumb} alt="" className="h-14 w-8 shrink-0 rounded-field bg-black object-cover" />
+                  : <div className="h-14 w-8 shrink-0 rounded-field bg-subtle" />}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-semibold text-[var(--app-text)]">{h.materialName}</p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-[var(--app-text-muted)]">
+                  <p className="truncate text-sm font-semibold text-ink">{h.materialName}</p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
                     <span>{new Date(h.startedAt).toLocaleString(locale === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
                     <span>·</span>
                     <span>{t(h.mode === "invisible" ? "dashboard.videos.aiModeInvisibleTitle" : "dashboard.videos.aiModeVariationsTitle")}</span>
                     <span>·</span>
                     <span>{t("dashboard.videos.aiReadyCount", { done: h.done, total: h.requested })}</span>
-                    {h.running && <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-400">{t("dashboard.videos.aiHistoryRunning")}</span>}
-                    {h.expired && <span className="rounded-full bg-[var(--app-surface-2)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--app-text-faint)]">{t("dashboard.videos.aiHistoryExpired")}</span>}
+                    {h.running && <Badge variant="primary">{t("dashboard.videos.aiHistoryRunning")}</Badge>}
+                    {h.expired && <Badge variant="neutral">{t("dashboard.videos.aiHistoryExpired")}</Badge>}
                   </p>
                   {!h.running && (
-                    <p className="mt-0.5 text-[11px] text-[var(--app-text-faint)]">
+                    <p className="mt-0.5 text-xs text-ink-muted">
                       {t("dashboard.videos.aiHistoryAutoDelete", { date: new Date(h.expiresAt).toLocaleDateString(locale === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "short" }) })}
                     </p>
                   )}
                 </div>
                 {confirmDelete === h.id ? (
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <span className="text-xs font-medium text-[var(--app-text-muted)]">{t("dashboard.videos.aiHistoryDeleteAsk")}</span>
-                    <button type="button" onClick={() => void deleteHistory(h.id)} disabled={deleting === h.id}
-                      className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-600 disabled:opacity-50">
+                    <span className="text-xs font-medium text-ink-muted">{t("dashboard.videos.aiHistoryDeleteAsk")}</span>
+                    <Button variant="danger" onClick={() => void deleteHistory(h.id)} disabled={deleting === h.id}>
                       {deleting === h.id ? "…" : t("dashboard.videos.aiHistoryDeleteYes")}
-                    </button>
-                    <button type="button" onClick={() => setConfirmDelete(null)}
-                      className="duup-btn rounded-lg px-3 py-1.5 text-xs font-semibold text-[var(--app-text-muted)]">
+                    </Button>
+                    <Button variant="secondary" onClick={() => setConfirmDelete(null)}>
                       {t("dashboard.videos.aiHistoryDeleteNo")}
-                    </button>
+                    </Button>
                   </div>
                 ) : (
                   <>
-                    <button type="button" onClick={() => void openHistory(h.id)} disabled={opening === h.id}
-                      className="duup-btn shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[var(--app-text)] disabled:opacity-50">
+                    <Button variant="secondary" className="shrink-0" onClick={() => void openHistory(h.id)} disabled={opening === h.id}>
                       {opening === h.id ? "…" : t("dashboard.videos.aiHistoryView")}
-                    </button>
+                    </Button>
                     {!h.running && (
-                      <button type="button" onClick={() => setConfirmDelete(h.id)} aria-label={t("dashboard.videos.aiHistoryDelete")} title={t("dashboard.videos.aiHistoryDelete")}
-                        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--app-text-faint)] transition hover:bg-rose-500/10 hover:text-rose-500">
+                      <Button variant="secondary" iconOnly className="shrink-0 hover:text-danger" onClick={() => setConfirmDelete(h.id)} aria-label={t("dashboard.videos.aiHistoryDelete")} title={t("dashboard.videos.aiHistoryDelete")}>
                         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
-                      </button>
+                      </Button>
                     )}
                   </>
                 )}
-              </li>
+              </Card>
             ))}
           </ul>
         </section>
@@ -657,26 +649,19 @@ function toggleIndication(cur: string, phrase: string): string {
 /** Raccourcis du nombre de copies. */
 const COPY_PRESETS = [1, 5, 10, 20, 50];
 
-/** Bouton principal : dégradé indigo + liseré clair + ombre teintée (même
- *  recette que « Dupliquer les vidéos » du mode Simple). */
-const PRIMARY_STYLE: React.CSSProperties = {
-  background: "linear-gradient(180deg,#6366F1,#4F46E5 55%,#4338CA)",
-  boxShadow: "0 10px 24px -12px rgba(79,70,229,0.85), inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -1px 0 rgba(0,0,0,0.25)",
-};
-
 /** Halo bleu en haut de page (comme Simple / Avancé). */
 function PageGlow() {
   return (
     <div className="pointer-events-none fixed left-56 right-0 top-0 h-[500px]"
-      style={{ background: "radial-gradient(800px 400px at 50% -100px, rgba(99,102,241,.12), transparent 70%)" }} />
+      style={{ background: "radial-gradient(800px 400px at 50% -100px, rgb(var(--ds-primary-rgb) / 0.10), transparent 70%)" }} />
   );
 }
 
 function BetaPill() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-fuchsia-400/40 bg-fuchsia-500/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-fuchsia-500">
-      <Sparkles className="h-3 w-3" /> Beta
-    </span>
+    <Badge variant="accent" icon={<Sparkles className="h-3 w-3" />}>
+      Beta
+    </Badge>
   );
 }
 

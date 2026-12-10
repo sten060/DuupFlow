@@ -30,6 +30,7 @@ import {
 import type { Template } from "./templateActions";
 import { usePlanGate } from "../../components/PlanGate";
 import WorkspacePresetBar from "../../components/WorkspacePresetBar";
+import { Badge, Button, Input, fieldClasses } from "@/components/ui";
 
 /* ============= UI helpers (sobre / bleu) ============= */
 function Card({
@@ -46,7 +47,7 @@ function Card({
       {(title || right) && (
         <div className="mb-3 flex items-center justify-between">
           {title ? (
-            <h3 className="text-sm font-semibold text-[var(--app-text)]">{title}</h3>
+            <h3 className="text-sm font-semibold text-ink">{title}</h3>
           ) : (
             <div />
           )}
@@ -62,15 +63,9 @@ function SubmitWithProgress({ pending }: { pending: boolean }) {
   const { t } = useTranslation();
   return (
     <div className="mt-6">
-      <button
-        type="submit"
-        disabled={pending}
-        className={`rounded-lg px-4 py-2 font-medium text-white transition ${
-          pending ? "cursor-not-allowed bg-sky-500/50" : "bg-sky-500 hover:bg-sky-400"
-        }`}
-      >
+      <Button type="submit" loading={pending}>
         {pending ? t("dashboard.videosAdvanced.duplicating") : t("dashboard.videosAdvanced.generateButton")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -825,13 +820,7 @@ export default function VideoFormAdvancedClient() {
     return null;
   };
 
-  const inputClass = (bad: boolean) =>
-    [
-      "w-1/2 rounded-md border bg-transparent px-2 py-1 text-sm",
-      bad
-        ? "border-red-400/70 focus:outline-none focus:ring-2 focus:ring-red-400/50"
-        : "border-[var(--app-border-strong)] focus:outline-none focus:ring-2 focus:ring-sky-400/40",
-    ].join(" ");
+  const inputClass = (bad: boolean) => fieldClasses({ invalid: bad, className: "h-8 w-1/2 px-2" });
 
   // Mirror a job that resumed in the global store (e.g. after a reload) so the
   // big inline bar comes back too — not just the floating badge bottom-right.
@@ -843,10 +832,10 @@ export default function VideoFormAdvancedClient() {
 
   return (
     <>
-    <style>{`@keyframes duupTiktokFlash{0%,100%{box-shadow:0 0 0 0 rgba(56,189,248,0)}30%{box-shadow:0 0 0 3px rgba(56,189,248,.55),0 0 32px rgba(56,189,248,.25)}}.duup-tiktok-flash{animation:duupTiktokFlash 1.3s ease-in-out 2}`}</style>
+    <style>{`@keyframes duupTiktokFlash{0%,100%{box-shadow:0 0 0 0 rgb(var(--ds-primary-rgb) / 0)}30%{box-shadow:0 0 0 3px rgb(var(--ds-primary-rgb) / .55),0 0 32px rgb(var(--ds-primary-rgb) / .25)}}.duup-tiktok-flash{animation:duupTiktokFlash 1.3s ease-in-out 2}`}</style>
     <div className="flex items-center justify-between gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-3">
-        <h1 className="text-3xl font-extrabold tracking-tight">{t("dashboard.videosAdvanced.title")}</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{t("dashboard.videosAdvanced.title")}</h1>
         <TrialCreditsPill />
       </div>
       <ModuleHelp slug="duplication-video" />
@@ -858,22 +847,21 @@ export default function VideoFormAdvancedClient() {
       <input type="hidden" name="mode" value="advanced" />
       <input type="hidden" name="advancedRanges" value={JSON.stringify(serialRanges)} />
       {/* Dropzone + Copies */}
-      <div data-tour-id="vadv-dropzone" className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-4 space-y-3">
+      <div data-tour-id="vadv-dropzone" className="rounded-card border border-line bg-surface p-4 shadow-1 space-y-3">
         <DriveImportButton accept="video" maxVideoSec={120} onFiles={(fs) => dzAddRef.current?.(fs)} />
         <Dropzone name="files" accept="video/*" multiple maxFiles={40} addFilesRef={dzAddRef} onFilesChange={onDropFilesChange} />
         <div className="max-w-xs">
-          <label className="block text-sm font-medium text-[var(--app-text-muted)] mb-1.5">{t("dashboard.videosAdvanced.copiesLabel")}</label>
-          <input
+          <label className="block text-sm font-medium text-ink-muted mb-1.5">{t("dashboard.videosAdvanced.copiesLabel")}</label>
+          <Input
             type="number"
             name="count"
             min={1}
             defaultValue={1}
-            className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-sm text-[var(--app-text)]"
           />
         </div>
       </div>
 
-      <div className="h-px bg-[var(--app-surface-2)]" />
+      <div className="h-px bg-line" />
 
       {/* Groupes de filtres */}
       <div data-tour-id="vadv-settings" className="space-y-6">
@@ -888,7 +876,7 @@ export default function VideoFormAdvancedClient() {
             >
               {t(`vid.group.${GROUP_TOKEN[g]}`)}
               <InfoTooltip><span className="whitespace-pre-line">{t(`vid.help.${GROUP_TOKEN[g]}`)}</span></InfoTooltip>
-              <span className="text-[10px] text-[var(--app-text-faint)]">{open[g] ? "▲" : "▼"}</span>
+              <span className="text-xs text-ink-muted">{open[g] ? "▲" : "▼"}</span>
             </button>
           }
         >
@@ -908,14 +896,14 @@ export default function VideoFormAdvancedClient() {
                   return (
                     <div
                       key={key}
-                      className={`rounded-xl border p-3 ${
-                        dimsEnabled ? "border-sky-300 bg-sky-400/10" : "border-[var(--app-border-strong)] bg-[var(--app-surface)]"
+                      className={`rounded-card border p-3 ${
+                        dimsEnabled ? "border-primary bg-primary/10" : "border-line bg-surface"
                       }`}
                     >
                       <label className="mb-2 flex items-center justify-between gap-3">
                         <span className="text-sm font-medium">{t("vid.dims.label")}</span>
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] text-[var(--app-text-muted)]">%</span>
+                          <span className="text-xs text-ink-muted">%</span>
                           <input
                             type="checkbox"
                             checked={dimsEnabled}
@@ -942,7 +930,7 @@ export default function VideoFormAdvancedClient() {
                           placeholder="H %"
                         />
                       </div>
-                      <div className="mt-1 text-[11px] text-[var(--app-text-muted)]">{limText}</div>
+                      <div className="mt-1 text-xs text-ink-muted">{limText}</div>
                     </div>
                   );
                 }
@@ -954,8 +942,8 @@ export default function VideoFormAdvancedClient() {
                   return (
                     <div
                       key={c.key}
-                      className={`rounded-xl border p-3 ${
-                        fv?.enabled ? "border-sky-300 bg-sky-400/10" : "border-[var(--app-border-strong)] bg-[var(--app-surface)]"
+                      className={`rounded-card border p-3 ${
+                        fv?.enabled ? "border-primary bg-primary/10" : "border-line bg-surface"
                       }`}
                     >
                       <label className="mb-2 flex items-center justify-between gap-3">
@@ -981,11 +969,11 @@ export default function VideoFormAdvancedClient() {
                             [c.key]: { ...r[c.key], min: Number(e.target.value), max: Number(e.target.value) },
                           }))
                         }
-                        className="w-full accent-sky-400 disabled:opacity-40"
+                        className="w-full accent-primary disabled:opacity-40"
                       />
-                      <div className="mt-1 flex justify-between text-[11px] text-[var(--app-text-muted)]">
+                      <div className="mt-1 flex justify-between text-xs text-ink-muted">
                         <span>{t("vid.force.subtle")}</span>
-                        <span className="text-[var(--app-text-muted)]">{val}</span>
+                        <span className="text-ink-muted">{val}</span>
                         <span>{t("vid.force.strong")}</span>
                       </div>
                     </div>
@@ -1012,18 +1000,18 @@ export default function VideoFormAdvancedClient() {
                 return (
                   <div
                     key={c.key}
-                    className={`rounded-xl border p-3 ${
+                    className={`rounded-card border p-3 ${
                       v.enabled
                         ? bad
-                          ? "border-red-400/70 bg-red-400/10"
-                          : "border-sky-300 bg-sky-400/10"
-                        : "border-[var(--app-border-strong)] bg-[var(--app-surface)]"
+                          ? "border-danger bg-danger/10"
+                          : "border-primary bg-primary/10"
+                        : "border-line bg-surface"
                     }`}
                   >
                     <label className="mb-2 flex items-center justify-between gap-3">
                       <span className="text-sm font-medium">{t(`vid.ctrl.${c.key}.label`)}</span>
                       <div className="flex items-center gap-2">
-                        {c.unit && <span className="text-[11px] text-[var(--app-text-muted)]">{c.unit}</span>}
+                        {c.unit && <span className="text-xs text-ink-muted">{c.unit}</span>}
                         <input
                           type="checkbox"
                           checked={v.enabled}
@@ -1035,7 +1023,7 @@ export default function VideoFormAdvancedClient() {
                     </label>
 
                     {isToggle ? (
-                      <div className="text-[11px] text-[var(--app-text-muted)]">{t("vid.ctrl.enabled")}</div>
+                      <div className="text-xs text-ink-muted">{t("vid.ctrl.enabled")}</div>
                     ) : (
                       <>
                         <div className="flex items-center gap-2">
@@ -1065,15 +1053,15 @@ export default function VideoFormAdvancedClient() {
                           />
                         </div>
 
-                        <div className="mt-1 text-[11px]">
+                        <div className="mt-1 text-xs">
                           {msg ? (
-                            <span className="text-red-400">{msg}</span>
+                            <span className="text-danger">{msg}</span>
                           ) : lim ? (
-                            <span className="text-[var(--app-text-muted)]">
+                            <span className="text-ink-muted">
                               {t("vid.range.recommended", { range: limLabel(c.key) })}
                             </span>
                           ) : (
-                            <span className="text-[var(--app-text-muted)]">—</span>
+                            <span className="text-ink-muted">—</span>
                           )}
                         </div>
                       </>
@@ -1086,29 +1074,28 @@ export default function VideoFormAdvancedClient() {
               {g === "Options" && (
                 <div className="col-span-full flex flex-wrap items-end gap-4 mt-1">
                   <label className="inline-flex cursor-pointer select-none items-center gap-3 text-sm py-1.5">
-                    <span className="relative inline-flex h-5 w-9 items-center rounded-full bg-[var(--app-surface-2)] transition">
+                    <span className="relative inline-flex h-5 w-9 items-center rounded-full bg-subtle transition">
                       <input type="checkbox" name="iphoneMeta" value="1" className="sr-only peer" />
-                      <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-[var(--app-text-muted)] peer-checked:translate-x-4 peer-checked:bg-sky-400 peer-checked:shadow-[0_0_10px_rgba(56,189,248,.9)] transition" />
+                      <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-ink-muted peer-checked:translate-x-4 peer-checked:bg-primary peer-checked:shadow-1 transition" />
                     </span>
-                    <span className="text-[var(--app-text-muted)]">⚡ {t("dashboard.videosAdvanced.iphoneMetaLabel")}</span>
+                    <span className="text-ink-muted">⚡ {t("dashboard.videosAdvanced.iphoneMetaLabel")}</span>
                   </label>
                   <InfoTooltip>{t("dashboard.videosAdvanced.iphoneMetaHint")}</InfoTooltip>
 
                   {/* Ex-module « Détection IA », désormais une option de la duplication. */}
                   <label className="inline-flex cursor-pointer select-none items-center gap-3 text-sm py-1.5">
-                    <span className="relative inline-flex h-5 w-9 items-center rounded-full bg-[var(--app-surface-2)] transition">
+                    <span className="relative inline-flex h-5 w-9 items-center rounded-full bg-subtle transition">
                       <input type="checkbox" name="removeAiDetection" value="1" className="sr-only peer" />
-                      <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-[var(--app-text-muted)] peer-checked:translate-x-4 peer-checked:bg-sky-400 peer-checked:shadow-[0_0_10px_rgba(56,189,248,.9)] transition" />
+                      <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-ink-muted peer-checked:translate-x-4 peer-checked:bg-primary peer-checked:shadow-1 transition" />
                     </span>
-                    <span className="text-[var(--app-text-muted)]">🛡️ {t("vid.opt.removeAi")}</span>
+                    <span className="text-ink-muted">🛡️ {t("vid.opt.removeAi")}</span>
                   </label>
                   <InfoTooltip>{t("vid.opt.removeAiHint")}</InfoTooltip>
 
                   <div className="flex-1 min-w-[200px] max-w-xs">
-                    <label className="block text-sm font-medium text-[var(--app-text-muted)] mb-1">{t("dashboard.videosAdvanced.countryLabel")}</label>
+                    <label className="block text-sm font-medium text-ink-muted mb-1">{t("dashboard.videosAdvanced.countryLabel")}</label>
                     <CountrySelect
                       name="country"
-                      className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-1.5 text-sm text-[var(--app-text)]"
                     />
                   </div>
                 </div>
@@ -1133,29 +1120,21 @@ export default function VideoFormAdvancedClient() {
       <ComingSoonSection title={t("vid.wm.capSubtitles")} />
 
       {/* Templates + Reset — anchor target for the TikTok announcement deep-link */}
-      <div id="tiktok-templates" className="scroll-mt-24 rounded-2xl">
+      <div id="tiktok-templates" className="scroll-mt-24 rounded-card">
       <Card title={t("dashboard.videosAdvanced.templatesTitle")}>
         <div className="flex flex-wrap gap-2">
-          <input
+          <Input
             value={tplName}
             onChange={(e) => setTplName(e.target.value)}
             placeholder={t("dashboard.videosAdvanced.templatePlaceholder")}
-            className="min-w-[220px] flex-1 rounded-md border border-[var(--app-border-strong)] bg-transparent px-3 py-2 text-sm"
+            className="min-w-[220px] flex-1 w-auto"
           />
-          <button
-            type="button"
-            onClick={onSaveTpl}
-            className="rounded-lg bg-sky-500 px-3 py-2 text-sm text-white hover:bg-sky-400"
-          >
+          <Button onClick={onSaveTpl}>
             {t("dashboard.videosAdvanced.saveTemplate")}
-          </button>
-          <button
-            type="button"
-            onClick={onResetAll}
-            className="rounded-lg border border-[var(--app-border-strong)] px-3 py-2 text-sm hover:bg-[var(--app-surface-2)]"
-          >
+          </Button>
+          <Button variant="secondary" onClick={onResetAll}>
             {t("dashboard.videosAdvanced.resetFilters")}
-          </button>
+          </Button>
         </div>
 
         <TemplatesList builtins={BUILTIN_TEMPLATES} templates={templates} onLoad={onLoadTpl} onDelete={onDeleteTpl} />
@@ -1168,20 +1147,20 @@ export default function VideoFormAdvancedClient() {
 
       {busy && shownProgress !== null && (
         <div className="mt-2">
-          <div className="h-2 w-full rounded bg-[var(--app-surface-2)] overflow-hidden">
+          <div className="h-2 w-full rounded-full bg-subtle overflow-hidden">
             <div
-              className="h-2 bg-sky-500 transition-[width] duration-200"
+              className="h-2 rounded-full bg-primary transition-[width] duration-200"
               style={{ width: `${Math.max(0, Math.min(100, shownProgress))}%` }}
             />
           </div>
-          <p className="mt-1 text-xs text-[var(--app-text-muted)]">{shownMsg || t("vid.progress.percent", { percent: shownProgress })}</p>
+          <p className="mt-1 text-xs text-ink-muted">{shownMsg || t("vid.progress.percent", { percent: shownProgress })}</p>
         </div>
       )}
 
       {interruptedJobId ? (
         <InterruptedRecovery jobId={interruptedJobId} onDismiss={() => setInterruptedJobId(null)} />
       ) : submitError ? (
-        <p className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm text-red-400">
+        <p className="mt-3 rounded-card border border-danger/30 bg-danger/10 px-4 py-2 text-sm text-danger">
           {submitError}
         </p>
       ) : null}
@@ -1352,7 +1331,7 @@ function WatermarkSection({ coverUrl }: { coverUrl?: string | null }) {
           <InfoTooltip>
             <span className="whitespace-pre-line">{t("vid.wm.tip")}</span>
           </InfoTooltip>
-          <span className="text-[10px] text-[var(--app-text-faint)]">{open ? "▲" : "▼"}</span>
+          <span className="text-xs text-ink-muted">{open ? "▲" : "▼"}</span>
         </button>
       }
     >
@@ -1365,37 +1344,37 @@ function WatermarkSection({ coverUrl }: { coverUrl?: string | null }) {
         <div className="mt-1 space-y-4">
           {/* Master toggle */}
           <label className="inline-flex cursor-pointer select-none items-center gap-3 text-sm">
-            <span className="relative inline-flex h-5 w-9 items-center rounded-full bg-[var(--app-surface-2)] transition">
+            <span className="relative inline-flex h-5 w-9 items-center rounded-full bg-subtle transition">
               <input
                 type="checkbox"
                 checked={enabled}
                 onChange={(e) => setEnabled(e.target.checked)}
                 className="sr-only peer"
               />
-              <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-[var(--app-text-muted)] peer-checked:translate-x-4 peer-checked:bg-sky-400 peer-checked:shadow-[0_0_10px_rgba(56,189,248,.9)] transition" />
+              <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-ink-muted peer-checked:translate-x-4 peer-checked:bg-primary peer-checked:shadow-1 transition" />
             </span>
-            <span className="text-[var(--app-text-muted)]">{t("vid.wm.enableWm")}</span>
+            <span className="text-ink-muted">{t("vid.wm.enableWm")}</span>
           </label>
 
           <div className={enabled ? "space-y-4" : "space-y-4 opacity-40 pointer-events-none"}>
             {/* ── Sous-section 1 : Watermark de base ── */}
-            <div className="rounded-xl border border-[var(--app-border-strong)] bg-[var(--app-surface)]">
+            <div className="rounded-card border border-line bg-surface">
               <button
                 type="button"
                 onClick={() => setSub((s) => (s === "base" ? null : "base"))}
                 className="flex w-full items-center justify-between px-4 py-3 text-sm font-medium"
               >
                 <span className="inline-flex items-center gap-2">
-                  <span className={`h-2 w-2 rounded-full ${source === "shape" ? "bg-sky-400" : "bg-[var(--app-text-faint)]"}`} />
+                  <span className={`h-2 w-2 rounded-full ${source === "shape" ? "bg-primary" : "bg-ink-muted"}`} />
                   1 · {t("vid.wm.base")}
                 </span>
-                <span className="text-[10px] text-[var(--app-text-faint)]">{sub === "base" ? "▲" : "▼"}</span>
+                <span className="text-xs text-ink-muted">{sub === "base" ? "▲" : "▼"}</span>
               </button>
               {sub === "base" && (
                 <div className="space-y-4 px-4 pb-4">
                   {/* Formes */}
                   <div>
-                    <div className="mb-2 text-[11px] uppercase tracking-wide text-[var(--app-text-muted)]">{t("vid.wm.shape")}</div>
+                    <div className="mb-2 text-xs uppercase tracking-wide text-ink-muted">{t("vid.wm.shape")}</div>
                     <div className="flex flex-wrap gap-2">
                       {WM_SHAPES.map((s) => {
                         const active = source === "shape" && shape === s.key && !randomShape;
@@ -1405,8 +1384,8 @@ function WatermarkSection({ coverUrl }: { coverUrl?: string | null }) {
                             type="button"
                             title={t(`vid.wm.shape_${s.key}`)}
                             onClick={() => { setShape(s.key); setSource("shape"); setRandomShape(false); }}
-                            className={`flex h-11 w-11 items-center justify-center rounded-lg border transition ${
-                              active ? "border-sky-300 bg-sky-400/10" : "border-[var(--app-border-strong)] bg-[var(--app-surface)] hover:bg-[var(--app-surface)]"
+                            className={`flex h-11 w-11 items-center justify-center rounded-control border transition ${
+                              active ? "border-primary bg-primary/10" : "border-line bg-surface hover:border-line-strong"
                             }`}
                           >
                             <ShapeGlyph shape={s.key} color={color === "#000000" ? "#e5e7eb" : color} size={24} />
@@ -1414,7 +1393,7 @@ function WatermarkSection({ coverUrl }: { coverUrl?: string | null }) {
                         );
                       })}
                     </div>
-                    <label className="mt-3 inline-flex cursor-pointer select-none items-center gap-2 text-[12px] text-[var(--app-text-muted)]">
+                    <label className="mt-3 inline-flex cursor-pointer select-none items-center gap-2 text-xs text-ink-muted">
                       <input
                         type="checkbox"
                         checked={randomShape}
@@ -1426,7 +1405,7 @@ function WatermarkSection({ coverUrl }: { coverUrl?: string | null }) {
 
                   {/* Couleur */}
                   <div>
-                    <div className="mb-2 text-[11px] uppercase tracking-wide text-[var(--app-text-muted)]">{t("vid.wm.color")}</div>
+                    <div className="mb-2 text-xs uppercase tracking-wide text-ink-muted">{t("vid.wm.color")}</div>
                     <div className="flex flex-wrap items-center gap-2">
                       {WM_COLORS.map((c) => (
                         <button
@@ -1434,19 +1413,19 @@ function WatermarkSection({ coverUrl }: { coverUrl?: string | null }) {
                           type="button"
                           onClick={() => { setColor(c); setSource("shape"); }}
                           className={`h-7 w-7 rounded-full border transition ${
-                            color === c ? "border-sky-300 ring-2 ring-sky-400/50" : "border-[var(--app-border-strong)]"
+                            color === c ? "border-primary ring-2 ring-primary/50" : "border-line-strong"
                           }`}
                           style={{ background: c }}
                           aria-label={c}
                         />
                       ))}
-                      <label className="ml-1 inline-flex items-center gap-1.5 text-[11px] text-[var(--app-text-muted)]">
+                      <label className="ml-1 inline-flex items-center gap-1.5 text-xs text-ink-muted">
                         <span>{t("vid.wm.custom")}</span>
                         <input
                           type="color"
                           value={color}
                           onChange={(e) => { setColor(e.target.value); setSource("shape"); }}
-                          className="h-7 w-9 cursor-pointer rounded border border-[var(--app-border-strong)] bg-transparent"
+                          className="h-7 w-9 cursor-pointer rounded-field border border-line-strong bg-transparent"
                         />
                       </label>
                     </div>
@@ -1456,56 +1435,53 @@ function WatermarkSection({ coverUrl }: { coverUrl?: string | null }) {
             </div>
 
             {/* ── Sous-section 2 : Logo / forme perso ── */}
-            <div className="rounded-xl border border-[var(--app-border-strong)] bg-[var(--app-surface)]">
+            <div className="rounded-card border border-line bg-surface">
               <button
                 type="button"
                 onClick={() => setSub((s) => (s === "logo" ? null : "logo"))}
                 className="flex w-full items-center justify-between px-4 py-3 text-sm font-medium"
               >
                 <span className="inline-flex items-center gap-2">
-                  <span className={`h-2 w-2 rounded-full ${source === "logo" ? "bg-sky-400" : "bg-[var(--app-text-faint)]"}`} />
+                  <span className={`h-2 w-2 rounded-full ${source === "logo" ? "bg-primary" : "bg-ink-muted"}`} />
                   2 · {t("vid.wm.myLogo")}
                 </span>
-                <span className="text-[10px] text-[var(--app-text-faint)]">{sub === "logo" ? "▲" : "▼"}</span>
+                <span className="text-xs text-ink-muted">{sub === "logo" ? "▲" : "▼"}</span>
               </button>
               {sub === "logo" && (
                 <div className="space-y-3 px-4 pb-4">
                   <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => logoInputRef.current?.click()}
-                      className="rounded-lg border border-[var(--app-border-strong)] px-3 py-2 text-sm hover:bg-[var(--app-surface-2)]"
-                    >
+                    <Button variant="secondary" onClick={() => logoInputRef.current?.click()}>
                       {logoUrl ? t("vid.wm.changeLogo") : t("vid.wm.importLogo")}
-                    </button>
+                    </Button>
                     {logoUrl && (
                       <>
-                        <span className="max-w-[160px] truncate text-[12px] text-[var(--app-text-muted)]">{logoName}</span>
-                        <button
-                          type="button"
+                        <span className="max-w-[160px] truncate text-xs text-ink-muted">{logoName}</span>
+                        <Button
+                          variant="secondary"
+                          iconOnly
+                          aria-label={t("common.delete")}
                           onClick={() => {
                             if (logoUrl) URL.revokeObjectURL(logoUrl);
                             setLogoUrl(null); setLogoName(null);
                             if (logoInputRef.current) logoInputRef.current.value = "";
                             setSource("shape");
                           }}
-                          className="rounded-full bg-[var(--app-surface-2)] px-2 text-sm hover:bg-[var(--app-surface-2)]"
                         >
                           ×
-                        </button>
+                        </Button>
                       </>
                     )}
                   </div>
-                  <p className="text-[11px] text-[var(--app-text-faint)]">{t("vid.wm.formats")}</p>
+                  <p className="text-xs text-ink-muted">{t("vid.wm.formats")}</p>
                 </div>
               )}
             </div>
 
             {/* ── Réglages du watermark choisi ── */}
-            <div className="rounded-xl border border-[var(--app-border-strong)] bg-[var(--app-surface)] p-4">
+            <div className="rounded-card border border-line bg-surface p-4">
               <div className="mb-3 flex items-center gap-3">
-                <span className="text-[11px] uppercase tracking-wide text-[var(--app-text-muted)]">{t("vid.wm.previewSettings")}</span>
-                <span className="text-[11px] text-[var(--app-text-faint)]">
+                <span className="text-xs uppercase tracking-wide text-ink-muted">{t("vid.wm.previewSettings")}</span>
+                <span className="text-xs text-ink-muted">
                   {source === "logo" && logoUrl
                     ? t("vid.wm.customLogo")
                     : randomShape
@@ -1515,66 +1491,66 @@ function WatermarkSection({ coverUrl }: { coverUrl?: string | null }) {
               </div>
 
               {!hasWatermark ? (
-                <p className="text-[12px] text-[var(--app-text-muted)]">{t("vid.wm.chooseFirst")}</p>
+                <p className="text-xs text-ink-muted">{t("vid.wm.chooseFirst")}</p>
               ) : (
                 <div className="flex flex-wrap items-start gap-8">
                   {/* Contrôles (gauche) */}
                   <div className="w-[300px] max-w-full space-y-4">
                     {/* Opacité — barre réduite pour laisser de la place à l'aperçu */}
                     <div className="max-w-[280px]">
-                      <div className="mb-1 flex items-center justify-between text-[12px]">
-                        <span className="text-[var(--app-text-muted)]">{t("vid.wm.opacity")}</span>
-                        <span className="text-[var(--app-text-muted)]">{opacity}%</span>
+                      <div className="mb-1 flex items-center justify-between text-xs">
+                        <span className="text-ink-muted">{t("vid.wm.opacity")}</span>
+                        <span className="text-ink-muted">{opacity}%</span>
                       </div>
                       <input
                         type="range" min={1} max={100} step={1} value={opacity}
                         onChange={(e) => setOpacity(Number(e.target.value))}
-                        className="w-full accent-sky-400"
+                        className="w-full accent-primary"
                       />
                     </div>
 
                     {/* Taille de la forme (% de la largeur vidéo) */}
                     <div className="max-w-[280px]">
-                      <div className="mb-1 flex items-center justify-between text-[12px]">
-                        <span className="text-[var(--app-text-muted)]">{t("vid.wm.size")}</span>
-                        <span className="text-[var(--app-text-muted)]">{size}%</span>
+                      <div className="mb-1 flex items-center justify-between text-xs">
+                        <span className="text-ink-muted">{t("vid.wm.size")}</span>
+                        <span className="text-ink-muted">{size}%</span>
                       </div>
                       <input
                         type="range" min={1} max={100} step={1} value={size}
                         onChange={(e) => setSize(Number(e.target.value))}
-                        className="w-full accent-sky-400"
+                        className="w-full accent-primary"
                       />
                     </div>
 
                     {/* Mouvement */}
                     <label className="inline-flex cursor-pointer select-none items-center gap-3 text-sm">
-                      <span className="relative inline-flex h-5 w-9 items-center rounded-full bg-[var(--app-surface-2)] transition">
+                      <span className="relative inline-flex h-5 w-9 items-center rounded-full bg-subtle transition">
                         <input type="checkbox" checked={motion} onChange={(e) => setMotion(e.target.checked)} className="sr-only peer" />
-                        <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-[var(--app-text-muted)] peer-checked:translate-x-4 peer-checked:bg-sky-400 peer-checked:shadow-[0_0_10px_rgba(56,189,248,.9)] transition" />
+                        <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-ink-muted peer-checked:translate-x-4 peer-checked:bg-primary peer-checked:shadow-1 transition" />
                       </span>
-                      <span className="text-[var(--app-text-muted)]">{t("vid.wm.motion")}</span>
+                      <span className="text-ink-muted">{t("vid.wm.motion")}</span>
                     </label>
 
                     {/* Position fixe OU vitesse */}
                     {motion ? (
                       <div className="max-w-[280px]">
-                        <div className="mb-1 flex items-center justify-between text-[12px]">
-                          <span className="text-[var(--app-text-muted)]">{t("vid.wm.speed")}</span>
-                          <span className="text-[var(--app-text-muted)]">{speed}</span>
+                        <div className="mb-1 flex items-center justify-between text-xs">
+                          <span className="text-ink-muted">{t("vid.wm.speed")}</span>
+                          <span className="text-ink-muted">{speed}</span>
                         </div>
                         <input
                           type="range" min={1} max={100} step={1} value={speed}
                           onChange={(e) => setSpeed(Number(e.target.value))}
-                          className="w-full accent-sky-400"
+                          className="w-full accent-primary"
                         />
-                        <div className="mt-1 flex justify-between text-[11px] text-[var(--app-text-faint)]">
+                        <div className="mt-1 flex justify-between text-xs text-ink-muted">
                           <span>{t("vid.wm.slow")}</span><span>{t("vid.wm.fast")}</span>
                         </div>
                       </div>
                     ) : (
                       <div>
-                        <div className="mb-2 text-[12px] text-[var(--app-text-muted)]">{t("vid.wm.fixedPos")}</div>
-                        <label className="mb-2 inline-flex cursor-pointer select-none items-center gap-2 text-[12px] text-[var(--app-text-muted)]">
+                        <div className="mb-2 text-xs text-ink-muted">{t("vid.wm.fixedPos")}</div>
+                        <label className="mb-2 inline-flex cursor-pointer select-none items-center gap-2 text-xs text-ink-muted">
                           <input
                             type="checkbox"
                             checked={randomPosition}
@@ -1589,11 +1565,11 @@ function WatermarkSection({ coverUrl }: { coverUrl?: string | null }) {
                               type="button"
                               onClick={() => setPosition(p.key)}
                               title={t(`vid.wm.pos_${p.key}`)}
-                              className={`h-10 rounded-md border transition ${
-                                position === p.key ? "border-sky-300 bg-sky-400/20" : "border-[var(--app-border-strong)] bg-[var(--app-surface)] hover:bg-[var(--app-surface-2)]"
+                              className={`h-10 rounded-field border transition ${
+                                position === p.key ? "border-primary bg-primary/10" : "border-line bg-surface hover:bg-subtle"
                               }`}
                             >
-                              <span className={`mx-auto block h-2 w-2 rounded-full ${position === p.key ? "bg-sky-300" : "bg-[var(--app-text-faint)]"}`} />
+                              <span className={`mx-auto block h-2 w-2 rounded-full ${position === p.key ? "bg-primary" : "bg-ink-muted"}`} />
                             </button>
                           ))}
                         </div>
@@ -1604,7 +1580,7 @@ function WatermarkSection({ coverUrl }: { coverUrl?: string | null }) {
                   {/* Aperçu sur la cover de la vidéo (droite) */}
                   <div className="shrink-0">
                     <div
-                      className="relative overflow-hidden rounded-lg border border-[var(--app-border)] bg-[repeating-conic-gradient(#2a2a2a_0_25%,#1e1e1e_0_50%)] bg-[length:16px_16px]"
+                      className="relative overflow-hidden rounded-card border border-line bg-[repeating-conic-gradient(#2a2a2a_0_25%,#1e1e1e_0_50%)] bg-[length:16px_16px]"
                       style={{ width: 210, aspectRatio: "9 / 16" }}
                     >
                       {coverUrl && (
@@ -1626,13 +1602,13 @@ function WatermarkSection({ coverUrl }: { coverUrl?: string | null }) {
                         )}
                       </div>
                       {!coverUrl && (
-                        <div className="absolute inset-x-0 bottom-0 p-2 text-center text-[10px] text-[var(--app-text-faint)]">
+                        <div className="absolute inset-x-0 bottom-0 p-2 text-center text-xs text-ink-muted">
                           {t("vid.wm.addVideoPreview")}
                         </div>
                       )}
                     </div>
                     {(motion || randomPosition) && (
-                      <p className="mt-1 text-center text-[10px] text-[var(--app-text-faint)]">{t("vid.wm.variablePos")}</p>
+                      <p className="mt-1 text-center text-xs text-ink-muted">{t("vid.wm.variablePos")}</p>
                     )}
                   </div>
                 </div>
@@ -1669,13 +1645,13 @@ const SNOW_PREVIEW = [
 function AssetPreview({ kind, opacity, coverUrl }: { kind: "snow" | "flash"; opacity: number; coverUrl?: string | null }) {
   return (
     <div
-      className="relative w-[86px] shrink-0 overflow-hidden rounded-lg border border-[var(--app-border-strong)] bg-[var(--app-surface-2)]"
+      className="relative w-[86px] shrink-0 overflow-hidden rounded-field border border-line bg-subtle"
       style={{ aspectRatio: "9 / 16" }}
     >
       {coverUrl ? (
         <img src={coverUrl} alt="" className="h-full w-full object-cover" />
       ) : (
-        <div className="h-full w-full" style={{ background: "linear-gradient(160deg,#2b3550,#0f1420)" }} />
+        <div className="h-full w-full bg-black" />
       )}
 
       {kind === "snow" ? (
@@ -1757,7 +1733,7 @@ function AssetsSection({ coverUrl }: { coverUrl?: string | null }) {
           <InfoTooltip>
             <span className="whitespace-pre-line">{t("vid.assets.tip")}</span>
           </InfoTooltip>
-          <span className="text-[10px] text-[var(--app-text-faint)]">{open ? "▲" : "▼"}</span>
+          <span className="text-xs text-ink-muted">{open ? "▲" : "▼"}</span>
         </button>
       }
     >
@@ -1768,46 +1744,46 @@ function AssetsSection({ coverUrl }: { coverUrl?: string | null }) {
         <div className="mt-1 space-y-4">
           {/* Master toggle */}
           <label className="inline-flex cursor-pointer select-none items-center gap-3 text-sm">
-            <span className="relative inline-flex h-5 w-9 items-center rounded-full bg-[var(--app-surface-2)] transition">
+            <span className="relative inline-flex h-5 w-9 items-center rounded-full bg-subtle transition">
               <input
                 type="checkbox"
                 checked={enabled}
                 onChange={(e) => setEnabled(e.target.checked)}
                 className="sr-only peer"
               />
-              <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-[var(--app-text-muted)] peer-checked:translate-x-4 peer-checked:bg-sky-400 peer-checked:shadow-[0_0_10px_rgba(56,189,248,.9)] transition" />
+              <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-ink-muted peer-checked:translate-x-4 peer-checked:bg-primary peer-checked:shadow-1 transition" />
             </span>
-            <span className="text-[var(--app-text-muted)]">{t("vid.assets.enable")}</span>
+            <span className="text-ink-muted">{t("vid.assets.enable")}</span>
           </label>
 
           <div className={enabled ? "space-y-3" : "space-y-3 opacity-40 pointer-events-none"}>
             {rows.map((r) => (
               <div
                 key={r.key}
-                className="flex items-start gap-4 rounded-xl border border-[var(--app-border-strong)] bg-[var(--app-surface)] p-4"
+                className="flex items-start gap-4 rounded-card border border-line bg-surface p-4"
               >
                 <AssetPreview kind={r.key} opacity={r.on ? r.opacity : 0} coverUrl={coverUrl} />
 
                 <div className="min-w-0 flex-1 space-y-3">
                   <label className="inline-flex cursor-pointer select-none items-center gap-3 text-sm">
-                    <span className="relative inline-flex h-5 w-9 items-center rounded-full bg-[var(--app-surface-2)] transition">
+                    <span className="relative inline-flex h-5 w-9 items-center rounded-full bg-subtle transition">
                       <input
                         type="checkbox"
                         checked={r.on}
                         onChange={(e) => r.setOn(e.target.checked)}
                         className="sr-only peer"
                       />
-                      <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-[var(--app-text-muted)] peer-checked:translate-x-4 peer-checked:bg-sky-400 peer-checked:shadow-[0_0_10px_rgba(56,189,248,.9)] transition" />
+                      <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-ink-muted peer-checked:translate-x-4 peer-checked:bg-primary peer-checked:shadow-1 transition" />
                     </span>
-                    <span className="font-medium text-[var(--app-text)]">{r.label}</span>
+                    <span className="font-medium text-ink">{r.label}</span>
                   </label>
 
-                  <p className="text-[12px] leading-relaxed text-[var(--app-text-muted)]">{r.desc}</p>
+                  <p className="text-xs leading-relaxed text-ink-muted">{r.desc}</p>
 
                   <div className={`max-w-[280px] ${r.on ? "" : "opacity-40 pointer-events-none"}`}>
-                    <div className="mb-1 flex items-center justify-between text-[12px]">
-                      <span className="text-[var(--app-text-muted)]">{t("vid.wm.opacity")}</span>
-                      <span className="text-[var(--app-text-muted)]">{r.opacity}%</span>
+                    <div className="mb-1 flex items-center justify-between text-xs">
+                      <span className="text-ink-muted">{t("vid.wm.opacity")}</span>
+                      <span className="text-ink-muted">{r.opacity}%</span>
                     </div>
                     <input
                       type="range"
@@ -1816,7 +1792,7 @@ function AssetsSection({ coverUrl }: { coverUrl?: string | null }) {
                       step={1}
                       value={r.opacity}
                       onChange={(e) => r.setOpacity(Number(e.target.value))}
-                      className="w-full accent-sky-400"
+                      className="w-full accent-primary"
                     />
                   </div>
                 </div>
@@ -1824,7 +1800,7 @@ function AssetsSection({ coverUrl }: { coverUrl?: string | null }) {
             ))}
           </div>
 
-          <p className="text-[11px] leading-relaxed text-[var(--app-text-faint)]">{t("vid.assets.perfNote")}</p>
+          <p className="text-xs leading-relaxed text-ink-muted">{t("vid.assets.perfNote")}</p>
         </div>
       )}
     </Card>
@@ -1842,13 +1818,13 @@ function ComingSoonSection({ title }: { title: string }) {
       title={
         <button type="button" onClick={() => setOpen((o) => !o)} className="inline-flex items-center gap-2 cursor-pointer select-none">
           {title}
-          <span className="rounded-full border border-[var(--app-border-strong)] px-2 py-0.5 text-[10px] text-[var(--app-text-faint)]">{t("vid.wm.soon")}</span>
-          <span className="text-[10px] text-[var(--app-text-faint)]">{open ? "\u25B2" : "\u25BC"}</span>
+          <Badge variant="neutral">{t("vid.wm.soon")}</Badge>
+          <span className="text-xs text-ink-muted">{open ? "\u25B2" : "\u25BC"}</span>
         </button>
       }
     >
       {open && (
-        <p className="mt-1 text-[12px] text-[var(--app-text-muted)]">
+        <p className="mt-1 text-xs text-ink-muted">
           {t("vid.wm.soonDesc")}
         </p>
       )}
@@ -1873,33 +1849,31 @@ function TemplatesList({
   return (
     <div className="mt-3 flex flex-wrap gap-2">
       {builtins.map((t) => (
-        <button
+        <Button
           key={t.name}
-          type="button"
+          variant="secondary"
           onClick={() => onLoad(t)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-400/10 px-3 py-1 text-sm hover:bg-sky-400/20"
           title={tr("vid.tpl.load")}
+          leftIcon={<span aria-hidden className="text-primary">★</span>}
         >
-          <span aria-hidden>★</span>
           {t.name}
-        </button>
+        </Button>
       ))}
       {templates.map((t) => (
-        <span
-          key={t.name}
-          className="inline-flex items-center gap-2 rounded-full border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-3 py-1 text-sm"
-        >
-          <button type="button" onClick={() => onLoad(t)} className="underline" title={tr("vid.tpl.load")}>
+        <span key={t.name} className="inline-flex items-center gap-1">
+          <Button variant="secondary" onClick={() => onLoad(t)} title={tr("vid.tpl.load")}>
             {t.name}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="secondary"
+            iconOnly
             onClick={() => onDelete(t.name)}
-            className="rounded-full bg-[var(--app-surface-2)] px-2 hover:bg-[var(--app-surface-2)]"
+            className="hover:text-danger"
             title={tr("vid.tpl.delete")}
+            aria-label={tr("vid.tpl.delete")}
           >
             ×
-          </button>
+          </Button>
         </span>
       ))}
     </div>

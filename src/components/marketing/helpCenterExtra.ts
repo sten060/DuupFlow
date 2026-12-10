@@ -2,7 +2,7 @@
 // helpCenterContent.ts — lis son en-tête avant de modifier).
 //
 // Chiffres relevés dans le code le 17/11/2026 :
-//   plans        : pricing/page.tsx (39/99/249 €, annuel 28/70/176 €/mois), plans.ts
+//   plans        : src/lib/pricing-display.ts (39/99/199 €, annuel 28/70/141 €/mois), plans.ts
 //   tokens       : tokens.ts (1 € = 10 000 tokens, recharges 10/40/100 €),
 //                  fr.json pricing.tokensSolo/Pro/Agency (30k/80k/200k IA par mois)
 //   Duplication IA : lib/ai-dup/config.ts (1-50 copies, 1 vidéo de quota par copie,
@@ -50,9 +50,9 @@ export const EXTRA_DOCS: HelpDoc[] = [
             ["Gratuit", "0 €", "Tu explores tout le dashboard, sans créer de copies"],
             ["Solo", "39 €", "300 vidéos et 400 images par mois · 30 000 tokens IA par mois"],
             ["Pro", "99 €", "Vidéos et images illimitées · 2 espaces créatrices · 3 membres · API · 80 000 tokens IA par mois"],
-            ["Agence", "249 €", "Tout Pro · 15 espaces créatrices · 10 membres · 200 000 tokens IA par mois"],
+            ["Agence", "199 €", "Tout Pro · 15 espaces créatrices · 7 membres · onboarding en call · support prioritaire · 200 000 tokens IA par mois"],
           ] },
-          { type: "p", text: "En annuel, le prix baisse de **29 %** (28 €, 70 € et 176 € par mois, facturés une fois par an). Les quotas se remettent à zéro chaque mois." },
+          { type: "p", text: "En annuel, le prix baisse de **29 %** (28 €, 70 € et 141 € par mois, facturés une fois par an). Les quotas se remettent à zéro chaque mois." },
         ] },
         { id: "autour", title: "Aussi dans le dashboard", blocks: [
           { type: "list", items: [
@@ -88,9 +88,9 @@ export const EXTRA_DOCS: HelpDoc[] = [
             ["Free", "€0", "Explore the whole dashboard, without creating copies"],
             ["Solo", "€39", "300 videos and 400 images a month · 30,000 AI tokens a month"],
             ["Pro", "€99", "Unlimited videos and images · 2 creator workspaces · 3 members · API · 80,000 AI tokens a month"],
-            ["Agency", "€249", "Everything in Pro · 15 creator workspaces · 10 members · 200,000 AI tokens a month"],
+            ["Agency", "€199", "Everything in Pro · 15 creator workspaces · 7 members · onboarding call · priority support · 200,000 AI tokens a month"],
           ] },
-          { type: "p", text: "Yearly billing is **29% cheaper** (€28, €70 and €176 a month, billed once a year). Quotas reset every month." },
+          { type: "p", text: "Yearly billing is **29% cheaper** (€28, €70 and €141 a month, billed once a year). Quotas reset every month." },
         ] },
         { id: "autour", title: "Also in the dashboard", blocks: [
           { type: "list", items: [
@@ -283,7 +283,7 @@ export const EXTRA_DOCS: HelpDoc[] = [
             "Turn on **Add a caption** and type your text. Press Enter for a new line: the caption never wraps on its own.",
             "In the preview, **drag the caption** to place it. It snaps to the centre, and can go past the frame if you want.",
             "Pull the **corner handle** to make it bigger or smaller.",
-            "Pick the font, the background (none, banner, rounded block, square block) and the colours.",
+            "Pick the font, the background (none, banner, rounded-field block, square block) and the colours.",
           ] },
         ] },
         { id: "quand", title: "When it shows", blocks: [

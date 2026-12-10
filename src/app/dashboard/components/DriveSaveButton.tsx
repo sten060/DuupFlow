@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
 import { useDrivePicker } from "./useDrivePicker";
+import { Button } from "@/components/ui";
 
 const DRIVE_ICON = "/app/icons8-google-drive-96.png";
 
@@ -55,41 +56,36 @@ export default function DriveSaveButton({ files, disabled, compact, className }:
     }
   }
 
-  const toneClass = tone === "ok" ? "text-emerald-300" : tone === "err" ? "text-red-300" : "text-[var(--app-text-muted)]";
+  const toneClass = tone === "ok" ? "text-success" : tone === "err" ? "text-danger" : "text-ink-muted";
 
   if (compact) {
     return (
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        iconOnly
         onClick={handle}
         disabled={loading || disabled || files.length === 0}
         title={t("drive.save")}
         aria-label={t("drive.save")}
-        className="inline-flex items-center justify-center h-8 w-8 rounded-md
-                   bg-[var(--app-surface-2)] hover:bg-[var(--app-surface-2)] transition disabled:opacity-50"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={DRIVE_ICON} alt="" className={loading ? "h-3.5 w-3.5 animate-pulse" : "h-3.5 w-3.5"} />
-      </button>
+      </Button>
     );
   }
 
   return (
     <div className="inline-flex items-center gap-2">
-      <button
-        type="button"
+      <Button
+        variant="secondary"
         onClick={handle}
         disabled={loading || disabled || files.length === 0}
-        className={
-          className
-            ? `inline-flex items-center gap-2 ${className}`
-            : "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold bg-[var(--app-surface-2)] hover:bg-[var(--app-surface-2)] text-[var(--app-text)] transition disabled:opacity-50"
-        }
+        className={className}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={DRIVE_ICON} alt="" className={loading ? "h-3.5 w-3.5 animate-pulse" : "h-3.5 w-3.5"} />
         {loading ? t("drive.saving") : t("drive.save")}
-      </button>
+      </Button>
       {msg && <span className={`text-xs ${toneClass}`}>{msg}</span>}
     </div>
   );

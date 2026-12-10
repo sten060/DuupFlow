@@ -6,12 +6,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   return pageMetadata(asLocale(locale), "/partners", {
     en: {
-      title: "Partner program — DuupFlow",
-      description: "Join the DuupFlow affiliate program and earn commissions on every client you refer.",
+      title: "Partners — DuupFlow",
+      description: "The tools DuupFlow works with: monetization, CRM and more for creator agencies. Plus the DuupFlow affiliate program.",
     },
     fr: {
-      title: "Programme partenaire — DuupFlow",
-      description: "Rejoins le programme d’affiliation DuupFlow et gagne des commissions sur chaque client que tu nous apportes.",
+      title: "Partenaires — DuupFlow",
+      description: "Les outils partenaires de DuupFlow : monétisation, CRM et plus pour les agences de créateurs. Et le programme d’affiliation DuupFlow.",
     },
   });
 }

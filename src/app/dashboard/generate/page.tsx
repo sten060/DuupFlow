@@ -5,6 +5,7 @@ import { useTranslation } from "@/lib/i18n/context";
 import { formatTokens, formatEur, imageCostCents, imagesAffordable } from "@/lib/tokens";
 import DriveImportButton from "../components/DriveImportButton";
 import { usePlanGate } from "../components/PlanGate";
+import { Badge, Button, Card, Textarea } from "@/components/ui";
 
 import { ModuleHelp } from "../components/ModuleHelp";
 type Mode = "variation" | "prompt";
@@ -187,15 +188,15 @@ export default function AiLabPage() {
       {/* Header */}
       <div className="mb-8 flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-[var(--app-text-faint)] tracking-[0.14em] uppercase mb-2">
+          <p className="text-xs font-medium text-ink-muted tracking-[0.14em] uppercase mb-2">
             {t("dashboard.aiLab.labBadge")}
           </p>
           <h1 className="text-3xl font-semibold tracking-tight">
-            <span className="bg-gradient-to-r from-fuchsia-400 to-indigo-400 bg-clip-text text-transparent">
+            <span className="bg-brand-gradient bg-clip-text text-transparent">
               {t("dashboard.aiLab.title")}
             </span>
           </h1>
-          <p className="text-sm text-[var(--app-text-faint)] mt-1.5">
+          <p className="text-sm text-ink-muted mt-1.5">
             {t("dashboard.aiLab.subtitle")}
           </p>
         </div>
@@ -204,44 +205,43 @@ export default function AiLabPage() {
           <ModuleHelp slug="variation-ia" />
           {/* Balance pill */}
           {balanceCents !== null && (
-            <div
+            <Badge
+              variant="success"
               data-tour-id="gen-balance"
-              className="inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-600 [[data-theme=dark]_&]:text-emerald-300"
               title={`Solde : ${formatEur(balanceCents)} · ${imagesAffordable(balanceCents, plan)} image(s) possible(s)`}
+              icon={<span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-success text-xs font-bold text-white">€</span>}
             >
-              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-bold text-white">
-                €
-              </span>
               {formatTokens(balanceCents)} tokens
-            </div>
+            </Badge>
           )}
 
           {/* Info button — opens an explanatory modal */}
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             onClick={() => setShowInfo(true)}
-            className="inline-flex items-center gap-2 rounded-full border border-fuchsia-400/25 bg-fuchsia-500/[0.06] px-3 py-1.5 text-xs font-medium text-fuchsia-200/85 hover:bg-fuchsia-500/[0.12] hover:border-fuchsia-400/40 transition"
+            leftIcon={
+              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-primary/40 text-xs font-bold text-primary">
+                i
+              </span>
+            }
           >
-            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-fuchsia-400/40 text-[10px] font-bold text-fuchsia-300">
-              i
-            </span>
             {t("dashboard.aiLab.infoButton")}
-          </button>
+          </Button>
         </div>
       </div>
 
       {showInfo && <InfoModal onClose={() => setShowInfo(false)} />}
 
       {/* Mode toggle */}
-      <div data-tour-id="gen-mode-toggle" className="mb-6 inline-flex rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-1">
+      <div data-tour-id="gen-mode-toggle" className="mb-6 inline-flex gap-1 rounded-control border border-line bg-subtle p-1">
         <button
           type="button"
           onClick={() => setMode("variation")}
           className={[
-            "rounded-lg px-4 py-2 text-sm font-medium transition",
+            "rounded-control px-4 py-2 text-sm font-medium transition",
             mode === "variation"
-              ? "bg-gradient-to-r from-fuchsia-500/30 to-indigo-500/30 text-[var(--app-text)] border border-fuchsia-400/30"
-              : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]",
+              ? "bg-surface text-ink shadow-1"
+              : "text-ink-muted hover:text-ink",
           ].join(" ")}
         >
           {t("dashboard.aiLab.modeVariation")}
@@ -250,10 +250,10 @@ export default function AiLabPage() {
           type="button"
           onClick={() => setMode("prompt")}
           className={[
-            "rounded-lg px-4 py-2 text-sm font-medium transition",
+            "rounded-control px-4 py-2 text-sm font-medium transition",
             mode === "prompt"
-              ? "bg-gradient-to-r from-fuchsia-500/30 to-indigo-500/30 text-[var(--app-text)] border border-fuchsia-400/30"
-              : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]",
+              ? "bg-surface text-ink shadow-1"
+              : "text-ink-muted hover:text-ink",
           ].join(" ")}
         >
           {t("dashboard.aiLab.modePrompt")}
@@ -279,29 +279,29 @@ export default function AiLabPage() {
               if (f && f.type.startsWith("image/")) setPicked(f);
             }}
             className={[
-              "rounded-2xl border bg-[var(--app-surface)] p-4 cursor-pointer transition",
+              "rounded-card border bg-surface p-4 cursor-pointer transition",
               isDragOver
-                ? "border-fuchsia-400/40 shadow-[0_0_32px_rgba(217,70,239,0.20)]"
-                : "border-[var(--app-border)] hover:border-fuchsia-500/30",
+                ? "border-primary shadow-2"
+                : "border-line shadow-1 hover:border-line-strong",
             ].join(" ")}
           >
-            <p className="text-sm text-[var(--app-text-muted)] mb-3">
+            <p className="text-sm text-ink-muted mb-3">
               {file ? t("dashboard.aiLab.referenceImage") : t("dashboard.aiLab.dropOrPick")}
             </p>
 
             {!preview ? (
-              <div className="flex flex-col items-center justify-center h-48 rounded-lg border border-dashed border-[var(--app-border)] bg-[var(--app-surface)]">
-                <svg viewBox="0 0 24 24" className="h-8 w-8 text-[var(--app-text-faint)] mb-2" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <div className="flex flex-col items-center justify-center h-48 rounded-card border border-dashed border-line bg-subtle">
+                <svg viewBox="0 0 24 24" className="h-8 w-8 text-ink-muted mb-2" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <path d="M4 4h16v16H4zM12 8v8M8 12h8" />
                 </svg>
-                <p className="text-xs text-[var(--app-text-faint)]">{t("dashboard.aiLab.supportedFormats")}</p>
+                <p className="text-xs text-ink-muted">{t("dashboard.aiLab.supportedFormats")}</p>
               </div>
             ) : (
               <div className="relative">
                 <img
                   src={preview}
                   alt={t("dashboard.aiLab.referenceImage")}
-                  className="rounded-lg border border-[var(--app-border)] max-h-80 object-contain w-full bg-black/20"
+                  className="rounded-field border border-line max-h-80 object-contain w-full bg-subtle"
                 />
                 <button
                   type="button"
@@ -310,13 +310,13 @@ export default function AiLabPage() {
                     setPicked(null);
                     if (inputRef.current) inputRef.current.value = "";
                   }}
-                  className="absolute top-2 right-2 h-8 w-8 flex items-center justify-center rounded-full bg-black/60 hover:bg-black/80 border border-[var(--app-border-strong)] text-white"
+                  className="absolute top-2 right-2 h-8 w-8 flex items-center justify-center rounded-full bg-black/60 hover:bg-black/80 border border-line-strong text-white"
                   aria-label={t("dashboard.aiLab.removeImage")}
                 >
                   ×
                 </button>
                 {file && (
-                  <p className="mt-2 text-xs text-[var(--app-text-faint)]">
+                  <p className="mt-2 text-xs text-ink-muted">
                     {file.name} — {(file.size / 1024 / 1024).toFixed(2)} Mo
                   </p>
                 )}
@@ -334,21 +334,21 @@ export default function AiLabPage() {
 
           {/* Prompt textarea (only in prompt mode) */}
           {mode === "prompt" && (
-            <div className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-4">
-              <label className="block text-sm font-medium text-[var(--app-text)] mb-2">
+            <Card padding="sm">
+              <label className="block text-sm font-medium text-ink mb-2">
                 {t("dashboard.aiLab.promptLabel")}
               </label>
-              <textarea
+              <Textarea
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 rows={5}
                 placeholder={t("dashboard.aiLab.promptPlaceholder")}
-                className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-sm text-[var(--app-text)] placeholder:text-[var(--app-text-faint)] outline-none focus:border-fuchsia-400/40 resize-none"
+                className="resize-none"
               />
-              <p className="mt-2 text-[11px] text-[var(--app-text-faint)]">
+              <p className="mt-2 text-xs text-ink-muted">
                 {t("dashboard.aiLab.promptHint")}
               </p>
-            </div>
+            </Card>
           )}
         </div>
 
@@ -356,21 +356,21 @@ export default function AiLabPage() {
             grid / ZIP button clear the floating notif/chatbot buttons. */}
         <div className="space-y-4 xl:mr-24">
           {/* Controls */}
-          <div className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5">
-            <label className="block text-sm font-medium text-[var(--app-text)] mb-3">
+          <Card padding="none" className="p-5">
+            <label className="block text-sm font-medium text-ink mb-3">
               {t("dashboard.aiLab.variantsLabel")}
             </label>
-            <div className="flex gap-2">
+            <div className="flex gap-1 rounded-control bg-subtle p-1">
               {[1, 2, 3].map((n) => (
                 <button
                   key={n}
                   type="button"
                   onClick={() => setVariants(n)}
                   className={[
-                    "flex-1 rounded-lg py-2.5 text-sm font-semibold transition",
+                    "flex-1 rounded-control py-2 text-sm font-semibold transition",
                     variants === n
-                      ? "bg-gradient-to-r from-fuchsia-500 to-indigo-500 text-white shadow-[0_4px_20px_rgba(192,38,211,.30)]"
-                      : "bg-[var(--app-surface)] text-[var(--app-text-muted)] hover:bg-[var(--app-surface-2)]",
+                      ? "bg-surface text-ink shadow-1"
+                      : "text-ink-muted hover:text-ink",
                   ].join(" ")}
                 >
                   {n}
@@ -379,44 +379,38 @@ export default function AiLabPage() {
             </div>
 
             <div className="mt-5 flex items-center gap-3">
-              <button
-                type="button"
+              <Button
                 data-tour-id="gen-submit"
                 onClick={handleLaunch}
                 disabled={busy || !file}
-                className={[
-                  "flex-1 rounded-xl px-5 py-3 text-sm font-bold transition",
-                  busy || !file
-                    ? "bg-[var(--app-surface-2)] text-[var(--app-text-faint)] cursor-not-allowed"
-                    : "bg-gradient-to-r from-fuchsia-500 to-indigo-500 text-white hover:shadow-[0_4px_24px_rgba(192,38,211,.40)]",
-                ].join(" ")}
+                loading={busy}
+                className="flex-1"
               >
                 {busy ? t("dashboard.aiLab.generating") : t("dashboard.aiLab.launchButton")}
-              </button>
+              </Button>
               {results.length > 0 && (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
                   onClick={downloadZip}
-                  className="rounded-xl px-4 py-3 text-sm font-semibold bg-[var(--app-surface-2)] hover:bg-[var(--app-surface-2)] text-[var(--app-text)] transition"
                   title={t("dashboard.aiLab.downloadAllZip")}
                 >
                   ZIP
-                </button>
+                </Button>
               )}
             </div>
 
             {/* Cost estimate */}
             {balanceCents !== null && (
-              <p className="mt-3 text-[11px] text-[var(--app-text-faint)]">
+              <p className="mt-3 text-xs text-ink-muted">
                 Coût estimé&nbsp;:&nbsp;
-                <span className="text-[var(--app-text-muted)] font-medium">
+                <span className="text-ink-muted font-medium">
                   {formatTokens(imageCostCents(plan) * variants)} tokens
                 </span>
                 &nbsp;·&nbsp;Solde après&nbsp;:&nbsp;
                 <span className={
                   balanceCents - imageCostCents(plan) * variants < 0
-                    ? "text-red-300 font-medium"
-                    : "text-[var(--app-text-muted)]"
+                    ? "text-danger font-medium"
+                    : "text-ink-muted"
                 }>
                   {formatTokens(Math.max(0, balanceCents - imageCostCents(plan) * variants))} tokens
                 </span>
@@ -424,21 +418,21 @@ export default function AiLabPage() {
             )}
 
             {err && (
-              <div className="mt-4 rounded-lg border border-red-500/30 bg-red-500/[0.08] px-3 py-2 text-xs text-red-300">
+              <div className="mt-4 rounded-card border border-danger/30 bg-danger/[0.08] px-3 py-2 text-xs text-danger">
                 {err}
               </div>
             )}
-          </div>
+          </Card>
 
           {/* Results */}
-          <div className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5">
-            <p className="text-sm font-medium text-[var(--app-text)] mb-3">
-              {t("dashboard.aiLab.resultsTitle")} {results.length > 0 && <span className="text-[var(--app-text-faint)]">({results.length})</span>}
+          <Card padding="none" className="p-5">
+            <p className="text-sm font-medium text-ink mb-3">
+              {t("dashboard.aiLab.resultsTitle")} {results.length > 0 && <span className="text-ink-muted">({results.length})</span>}
             </p>
 
             {results.length === 0 ? (
-              <div className="flex items-center justify-center h-48 rounded-lg border border-dashed border-[var(--app-border)] bg-[var(--app-surface)]">
-                <p className="text-xs text-[var(--app-text-faint)]">
+              <div className="flex items-center justify-center h-48 rounded-card border border-dashed border-line bg-subtle">
+                <p className="text-xs text-ink-muted">
                   {busy ? t("dashboard.aiLab.modelWorking") : t("dashboard.aiLab.noResultsYet")}
                 </p>
               </div>
@@ -447,12 +441,12 @@ export default function AiLabPage() {
                 {results.map((url, i) => (
                   <div
                     key={url + i}
-                    className="relative overflow-hidden rounded-lg border border-[var(--app-border)] hover:border-fuchsia-400/30 bg-[var(--app-surface)] transition"
+                    className="relative overflow-hidden rounded-card border border-line hover:border-line-strong bg-surface transition"
                   >
                     <button
                       type="button"
                       onClick={() => setResults((r) => r.filter((u) => u !== url))}
-                      className="absolute top-2 right-2 z-10 h-7 w-7 flex items-center justify-center rounded-full bg-black/65 hover:bg-black/85 border border-[var(--app-border-strong)] text-white"
+                      className="absolute top-2 right-2 z-10 h-7 w-7 flex items-center justify-center rounded-full bg-black/65 hover:bg-black/85 border border-line-strong text-white"
                       aria-label={t("dashboard.aiLab.deleteVariantAria", { n: String(i + 1) })}
                       title={t("dashboard.aiLab.deleteVariant")}
                     >
@@ -460,22 +454,18 @@ export default function AiLabPage() {
                     </button>
                     <img src={url} alt={t("dashboard.aiLab.variantLabel", { n: String(i + 1) })} className="w-full h-auto" />
                     <div className="flex items-center justify-between px-3 py-2">
-                      <span className="text-xs text-[var(--app-text-muted)]">
+                      <span className="text-xs text-ink-muted">
                         {t("dashboard.aiLab.variantLabel", { n: String(i + 1) })}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => downloadOne(url, i + 1)}
-                        className="rounded-md px-2.5 py-1 text-[11px] font-medium bg-[var(--app-surface-2)] hover:bg-[var(--app-surface-2)] text-[var(--app-text)] transition"
-                      >
+                      <Button variant="secondary" onClick={() => downloadOne(url, i + 1)}>
                         {t("dashboard.aiLab.downloadOne")}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 ))}
               </div>
             )}
-          </div>
+          </Card>
         </div>
       </div>
     </div>
@@ -487,47 +477,45 @@ function InfoModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 py-10"
-      style={{ background: "rgba(6,9,24,0.78)", backdropFilter: "blur(8px)" }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-10 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-lg rounded-2xl border border-fuchsia-400/20 bg-[var(--app-bg)] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.6),0_0_60px_rgba(217,70,239,0.10)]"
+        className="relative w-full max-w-2xl rounded-card border border-line bg-surface p-8 shadow-2"
       >
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          iconOnly
           onClick={onClose}
-          className="absolute top-3 right-3 h-8 w-8 flex items-center justify-center rounded-full bg-[var(--app-surface-2)] hover:bg-[var(--app-surface-2)] text-[var(--app-text-muted)]"
+          className="absolute top-3 right-3"
           aria-label={t("dashboard.aiLab.modalClose")}
         >
           ×
-        </button>
+        </Button>
 
         <div className="mb-5">
-          <p className="text-xs font-medium text-fuchsia-300/70 tracking-[0.12em] uppercase mb-1.5">
+          <Badge variant="accent" className="mb-2">
             {t("dashboard.aiLab.modalEyebrow")}
-          </p>
-          <h2 className="text-2xl font-semibold tracking-tight">
-            <span className="bg-gradient-to-r from-fuchsia-400 to-indigo-400 bg-clip-text text-transparent">
-              {t("dashboard.aiLab.title")}
-            </span>
+          </Badge>
+          <h2 className="text-2xl font-semibold tracking-tight text-ink">
+            {t("dashboard.aiLab.title")}
           </h2>
         </div>
 
         <div className="space-y-5 text-sm leading-relaxed">
           <section>
-            <h3 className="text-[var(--app-text)] font-semibold mb-1.5">
+            <h3 className="text-ink font-semibold mb-1.5">
               {t("dashboard.aiLab.modalSection1Title")}
             </h3>
-            <p className="text-[var(--app-text-muted)]">{t("dashboard.aiLab.modalSection1Body")}</p>
+            <p className="text-ink-muted">{t("dashboard.aiLab.modalSection1Body")}</p>
           </section>
 
           <section>
-            <h3 className="text-[var(--app-text)] font-semibold mb-1.5">
+            <h3 className="text-ink font-semibold mb-1.5">
               {t("dashboard.aiLab.modalSection2Title")}
             </h3>
-            <ol className="space-y-1 text-[var(--app-text-muted)] list-decimal list-inside">
+            <ol className="space-y-1 text-ink-muted list-decimal list-inside">
               <li>{t("dashboard.aiLab.modalSection2Step1")}</li>
               <li>{t("dashboard.aiLab.modalSection2Step2")}</li>
               <li>{t("dashboard.aiLab.modalSection2Step3")}</li>
@@ -536,20 +524,20 @@ function InfoModal({ onClose }: { onClose: () => void }) {
           </section>
 
           <section>
-            <h3 className="text-[var(--app-text)] font-semibold mb-1.5">
+            <h3 className="text-ink font-semibold mb-1.5">
               {t("dashboard.aiLab.modalSection3Title")}
             </h3>
-            <ul className="space-y-1 text-[var(--app-text-muted)] list-disc list-inside">
+            <ul className="space-y-1 text-ink-muted list-disc list-inside">
               <li>{t("dashboard.aiLab.modalSection3Pure")}</li>
               <li>{t("dashboard.aiLab.modalSection3Prompt")}</li>
             </ul>
           </section>
 
           <section>
-            <h3 className="text-[var(--app-text)] font-semibold mb-1.5">
+            <h3 className="text-ink font-semibold mb-1.5">
               {t("dashboard.aiLab.modalSection4Title")}
             </h3>
-            <ul className="space-y-1 text-[var(--app-text-muted)] list-disc list-inside">
+            <ul className="space-y-1 text-ink-muted list-disc list-inside">
               <li>{t("dashboard.aiLab.modalSection4Tip1")}</li>
               <li>{t("dashboard.aiLab.modalSection4Tip2")}</li>
               <li>{t("dashboard.aiLab.modalSection4Tip3")}</li>
@@ -559,13 +547,9 @@ function InfoModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="mt-6 flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg px-4 py-2 text-sm font-semibold bg-gradient-to-r from-fuchsia-500 to-indigo-500 text-white hover:shadow-[0_4px_20px_rgba(192,38,211,.35)] transition"
-          >
+          <Button onClick={onClose}>
             {t("dashboard.aiLab.modalCta")}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

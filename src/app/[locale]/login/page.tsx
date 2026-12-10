@@ -7,6 +7,7 @@ import Link from "@/components/LocaleLink";
 import { useTranslation } from "@/lib/i18n/context";
 import { Brand } from "@/components/landing/shell";
 import LanguageSwitch from "@/components/LanguageSwitch";
+import { Button, Input } from "@/components/ui";
 
 function GoogleIcon() {
   return (
@@ -66,27 +67,27 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="lunera min-h-screen flex flex-col items-center justify-between px-4 py-10 bg-white text-[#1a1a1a]">
+    <div className="lunera min-h-screen flex flex-col items-center justify-between px-4 py-10 bg-canvas text-ink">
       <LanguageSwitch variant="light" className="fixed right-4 top-4 z-50" />
       {/* Texture claire + halo indigo */}
       <div
         className="pointer-events-none fixed inset-0 -z-10"
         style={{
-          backgroundImage: "radial-gradient(rgba(99,102,241,0.05) 1px, transparent 1px)",
+          backgroundImage: "radial-gradient(rgb(var(--ds-primary-rgb) / 0.05) 1px, transparent 1px)",
           backgroundSize: "28px 28px",
         }}
       />
       <div
         className="pointer-events-none fixed inset-0 -z-10"
         style={{
-          background: "radial-gradient(ellipse 60% 40% at 50% 0%, rgba(99,102,241,0.12) 0%, transparent 80%)",
+          background: "radial-gradient(ellipse 60% 40% at 50% 0%, rgb(var(--ds-primary-rgb) / 0.12) 0%, transparent 80%)",
         }}
       />
 
       {/* Logo */}
       <Link href="/" className="flex items-center gap-2.5">
         <img src="/logo-mark.png" alt="" className="h-8 w-8 object-contain" />
-        <Brand className="text-xl font-bold tracking-tight text-[#1a1a1a]" />
+        <Brand className="text-xl font-bold tracking-tight text-ink" />
       </Link>
 
       {/* Card */}
@@ -94,26 +95,23 @@ export default function LoginPage() {
         {sent ? (
           /* ── Email sent state ── */
           <div className="text-center space-y-5">
-            <div
-              className="mx-auto h-16 w-16 rounded-2xl flex items-center justify-center"
-              style={{ background: "rgba(79,123,255,0.10)", border: "1px solid rgba(79,123,255,0.22)" }}
-            >
-              <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="#4f7bff" strokeWidth="1.8">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-card border border-primary/20 bg-primary/10">
+              <svg viewBox="0 0 24 24" className="h-7 w-7 text-primary" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
                 <polyline points="22,6 12,13 2,6" />
               </svg>
             </div>
             <div>
-              <h2 className="text-xl font-bold text-[#1a1a1a] mb-1">{t("login.checkEmail")}</h2>
-              <p className="text-[#605f5f] text-sm">
+              <h2 className="text-xl font-bold text-ink mb-1">{t("login.checkEmail")}</h2>
+              <p className="text-ink-muted text-sm">
                 {t("login.linkSent")}{" "}
-                <span className="text-[#1a1a1a] font-medium">{email}</span>
+                <span className="text-ink font-medium">{email}</span>
               </p>
             </div>
-            <p className="text-[#9aa2b2] text-xs">{t("login.expiresIn")}</p>
+            <p className="text-ink-muted text-xs">{t("login.expiresIn")}</p>
             <button
               onClick={() => { setSent(false); setEmail(""); }}
-              className="text-sm text-[#605f5f] hover:text-[#1a1a1a] transition"
+              className="text-sm text-primary hover:underline"
             >
               {t("login.useOtherAddress")}
             </button>
@@ -121,14 +119,14 @@ export default function LoginPage() {
         ) : (
           <>
             {urlError === "compte_affilie" && (
-              <div className="rounded-xl px-4 py-4 mb-6 text-sm space-y-1 bg-amber-50 border border-amber-200">
-                <p className="font-semibold text-amber-700">{t("login.affiliateError")}</p>
-                <p className="text-amber-700/80 text-xs leading-relaxed">
+              <div className="rounded-card px-4 py-4 mb-6 text-sm space-y-1 bg-warning/10 border border-warning/25">
+                <p className="font-semibold text-warning">{t("login.affiliateError")}</p>
+                <p className="text-warning/80 text-xs leading-relaxed">
                   {t("login.affiliateErrorDesc")}
                 </p>
                 <Link
                   href="/pricing#plans"
-                  className="inline-block mt-2 text-xs font-semibold text-amber-700 hover:text-amber-800 transition underline underline-offset-2"
+                  className="inline-block mt-2 text-xs font-semibold text-warning hover:text-warning transition underline underline-offset-2"
                 >
                   {t("login.createAccount")}
                 </Link>
@@ -136,12 +134,12 @@ export default function LoginPage() {
             )}
 
             {noAccount && (
-              <div className="rounded-xl px-4 py-4 mb-6 text-sm space-y-1 bg-amber-50 border border-amber-200">
-                <p className="font-semibold text-amber-700">{t("login.noAccountTitle")}</p>
-                <p className="text-amber-700/80 text-xs leading-relaxed">{t("login.noAccountDesc")}</p>
+              <div className="rounded-card px-4 py-4 mb-6 text-sm space-y-1 bg-warning/10 border border-warning/25">
+                <p className="font-semibold text-warning">{t("login.noAccountTitle")}</p>
+                <p className="text-warning/80 text-xs leading-relaxed">{t("login.noAccountDesc")}</p>
                 <Link
                   href="/pricing#plans"
-                  className="inline-block mt-2 text-xs font-semibold text-amber-700 hover:text-amber-800 transition underline underline-offset-2"
+                  className="inline-block mt-2 text-xs font-semibold text-warning hover:text-warning transition underline underline-offset-2"
                 >
                   {t("login.createAccount")}
                 </Link>
@@ -149,60 +147,56 @@ export default function LoginPage() {
             )}
 
             <div className="mb-8 text-center">
-              <h1 className="text-2xl font-bold text-[#1a1a1a] mb-1.5">{t("login.title")}</h1>
-              <p className="text-[#605f5f] text-sm">{t("login.subtitle")}</p>
+              <h1 className="text-2xl font-bold text-ink mb-1.5">{t("login.title")}</h1>
+              <p className="text-ink-muted text-sm">{t("login.subtitle")}</p>
             </div>
 
             {/* Google */}
-            <button
+            <Button
+              variant="secondary"
+              fullWidth
               onClick={handleGoogle}
-              className="w-full flex items-center justify-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-[#1a1a1a] transition border border-black/10 hover:bg-black/[0.03] mb-5"
+              leftIcon={<GoogleIcon />}
+              className="mb-5"
             >
-              <GoogleIcon />
               {t("login.googleButton")}
-            </button>
+            </Button>
 
             {/* OR divider */}
             <div className="flex items-center gap-3 mb-5">
-              <div className="flex-1 h-px bg-black/10" />
-              <span className="text-xs text-[#9aa2b2] uppercase tracking-wider">{t("login.or")}</span>
-              <div className="flex-1 h-px bg-black/10" />
+              <div className="flex-1 h-px bg-line" />
+              <span className="text-xs text-ink-muted uppercase tracking-wider">{t("login.or")}</span>
+              <div className="flex-1 h-px bg-line" />
             </div>
 
             {/* Email form */}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#1a1a1a] mb-1.5">{t("login.emailLabel")}</label>
-                <input
+                <label className="block text-xs font-medium text-ink mb-1.5">{t("login.emailLabel")}</label>
+                <Input
                   type="email"
                   required
                   autoFocus
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t("login.emailPlaceholder")}
-                  className="w-full rounded-xl px-4 py-3 text-sm text-[#1a1a1a] placeholder-[#9aa2b2] outline-none transition bg-[#f6f7f9] border border-black/10 focus:border-[#4f7bff]/50 focus:ring-2 focus:ring-[#4f7bff]/15"
                 />
               </div>
 
               {error && (
-                <div className="rounded-lg px-4 py-2.5 text-xs bg-red-50 border border-red-200 text-red-600">
+                <div className="rounded-field px-4 py-2.5 text-xs bg-danger/10 border border-danger/25 text-danger">
                   {error}
                 </div>
               )}
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full rounded-full py-3 text-sm font-medium text-white shadow-[0_10px_28px_rgba(90,90,240,0.35)] transition-opacity disabled:opacity-60"
-                style={{ background: "linear-gradient(135deg,#4f7bff 0%,#7c5cff 100%)" }}
-              >
+              <Button type="submit" fullWidth loading={loading}>
                 {loading ? t("login.submitting") : t("login.submitButton")}
-              </button>
+              </Button>
             </form>
 
-            <p className="text-center text-sm text-[#605f5f] mt-6">
+            <p className="text-center text-sm text-ink-muted mt-6">
               {t("login.noAccount")}{" "}
-              <Link href="/pricing#plans" className="font-medium text-[#4f7bff] hover:opacity-80 transition">
+              <Link href="/pricing#plans" className="font-medium text-primary hover:underline">
                 {t("login.startNow")}
               </Link>
             </p>
@@ -211,10 +205,10 @@ export default function LoginPage() {
       </div>
 
       {/* Footer */}
-      <div className="flex gap-4 text-xs text-[#9aa2b2]">
-        <Link href="/legal" className="hover:text-[#1a1a1a] transition">{t("common.mentionsLegales")}</Link>
+      <div className="flex gap-4 text-xs text-ink-muted">
+        <Link href="/legal" className="hover:text-ink transition">{t("common.mentionsLegales")}</Link>
         <span>·</span>
-        <Link href="/legal/privacy" className="hover:text-[#1a1a1a] transition">{t("common.confidentialite")}</Link>
+        <Link href="/legal/privacy" className="hover:text-ink transition">{t("common.confidentialite")}</Link>
       </div>
     </div>
   );

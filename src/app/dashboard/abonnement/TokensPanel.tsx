@@ -9,6 +9,7 @@ import {
   packBonusCents,
 } from "@/lib/tokens";
 import { useTranslation } from "@/lib/i18n/context";
+import { Button, Card, Input } from "@/components/ui";
 
 type LedgerEntry = {
   id: string;
@@ -113,42 +114,37 @@ export default function TokensPanel() {
     <section className="mt-2">
       {/* Section header */}
       <div className="mb-5">
-        <h2 className="text-xl font-semibold tracking-tight">
-          <span className="bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent">
-            {t("dashboard.tokens.heading")}
-          </span>
+        <h2 className="text-xl font-semibold tracking-tight text-ink">
+          {t("dashboard.tokens.heading")}
         </h2>
-        <p className="text-sm text-[var(--app-text-faint)] mt-1">
+        <p className="text-sm text-ink-muted mt-1">
           {t("dashboard.tokens.subtitle")}
         </p>
       </div>
 
       {flash && (
-        <div className="mb-5 rounded-lg border border-emerald-400/30 bg-emerald-500/[0.06] px-4 py-2.5 text-sm text-emerald-200">
+        <div className="mb-5 rounded-card border border-success/30 bg-success/5 px-4 py-2.5 text-sm text-success">
           {flash}
         </div>
       )}
       {err && (
-        <div className="mb-5 rounded-lg border border-red-500/30 bg-red-500/[0.08] px-4 py-2.5 text-sm text-red-300">
+        <div className="mb-5 rounded-card border border-danger/30 bg-danger/5 px-4 py-2.5 text-sm text-danger">
           {err}
         </div>
       )}
 
       {/* Balance card */}
-      <div
-        className="mb-6 rounded-2xl p-6 flex items-baseline gap-3"
-        style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)" }}
-      >
-        <p className="text-5xl font-bold text-[var(--app-text)]">
+      <Card className="mb-6 flex items-baseline gap-3">
+        <p className="text-4xl font-bold text-ink">
           {loading ? "—" : formatTokens(balanceCents)}
         </p>
-        <span className="text-base text-[var(--app-text-muted)]">tokens</span>
-        <span className="ml-auto text-xs text-[var(--app-text-faint)]">{t("dashboard.tokens.available")}</span>
-      </div>
+        <span className="text-base text-ink-muted">tokens</span>
+        <span className="ml-auto text-xs text-ink-muted">{t("dashboard.tokens.available")}</span>
+      </Card>
 
       {/* Topup packs */}
       <div className="mb-6">
-        <h3 className="text-sm font-semibold text-[var(--app-text)] mb-3">{t("dashboard.tokens.buyTitle")}</h3>
+        <h3 className="text-sm font-semibold text-ink mb-3">{t("dashboard.tokens.buyTitle")}</h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {TOPUP_PACKS.map((pack) => {
@@ -162,24 +158,24 @@ export default function TokensPanel() {
                 disabled={topupBusy}
                 onClick={() => handlePackTopup(pack.id)}
                 className={[
-                  "relative rounded-xl p-4 text-left transition border disabled:opacity-50",
+                  "relative rounded-card p-4 text-left shadow-1 transition-[border-color,box-shadow] hover:shadow-2 disabled:opacity-50",
                   pack.highlight
-                    ? "bg-gradient-to-br from-emerald-500/15 to-teal-500/10 border-emerald-400/30 hover:border-emerald-400/55"
-                    : "bg-[var(--app-surface)] border-[var(--app-border)] hover:border-[var(--app-border-strong)]",
+                    ? "border-2 border-primary bg-surface"
+                    : "border border-line bg-surface hover:border-line-strong",
                 ].join(" ")}
               >
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--app-text-faint)]">
+                <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
                   {pack.label}
                 </p>
-                <p className="mt-1 text-xl font-bold text-[var(--app-text)]">
+                <p className="mt-1 text-xl font-bold text-ink">
                   {tokens} tokens
                 </p>
                 {bonusTokens && (
-                  <p className="mt-0.5 text-[11px] font-medium text-emerald-300">
+                  <p className="mt-0.5 text-xs font-medium text-success">
                     {t("dashboard.tokens.bonusOffered", { n: bonusTokens })}
                   </p>
                 )}
-                <p className="mt-2 text-xs text-[var(--app-text-muted)]">{formatEur(pack.priceCents)}</p>
+                <p className="mt-2 text-xs text-ink-muted">{formatEur(pack.priceCents)}</p>
               </button>
             );
           })}
@@ -187,54 +183,52 @@ export default function TokensPanel() {
 
         {/* Custom amount */}
         <div className="mt-4">
-          <label className="block text-xs font-medium text-[var(--app-text-muted)] mb-1.5">
+          <label className="block text-xs font-medium text-ink-muted mb-1.5">
             {t("dashboard.tokens.customLabel", { min: formatEur(MIN_TOPUP_CENTS) })}
           </label>
           <div className="flex gap-2 max-w-md">
             <div className="relative flex-1">
-              <input
+              <Input
                 type="number"
                 min={MIN_TOPUP_CENTS / 100}
                 step={1}
                 value={customEur}
                 onChange={(e) => setCustomEur(Math.max(MIN_TOPUP_CENTS / 100, Number(e.target.value)))}
-                className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 pr-10 text-sm text-[var(--app-text)] outline-none focus:border-emerald-400/40"
+                className="pr-10"
               />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--app-text-faint)]">€</span>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted">€</span>
             </div>
-            <button
-              type="button"
+            <Button
               disabled={topupBusy || customEur * 100 < MIN_TOPUP_CENTS}
               onClick={handleCustomTopup}
-              className="rounded-lg px-4 py-2 text-sm font-semibold bg-gradient-to-r from-emerald-500 to-teal-500 text-white disabled:opacity-50 hover:shadow-[0_4px_20px_rgba(16,185,129,.30)] transition"
             >
               {t("dashboard.tokens.pay")}
-            </button>
+            </Button>
           </div>
-          <p className="mt-1.5 text-[11px] text-[var(--app-text-faint)]">
+          <p className="mt-1.5 text-xs text-ink-muted">
             {t("dashboard.tokens.approx", { n: formatTokens(customEur * 100, 1).replace(/\.0$/, "") })}
           </p>
         </div>
       </div>
 
       {/* History — collapsible */}
-      <div className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)]">
+      <Card padding="none">
         <button
           type="button"
           onClick={() => setHistoryOpen((o) => !o)}
-          className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-[var(--app-surface)] transition rounded-xl"
+          className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-subtle transition rounded-card"
         >
-          <span className="text-sm font-semibold text-[var(--app-text)]">
+          <span className="text-sm font-semibold text-ink">
             {t("dashboard.tokens.historyTitle")}
             {state?.ledger?.length ? (
-              <span className="ml-2 text-xs text-[var(--app-text-faint)] font-normal">
+              <span className="ml-2 text-xs text-ink-muted font-normal">
                 ({state.ledger.length})
               </span>
             ) : null}
           </span>
           <svg
             viewBox="0 0 12 12"
-            className={`h-3 w-3 text-[var(--app-text-faint)] transition-transform ${historyOpen ? "rotate-180" : ""}`}
+            className={`h-3 w-3 text-ink-muted transition-transform ${historyOpen ? "rotate-180" : ""}`}
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
@@ -244,16 +238,16 @@ export default function TokensPanel() {
         </button>
 
         {historyOpen && (
-          <div className="border-t border-[var(--app-border)] px-4 py-3">
+          <div className="border-t border-line px-4 py-3">
             {loading ? (
-              <p className="text-xs text-[var(--app-text-faint)]">{t("dashboard.tokens.loading")}</p>
+              <p className="text-xs text-ink-muted">{t("dashboard.tokens.loading")}</p>
             ) : !state || state.ledger.length === 0 ? (
-              <p className="text-xs text-[var(--app-text-faint)]">{t("dashboard.tokens.noTx")}</p>
+              <p className="text-xs text-ink-muted">{t("dashboard.tokens.noTx")}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="text-left text-[var(--app-text-faint)] border-b border-[var(--app-border)]">
+                    <tr className="text-left text-ink-muted border-b border-line">
                       <th className="font-medium pb-2 pr-4">{t("dashboard.tokens.colDate")}</th>
                       <th className="font-medium pb-2 pr-4">{t("dashboard.tokens.colReason")}</th>
                       <th className="font-medium pb-2 pr-4 text-right">{t("dashboard.tokens.colTokens")}</th>
@@ -264,8 +258,8 @@ export default function TokensPanel() {
                     {state.ledger.map((row) => {
                       const positive = row.delta_cents >= 0;
                       return (
-                        <tr key={row.id} className="border-b border-[var(--app-border)] last:border-0">
-                          <td className="py-2 pr-4 text-[var(--app-text-muted)] whitespace-nowrap">
+                        <tr key={row.id} className="border-b border-line last:border-0">
+                          <td className="py-2 pr-4 text-ink-muted whitespace-nowrap">
                             {new Date(row.created_at).toLocaleString(dateLocale, {
                               day: "2-digit",
                               month: "2-digit",
@@ -274,12 +268,12 @@ export default function TokensPanel() {
                               minute: "2-digit",
                             })}
                           </td>
-                          <td className="py-2 pr-4 text-[var(--app-text-muted)]">{row.reason === "ai_editor_chat" ? t("dashboard.tokens.reasonAiEditorChat") : row.reason}</td>
-                          <td className={`py-2 pr-4 text-right font-medium ${positive ? "text-emerald-300" : "text-red-300"}`}>
+                          <td className="py-2 pr-4 text-ink-muted">{row.reason === "ai_editor_chat" ? t("dashboard.tokens.reasonAiEditorChat") : row.reason}</td>
+                          <td className={`py-2 pr-4 text-right font-medium ${positive ? "text-success" : "text-danger"}`}>
                             {positive ? "+" : ""}
                             {formatTokens(row.delta_cents)}
                           </td>
-                          <td className={`py-2 text-right font-mono ${positive ? "text-emerald-300/85" : "text-red-300/85"}`}>
+                          <td className={`py-2 text-right font-mono ${positive ? "text-success/85" : "text-danger/85"}`}>
                             {positive ? "+" : ""}
                             {formatEur(row.delta_cents)}
                           </td>
@@ -292,7 +286,7 @@ export default function TokensPanel() {
             )}
           </div>
         )}
-      </div>
+      </Card>
     </section>
   );
 }

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { enhanceAction } from "./actions";
 import { usePlanGate } from "../components/PlanGate";
+import { Button, Card } from "@/components/ui";
 
 export default function EnhancePage() {
   const [file, setFile] = useState<File | null>(null);
@@ -41,16 +42,16 @@ export default function EnhancePage() {
 
   return (
     <main className="p-6 space-y-6">
-      <h1 className="h1">Amélioration IA de l’image</h1>
-      <p className="muted">Rend ta photo plus propre, plus nette et plus lisse sans rien changer d’autre.</p>
+      <h1 className="text-3xl font-bold tracking-tight text-ink">Amélioration IA de l’image</h1>
+      <p className="text-sm text-ink-muted">Rend ta photo plus propre, plus nette et plus lisse sans rien changer d’autre.</p>
 
       <form onSubmit={onSubmit} className="space-y-6">
         <input type="file" accept="image/*" onChange={onFile} />
-        {preview && <img src={preview} alt="preview" className="rounded-xl w-64" />}
+        {preview && <img src={preview} alt="preview" className="rounded-control w-64" />}
 
-        <div className="glass p-4 space-y-4">
+        <Card padding="sm" className="space-y-4">
           <div>
-            <label className="block text-sm text-[var(--app-text-muted)] mb-1">Qualité (fidélité visage)</label>
+            <label className="block text-sm text-ink-muted mb-1">Qualité (fidélité visage)</label>
             <input
               type="range"
               min="0.3"
@@ -63,7 +64,7 @@ export default function EnhancePage() {
           </div>
 
           <div>
-            <label className="block text-sm text-[var(--app-text-muted)] mb-1">Lissage peau</label>
+            <label className="block text-sm text-ink-muted mb-1">Lissage peau</label>
             <input
               type="range"
               min="0"
@@ -74,20 +75,20 @@ export default function EnhancePage() {
               className="w-full"
             />
           </div>
-        </div>
+        </Card>
 
-        <button type="submit" className="btn btn-primary px-5 py-2" disabled={loading}>
+        <Button type="submit" loading={loading}>
           {loading ? "Amélioration en cours..." : "Améliorer l’image"}
-        </button>
+        </Button>
 
-        {error && <p className="text-red-400 text-sm">{error}</p>}
+        {error && <p className="text-danger text-sm">{error}</p>}
       </form>
 
       {output && (
-        <div className="glass p-4">
-          <h2 className="text-[var(--app-text)] mb-2">Résultat</h2>
-          <img src={output} alt="enhanced" className="rounded-xl w-full max-w-md" />
-        </div>
+        <Card padding="sm">
+          <h2 className="text-ink mb-2">Résultat</h2>
+          <img src={output} alt="enhanced" className="rounded-control w-full max-w-md" />
+        </Card>
       )}
     </main>
   );

@@ -22,6 +22,7 @@
 //     -H "Authorization: Bearer dflw_live_…" \
 //     -F "file=@clip.mp4" -F "count=3"
 
+import { parseWebhookUrl } from "@/lib/api-webhooks";
 import { authenticateApiRequest, apiError, contentLengthGuard } from "@/lib/api-auth";
 import { enqueueVideoJob, VIDEO_MAX_BYTES, ADVANCED_RANGE_KEYS, type AdvancedRanges } from "@/lib/api-video-jobs";
 
@@ -88,5 +89,8 @@ export async function POST(req: Request) {
   const iphoneMeta = ["1", "true", "yes", "on"].includes(String(form.get("iphone_meta") ?? "").toLowerCase());
   const removeAiDetection = ["1", "true", "yes", "on"].includes(String(form.get("remove_ai_detection") ?? "").toLowerCase());
 
-  return enqueueVideoJob(req, auth.actor.userId, file, "videos.duplicate", { count, packs, country, iphoneMeta, removeAiDetection, mode: modeRaw, advancedRanges });
+  const webhook = parseWebhookUrl(form.get("webhook_url"));
+  if ("error" in webhook) return apiError(400, "invalid_webhook_url", webhook.error);
+
+  return enqueueVideoJob(req, auth.actor.userId, file, "videos.duplicate", { count, packs, country, iphoneMeta, removeAiDetection, mode: modeRaw, advancedRanges, webhookUrl: webhook.url });
 }

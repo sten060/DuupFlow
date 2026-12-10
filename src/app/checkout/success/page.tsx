@@ -2,7 +2,7 @@
 
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
+import { Button, Card } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import { useTranslation } from "@/lib/i18n/context";
 
@@ -90,131 +90,86 @@ function CheckoutSuccessContent() {
   }, []);
 
   return (
-    <div className="w-full max-w-md text-center relative">
+    <Card padding="lg" className="w-full max-w-md text-center relative shadow-2">
       <div className="mb-10 flex items-center justify-center gap-2.5">
-        <img src="/logo-mark.png" alt="" className="h-8 w-8 object-contain brightness-0 invert" />
-        <span className="text-xl font-bold tracking-tight text-white">DuupFlow</span>
+        <img src="/logo-mark.png" alt="" className="h-8 w-8 object-contain" />
+        <span className="text-xl font-bold tracking-tight"><span className="text-ink">Duup</span><span className="dash-flow">Flow</span></span>
       </div>
       {status === "unauthenticated" ? (
         <>
-          <div
-            className="mx-auto mb-8 h-20 w-20 rounded-full flex items-center justify-center"
-            style={{
-              background: "rgba(255,255,255,0.18)",
-              border: "1px solid rgba(255,255,255,0.40)",
-              boxShadow: "0 0 50px rgba(255,255,255,0.22)",
-            }}
-          >
-            <svg viewBox="0 0 24 24" className="h-9 w-9 text-white" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <div className="mx-auto mb-8 h-20 w-20 rounded-full flex items-center justify-center border border-success/25 bg-success/10">
+            <svg viewBox="0 0 24 24" className="h-9 w-9 text-success" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
-          <h1 className="text-3xl font-bold text-white tracking-tight mb-3">
+          <h1 className="text-3xl font-bold text-ink tracking-tight mb-3">
             {t("checkout.successTitle")}
           </h1>
-          <p className="text-white/80 text-sm mb-8 leading-relaxed">
+          <p className="text-ink-muted text-sm mb-8 leading-relaxed">
             {t("checkout.loginToAccess")}
           </p>
-          <Link
-            href="/login"
-            className="inline-block w-full rounded-xl py-3.5 text-sm font-bold text-[#4f7bff] text-center transition hover:opacity-90"
-            style={{ background: "#ffffff" }}
-          >
+          <Button href="/login" fullWidth>
             {t("checkout.loginButton")}
-          </Link>
+          </Button>
         </>
       ) : status === "error" ? (
         <>
-          <div
-            className="mx-auto mb-8 h-20 w-20 rounded-full flex items-center justify-center"
-            style={{
-              background: "rgba(239,68,68,0.12)",
-              border: "1px solid rgba(239,68,68,0.35)",
-            }}
-          >
-            <svg viewBox="0 0 24 24" className="h-9 w-9 text-red-400" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <div className="mx-auto mb-8 h-20 w-20 rounded-full flex items-center justify-center border border-danger/35 bg-danger/10">
+            <svg viewBox="0 0 24 24" className="h-9 w-9 text-danger" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight mb-3">
+          <h1 className="text-2xl font-bold text-ink tracking-tight mb-3">
             {t("checkout.activationPending")}
           </h1>
-          <p className="text-white/50 text-sm mb-2 leading-relaxed">
+          <p className="text-ink-muted text-sm mb-2 leading-relaxed">
             {t("checkout.activationPendingDesc")}
           </p>
           {debugInfo && (
-            <p className="text-red-400/70 text-xs mb-6 font-mono bg-red-950/30 rounded px-3 py-2">
+            <p className="text-danger text-xs mb-6 font-mono bg-danger/10 rounded-field px-3 py-2">
               {debugInfo}
             </p>
           )}
-          <p className="text-white/30 text-xs mb-6">
+          <p className="text-ink-muted text-xs mb-6">
             {t("checkout.copyAndContact")}
           </p>
-          <button
-            onClick={() => { window.location.reload(); }}
-            className="inline-block w-full rounded-xl py-3.5 text-sm font-bold text-[#4f7bff] text-center transition hover:opacity-90"
-            style={{ background: "#ffffff" }}
-          >
+          <Button fullWidth onClick={() => { window.location.reload(); }}>
             {t("checkout.retry")}
-          </button>
+          </Button>
         </>
       ) : (
         <>
-          <div
-            className="mx-auto mb-8 h-20 w-20 rounded-full flex items-center justify-center"
-            style={{
-              background: "rgba(255,255,255,0.18)",
-              border: "1px solid rgba(255,255,255,0.40)",
-              boxShadow: "0 0 50px rgba(255,255,255,0.22)",
-            }}
-          >
-            <svg viewBox="0 0 24 24" className="h-9 w-9 text-white" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <div className="mx-auto mb-8 h-20 w-20 rounded-full flex items-center justify-center border border-success/25 bg-success/10">
+            <svg viewBox="0 0 24 24" className="h-9 w-9 text-success" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
 
-          <h1 className="text-3xl font-bold text-white tracking-tight mb-3">
+          <h1 className="text-3xl font-bold text-ink tracking-tight mb-3">
             {t("checkout.successTitle")}
           </h1>
-          <p className="text-white/80 text-sm mb-8 leading-relaxed">
+          <p className="text-ink-muted text-sm mb-8 leading-relaxed">
             {t("checkout.successSubtitle")}
           </p>
 
-          <button
-            onClick={() => { window.location.href = "/dashboard"; }}
-            className="inline-block w-full rounded-xl py-3.5 text-sm font-bold text-[#4f7bff] text-center transition hover:opacity-90 mb-4"
-            style={{ background: "#ffffff" }}
-          >
+          <Button fullWidth className="mb-4" onClick={() => { window.location.href = "/dashboard"; }}>
             {t("checkout.goToDashboard")}
-          </button>
+          </Button>
 
-          <p className="text-xs text-white/60">
+          <p className="text-xs text-ink-muted">
             {status === "ready"
               ? t("checkout.redirectionInProgress")
               : t("checkout.activationInProgress")}
           </p>
         </>
       )}
-    </div>
+    </Card>
   );
 }
 
 export default function CheckoutSuccessPage() {
   return (
-    <main
-      className="min-h-screen flex items-center justify-center px-6"
-      style={{
-        background: "linear-gradient(150deg, #4f7bff 0%, #6a68ff 48%, #8a5cff 100%)",
-      }}
-    >
-      <div
-        className="fixed inset-0 pointer-events-none opacity-[0.05]"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,1) 1px, transparent 1px)",
-          backgroundSize: "40px 40px",
-        }}
-      />
+    <main className="min-h-screen flex items-center justify-center bg-subtle px-6">
       <Suspense fallback={null}>
         <CheckoutSuccessContent />
       </Suspense>

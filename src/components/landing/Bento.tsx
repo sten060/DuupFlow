@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useInView } from "@/components/landing/useInView";
 import { ClaudeScene, DriveScene, RolesScene, SpacesScene } from "@/components/landing/AgencyScenes";
-import { CTA_GRAD, GradText, Label, SECTION_LEAD, SECTION_TITLE, SECTION_TITLE_STYLE } from "@/components/landing/shell";
+import { GradText, Label, SECTION_LEAD, SECTION_TITLE, SECTION_TITLE_STYLE } from "@/components/landing/shell";
 
 /* ══════════════════════════════════════════════════════════════
  * BENTO GRIDS — « Tous les modules, inclus » puis « Pour les agences »,
@@ -38,17 +38,18 @@ const ICON = "h-[18px] w-[18px]";
 /* Fonds de section : une base bleutée + deux halos (bleu, violet) pour que
    l'effet verre des cartes ait quelque chose à flouter. */
 export const MODULES_BG =
-  "radial-gradient(40% 38% at 10% 22%, rgba(79,123,255,0.55), transparent 70%)," +
-  "radial-gradient(38% 40% at 90% 30%, rgba(124,92,255,0.50), transparent 70%)," +
-  "radial-gradient(36% 34% at 70% 85%, rgba(56,189,248,0.40), transparent 70%)," +
-  "radial-gradient(30% 30% at 25% 80%, rgba(236,72,153,0.22), transparent 70%)," +
-  "linear-gradient(180deg,#dfe6ff 0%,#e6dfff 100%)";
+  "radial-gradient(40% 38% at 10% 22%, rgb(var(--ds-primary-rgb) / 0.55), transparent 70%)," +
+  "radial-gradient(38% 40% at 90% 30%, rgb(var(--ds-accent-rgb) / 0.50), transparent 70%)," +
+  "radial-gradient(36% 34% at 70% 85%, rgb(var(--ds-primary-rgb) / 0.30), transparent 70%)," +
+  "radial-gradient(30% 30% at 25% 80%, rgb(var(--ds-accent-rgb) / 0.18), transparent 70%)," +
+  "linear-gradient(180deg, rgb(var(--ds-primary-rgb) / 0.16) 0%, rgb(var(--ds-accent-rgb) / 0.16) 100%)," +
+  "var(--ds-bg)";
 /* Agences : même fond que les sections du haut — blanc + grille « blueprint »
    (lignes de 130 px, cf. page.tsx). */
 const AGENCY_BG =
-  "linear-gradient(to right, rgba(99,102,241,0.07) 1px, transparent 1px) 0 0 / 130px 130px," +
-  "linear-gradient(to bottom, rgba(99,102,241,0.07) 1px, transparent 1px) 0 0 / 130px 130px," +
-  "#fff";
+  "linear-gradient(to right, rgb(var(--ds-primary-rgb) / 0.07) 1px, transparent 1px) 0 0 / 130px 130px," +
+  "linear-gradient(to bottom, rgb(var(--ds-primary-rgb) / 0.07) 1px, transparent 1px) 0 0 / 130px 130px," +
+  "var(--ds-bg)";
 const icons = {
   drive: <svg className={ICON} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>,
   roles: <svg className={ICON} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6" /></svg>,
@@ -66,7 +67,7 @@ function Card({ wide, visual, icon, brand, brandTile, title, desc }: {
   wide?: boolean; visual: React.ReactNode; icon: React.ReactNode; brand?: string; brandTile?: boolean; title: string; desc: string;
 }) {
   return (
-    <div className={`bento-card flex flex-col overflow-hidden rounded-2xl ${wide ? "md:col-span-2" : ""}`}>
+    <div className={`bento-card flex flex-col overflow-hidden rounded-card ${wide ? "md:col-span-2" : ""}`}>
       <div className="bento-visual flex min-h-[220px] items-center justify-center overflow-hidden p-5">
         {visual}
       </div>
@@ -75,27 +76,27 @@ function Card({ wide, visual, icon, brand, brandTile, title, desc }: {
         <div className="flex items-center gap-3">
         {brand && brandTile ? (
           /* Le logo est déjà une tuile arrondie (ex. Claude) : affiché tel quel. */
-          <img src={brand} alt="" className="bento-icon h-12 w-12 shrink-0 object-contain drop-shadow-[0_6px_14px_rgba(20,40,90,0.12)]" />
+          <img src={brand} alt="" className="bento-icon h-12 w-12 shrink-0 object-contain drop-shadow-md" />
         ) : brand ? (
           /* Logo de marque (ex. Google Drive) plutôt que l'icône générique. */
-          <span className="bento-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-white shadow-[0_6px_16px_rgba(20,40,90,0.10)] ring-1 ring-black/[0.06]">
+          <span className="bento-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-surface shadow-1 ring-1 ring-line">
             <img src={brand} alt="" className="h-6 w-6 object-contain" />
           </span>
         ) : (
-          <span className="bento-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] text-white shadow-[0_6px_16px_rgba(90,90,240,0.35)] [&>svg]:h-[22px] [&>svg]:w-[22px]" style={{ background: CTA_GRAD }}>
+          <span className="bento-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-primary text-white shadow-1 [&>svg]:h-[22px] [&>svg]:w-[22px]">
             {icon}
           </span>
         )}
-        <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1a1a1a]">{title}</h3>
+        <h3 className="text-lg font-semibold tracking-[-0.01em] text-ink">{title}</h3>
         </div>
-        <p className="mt-2 text-[14px] leading-relaxed text-[#605f5f]">{desc}</p>
+        <p className="mt-2 text-sm leading-relaxed text-ink-muted">{desc}</p>
       </div>
     </div>
   );
 }
 
 const Arrow = ({ vertical = false }: { vertical?: boolean }) => (
-  <svg className={`h-4 w-4 shrink-0 text-[#b9c0d2] ${vertical ? "rotate-90 sm:rotate-0" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+  <svg className={`h-4 w-4 shrink-0 text-line-strong ${vertical ? "rotate-90 sm:rotate-0" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 );
 
 /* ══════════════ POUR LES AGENCES ══════════════ */
@@ -116,7 +117,7 @@ export function AgencyBento({ locale: l }: { locale: L }) {
   }, [inView]);
   return (
     /* Remonte sur le fond bleuté des modules : la jonction se fait en coins arrondis. */
-    <section ref={viewRef} className={`relative z-20 -mt-12 rounded-[40px] px-6 py-20 shadow-[0_-18px_50px_rgba(60,70,200,0.10)] sm:py-24 ${inView ? "" : "anim-paused"}`} style={{ background: AGENCY_BG }}>
+    <section ref={viewRef} className={`relative z-20 -mt-12 rounded-card px-6 py-20 shadow-2 sm:py-24 ${inView ? "" : "anim-paused"}`} style={{ background: AGENCY_BG }}>
       <div className="mx-auto max-w-6xl">
         <div className="text-center">
           <Label icon={<svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6" /></svg>}>
@@ -191,10 +192,10 @@ const A = (name: string, delay: number, dur?: number, extra?: React.CSSPropertie
   ...(dur ? { animationDuration: `${dur}s` } : {}),
   ...extra,
 });
-const VIOLET = "#7c5cff";
-const EMERALD_GRAD = "linear-gradient(135deg,#10b981 0%,#14b8a6 100%)";
-const FUCHSIA_GRAD = "linear-gradient(135deg,#d946ef 0%,#6366f1 100%)";
-const INDIGO_GRAD = "linear-gradient(135deg,#6366F1 0%,#818CF8 100%)";
+const VIOLET = "var(--ds-accent)";
+const EMERALD_GRAD = "var(--ds-success)";
+const FUCHSIA_GRAD = "linear-gradient(135deg,var(--ds-accent) 0%,var(--ds-primary) 100%)";
+const INDIGO_GRAD = "linear-gradient(135deg,var(--ds-primary) 0%,var(--ds-primary) 100%)";
 
 const Spinner = ({ color }: { color: string }) => (
   <span className="md-spin inline-block h-3.5 w-3.5 rounded-full border-2 border-current border-t-transparent" style={{ color }} />
@@ -205,7 +206,7 @@ const Check = ({ className = "h-3 w-3" }: { className?: string }) => (
 /* Bouton qui se fait « cliquer » (enfoncement bref). */
 function PressBtn({ at, bg, children }: { at: number; bg: string; children: React.ReactNode }) {
   return (
-    <span className="md-a inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11.5px] font-semibold text-white shadow-[0_6px_16px_rgba(60,70,200,0.25)]"
+    <span className="md-a inline-flex shrink-0 items-center gap-1.5 rounded-control px-3 py-1.5 text-xs font-semibold text-white shadow-1"
       style={{ background: bg, ...A("md-press", at, 0.4) }}>
       {children}
     </span>
@@ -253,42 +254,42 @@ function ModuleVisual({ k, l }: { k: ModKey; l: L }) {
     case "scraper":
       return (
         <div className="w-full max-w-[470px] space-y-2.5">
-          <div className="flex items-center gap-2 rounded-xl bg-white px-2.5 py-2 shadow-[0_4px_14px_rgba(20,40,90,0.06)] ring-1 ring-black/[0.06]">
+          <div className="flex items-center gap-2 rounded-control bg-surface px-2.5 py-2 shadow-1 ring-1 ring-line">
             <span className="min-w-0 flex-1 overflow-hidden">
-              <span className="md-a md-type block truncate whitespace-nowrap font-mono text-[11px] text-[#1a1a1a]" style={A("md-type", 0.3, 1.1)}>instagram.com/ma.marque</span>
+              <span className="md-a md-type block truncate whitespace-nowrap font-mono text-xs text-ink" style={A("md-type", 0.3, 1.1)}>instagram.com/ma.marque</span>
             </span>
-            <span className="hidden shrink-0 rounded-md bg-[#f1f3f8] px-2 py-1 text-[10.5px] font-medium text-[#605f5f] sm:inline">{T(l, "les 4 meilleures", "top 4")}</span>
+            <span className="hidden shrink-0 rounded-field bg-subtle px-2 py-1 text-xs font-medium text-ink-muted sm:inline">{T(l, "les 4 meilleures", "top 4")}</span>
             <PressBtn at={1.5} bg={VIOLET}>{T(l, "Analyser", "Analyze")}</PressBtn>
           </div>
           <div className="relative">
             {/* Scan en cours, puis les résultats */}
-            <div className="md-a absolute inset-0 z-10 flex items-center justify-center gap-2 text-[11.5px] font-medium text-[#4a4f5c]" style={{ opacity: 0, ...A("md-flash", 1.9, 1.4) }}>
+            <div className="md-a absolute inset-0 z-10 flex items-center justify-center gap-2 text-xs font-medium text-ink-muted" style={{ opacity: 0, ...A("md-flash", 1.9, 1.4) }}>
               <Spinner color={VIOLET} /> {T(l, "Scrape du compte @ma.marque…", "Scraping @ma.marque…")}
             </div>
-            <p className="md-a mb-1.5 text-[10.5px] font-medium text-[#8a8f99]" style={A("md-rise", 3.3)}>{T(l, "4 meilleures vidéos sur 30 j · 47 analysées", "Top 4 videos over 30 days · 47 scanned")}</p>
+            <p className="md-a mb-1.5 text-xs font-medium text-ink-muted" style={A("md-rise", 3.3)}>{T(l, "4 meilleures vidéos sur 30 j · 47 analysées", "Top 4 videos over 30 days · 47 scanned")}</p>
             <div className="mx-auto grid max-w-[300px] grid-cols-4 gap-2">
               {REELS.map((r, i) => (
                 <div key={r.v} className="md-a" style={A("md-pop", 3.4 + i * 0.14)}>
-                  <div className="relative aspect-[9/16] overflow-hidden rounded-lg bg-[#e3e8f2]">
+                  <div className="relative aspect-[9/16] overflow-hidden rounded-control bg-line">
                     <img src={r.img} alt="" className="h-full w-full object-cover" />
-                    <span className="absolute left-1 top-1 rounded bg-black/75 px-1 text-[8.5px] font-bold text-white">#{i + 1}</span>
+                    <span className="absolute left-1 top-1 rounded-field bg-black/75 px-1 text-xs font-bold text-white">#{i + 1}</span>
                     {r.top && (
                       <>
-                        <span className="md-a absolute inset-0 rounded-lg ring-2 ring-inset" style={{ color: VIOLET, ["--tw-ring-color" as string]: VIOLET, ...A("md-pop", 4.4 + i * 0.25) } as React.CSSProperties} />
-                        <span className="md-a absolute bottom-1 right-1 flex h-4 w-4 items-center justify-center rounded text-white" style={{ background: VIOLET, ...A("md-pop", 4.45 + i * 0.25) }}><Check className="h-2.5 w-2.5" /></span>
+                        <span className="md-a absolute inset-0 rounded-control ring-2 ring-inset" style={{ color: VIOLET, ["--tw-ring-color" as string]: VIOLET, ...A("md-pop", 4.4 + i * 0.25) } as React.CSSProperties} />
+                        <span className="md-a absolute bottom-1 right-1 flex h-4 w-4 items-center justify-center rounded-field text-white" style={{ background: VIOLET, ...A("md-pop", 4.45 + i * 0.25) }}><Check className="h-2.5 w-2.5" /></span>
                       </>
                     )}
                   </div>
-                  <p className="mt-1 flex justify-between text-[9px] font-medium text-[#605f5f]">
-                    <span>▶ {r.v}</span><span className="hidden text-[#a0a6b4] sm:inline">{r.er}</span>
+                  <p className="mt-1 flex justify-between text-xs font-medium text-ink-muted">
+                    <span>▶ {r.v}</span><span className="hidden text-ink-muted sm:inline">{r.er}</span>
                   </p>
                 </div>
               ))}
             </div>
           </div>
-          <div className="md-a flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 shadow-[0_4px_14px_rgba(20,40,90,0.06)] ring-1 ring-black/[0.06]" style={A("md-rise", 5.0)}>
-            <span className="text-[11px] font-medium text-[#1a1a1a]">{T(l, "2/4 vidéos prêtes", "2/4 videos ready")}</span>
-            <span className="rounded-lg px-2.5 py-1 text-[10.5px] font-semibold text-white" style={{ background: VIOLET }}>{T(l, "Envoyer vers duplication", "Send to duplication")}</span>
+          <div className="md-a flex items-center justify-between gap-2 rounded-control bg-surface px-3 py-2 shadow-1 ring-1 ring-line" style={A("md-rise", 5.0)}>
+            <span className="text-xs font-medium text-ink">{T(l, "2/4 vidéos prêtes", "2/4 videos ready")}</span>
+            <span className="rounded-control px-2.5 py-1 text-xs font-semibold text-white" style={{ background: VIOLET }}>{T(l, "Envoyer vers duplication", "Send to duplication")}</span>
           </div>
         </div>
       );
@@ -299,34 +300,34 @@ function ModuleVisual({ k, l }: { k: ModKey; l: L }) {
         <div className="w-full max-w-[460px] space-y-2">
           <div className="grid grid-cols-2 gap-2">
             {[["Fichier 1", "File 1", "reel.mp4", "none"], ["Fichier 2", "File 2", "reel_copie.mp4", "saturate(106%) hue-rotate(1deg)"]].map(([fr, en, name, f], i) => (
-              <div key={name} className="rounded-xl border border-dashed border-[#c9d1e2] bg-white/70 p-2">
-                <p className="text-[9.5px] font-semibold uppercase tracking-wider text-[#8a8f99]">{T(l, fr, en)}</p>
+              <div key={name} className="rounded-control border border-dashed border-line bg-white/70 p-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{T(l, fr, en)}</p>
                 <div className="md-a mt-1 flex items-center gap-2" style={A("md-pop", 0.3 + i * 0.35)}>
-                  <span className="h-10 w-[23px] shrink-0 overflow-hidden rounded-[4px]"><img src={THUMB} alt="" className="h-full w-full object-cover" style={{ filter: f }} /></span>
-                  <span className="truncate font-mono text-[10px] text-[#1a1a1a]">{name}</span>
+                  <span className="h-10 w-[23px] shrink-0 overflow-hidden rounded-field"><img src={THUMB} alt="" className="h-full w-full object-cover" style={{ filter: f }} /></span>
+                  <span className="truncate font-mono text-xs text-ink">{name}</span>
                 </div>
               </div>
             ))}
           </div>
           <div className="flex justify-center"><PressBtn at={1.3} bg={EMERALD_GRAD}>{T(l, "Comparer les fichiers", "Compare files")}</PressBtn></div>
           <div className="relative">
-            <div className="md-a absolute inset-x-0 top-3 flex items-center justify-center gap-2 text-[11.5px] font-medium text-[#4a4f5c]" style={{ opacity: 0, ...A("md-flash", 1.6, 1.0) }}>
-              <Spinner color="#10b981" /> {T(l, "Analyse en cours…", "Analyzing…")}
+            <div className="md-a absolute inset-x-0 top-3 flex items-center justify-center gap-2 text-xs font-medium text-ink-muted" style={{ opacity: 0, ...A("md-flash", 1.6, 1.0) }}>
+              <Spinner color="var(--ds-success)" /> {T(l, "Analyse en cours…", "Analyzing…")}
             </div>
-            <div className="md-a flex items-center gap-3 rounded-xl border border-emerald-300/70 bg-emerald-50/80 px-3.5 py-2.5" style={A("md-rise", 2.6)}>
-              <span className="text-[30px] font-bold leading-none tracking-[-0.02em] text-emerald-600">34%</span>
+            <div className="md-a flex items-center gap-3 rounded-control border border-success/30 bg-success/10 px-3.5 py-2.5" style={A("md-rise", 2.6)}>
+              <span className="text-3xl font-bold leading-none tracking-[-0.02em] text-success">34%</span>
               <span className="min-w-0">
-                <span className="block text-[12px] font-semibold text-emerald-700">{T(l, "Fichiers distincts", "Distinct files")}</span>
-                <span className="block truncate text-[9.5px] text-[#605f5f]">{T(l, "Image 41 % (poids 60 %) · Technique 23 % (poids 40 %)", "Image 41% (60% weight) · Technical 23% (40% weight)")}</span>
+                <span className="block text-xs font-semibold text-success">{T(l, "Fichiers distincts", "Distinct files")}</span>
+                <span className="block truncate text-xs text-ink-muted">{T(l, "Image 41 % (poids 60 %) · Technique 23 % (poids 40 %)", "Image 41% (60% weight) · Technical 23% (40% weight)")}</span>
               </span>
             </div>
           </div>
-          <div className="md-a overflow-hidden rounded-xl bg-white text-[10.5px] ring-1 ring-black/[0.06]" style={A("md-rise", 3.1)}>
+          <div className="md-a overflow-hidden rounded-control bg-surface text-xs ring-1 ring-line" style={A("md-rise", 3.1)}>
             {[[T(l, "Encodeur", "Encoder"), "Lavf60.16", "Core Media"], [T(l, "Appareil", "Device"), "—", "iPhone 15"], ["Date", "12/10 18:42", "14/10 09:17"]].map(([c, a1, b1], i) => (
-              <div key={c} className={`md-a grid grid-cols-[0.9fr_1fr_1fr] gap-2 px-3 py-1.5 ${i ? "border-t border-black/[0.05]" : ""}`} style={A("md-rise", 3.2 + i * 0.2)}>
-                <span className="font-medium text-[#8a8f99]">{c}</span>
-                <span className="truncate font-mono text-[#605f5f]">{a1}</span>
-                <span className="truncate font-mono font-semibold text-emerald-600">{b1}</span>
+              <div key={c} className={`md-a grid grid-cols-[0.9fr_1fr_1fr] gap-2 px-3 py-1.5 ${i ? "border-t border-line" : ""}`} style={A("md-rise", 3.2 + i * 0.2)}>
+                <span className="font-medium text-ink-muted">{c}</span>
+                <span className="truncate font-mono text-ink-muted">{a1}</span>
+                <span className="truncate font-mono font-semibold text-success">{b1}</span>
               </div>
             ))}
           </div>
@@ -337,36 +338,36 @@ function ModuleVisual({ k, l }: { k: ModKey; l: L }) {
     case "compressor":
       return (
         <div className="w-full max-w-[440px] space-y-2.5">
-          <div className="md-a flex items-center gap-2.5 rounded-xl bg-white px-3 py-2 ring-1 ring-black/[0.06]" style={A("md-pop", 0.2)}>
-            <span className="h-9 w-[20px] shrink-0 overflow-hidden rounded-[4px]"><img src={THUMB} alt="" className="h-full w-full object-cover" /></span>
-            <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-[#1a1a1a]">reel.mp4</span>
-            <span className="text-[11px] font-semibold text-[#605f5f]">{T(l, "12,4 Mo", "12.4 MB")}</span>
+          <div className="md-a flex items-center gap-2.5 rounded-control bg-surface px-3 py-2 ring-1 ring-line" style={A("md-pop", 0.2)}>
+            <span className="h-9 w-[20px] shrink-0 overflow-hidden rounded-field"><img src={THUMB} alt="" className="h-full w-full object-cover" /></span>
+            <span className="min-w-0 flex-1 truncate font-mono text-xs text-ink">reel.mp4</span>
+            <span className="text-xs font-semibold text-ink-muted">{T(l, "12,4 Mo", "12.4 MB")}</span>
           </div>
           <div className="grid grid-cols-3 gap-1.5">
             {[T(l, "Léger", "Light"), T(l, "Équilibré", "Balanced"), T(l, "Fort", "Strong")].map((lv, i) => (
-              <div key={lv} className="relative rounded-xl bg-white px-2 py-2 text-center ring-1 ring-black/[0.06]">
-                {i === 1 && <span className="md-a absolute inset-0 rounded-xl ring-2 ring-emerald-400 shadow-[0_0_18px_rgba(16,185,129,0.25)]" style={A("md-pop", 0.7)} />}
-                <span className="flex items-center justify-center gap-1 text-[11px] font-semibold text-[#1a1a1a]">
-                  {i === 1 && <span className="md-a h-1.5 w-1.5 rounded-full bg-emerald-500" style={A("md-pop", 0.75)} />}{lv}
+              <div key={lv} className="relative rounded-control bg-surface px-2 py-2 text-center ring-1 ring-line">
+                {i === 1 && <span className="md-a absolute inset-0 rounded-control ring-2 ring-success shadow-1" style={A("md-pop", 0.7)} />}
+                <span className="flex items-center justify-center gap-1 text-xs font-semibold text-ink">
+                  {i === 1 && <span className="md-a h-1.5 w-1.5 rounded-full bg-success" style={A("md-pop", 0.75)} />}{lv}
                 </span>
               </div>
             ))}
           </div>
           <div className="flex justify-center"><PressBtn at={1.2} bg={EMERALD_GRAD}>{T(l, "Compresser", "Compress")}</PressBtn></div>
           <div>
-            <div className="relative mb-1 h-4 text-[10.5px] font-medium">
-              <span className="md-a absolute left-0 text-[#605f5f]" style={{ opacity: 0, ...A("md-flash", 1.4, 1.8) }}>{T(l, "Compression en cours…", "Compressing…")}</span>
-              <span className="md-a absolute left-0 text-emerald-600" style={A("md-rise", 3.2)}>{T(l, "Terminé ✔", "Done ✔")}</span>
+            <div className="relative mb-1 h-4 text-xs font-medium">
+              <span className="md-a absolute left-0 text-ink-muted" style={{ opacity: 0, ...A("md-flash", 1.4, 1.8) }}>{T(l, "Compression en cours…", "Compressing…")}</span>
+              <span className="md-a absolute left-0 text-success" style={A("md-rise", 3.2)}>{T(l, "Terminé ✔", "Done ✔")}</span>
             </div>
-            <span className="block h-1.5 overflow-hidden rounded-full bg-white ring-1 ring-black/[0.05]">
+            <span className="block h-1.5 overflow-hidden rounded-full bg-surface ring-1 ring-line">
               <span className="md-a block h-full rounded-full" style={{ width: "100%", background: EMERALD_GRAD, ...A("md-fill", 1.4, 1.8, { animationTimingFunction: "ease-in-out" }) }} />
             </span>
           </div>
-          <div className="md-a flex items-center gap-2 rounded-xl bg-white px-3 py-2 ring-1 ring-black/[0.06]" style={A("md-rise", 3.4)}>
-            <span className="h-3.5 w-3.5 rounded border-2 border-emerald-500 bg-emerald-500 text-white"><Check className="h-2.5 w-2.5" /></span>
-            <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-[#1a1a1a]">reel.mp4</span>
-            <span className="text-[10.5px] text-[#8a8f99]">{T(l, "12,4 → 3,1 Mo", "12.4 → 3.1 MB")}</span>
-            <span className="md-a rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700" style={A("md-pop", 3.7)}>-75%</span>
+          <div className="md-a flex items-center gap-2 rounded-control bg-surface px-3 py-2 ring-1 ring-line" style={A("md-rise", 3.4)}>
+            <span className="h-3.5 w-3.5 rounded-field border-2 border-success bg-success text-white"><Check className="h-2.5 w-2.5" /></span>
+            <span className="min-w-0 flex-1 truncate font-mono text-xs text-ink">reel.mp4</span>
+            <span className="text-xs text-ink-muted">{T(l, "12,4 → 3,1 Mo", "12.4 → 3.1 MB")}</span>
+            <span className="md-a rounded-full bg-success/15 px-1.5 py-0.5 text-xs font-bold text-success" style={A("md-pop", 3.7)}>-75%</span>
           </div>
         </div>
       );
@@ -377,15 +378,15 @@ function ModuleVisual({ k, l }: { k: ModKey; l: L }) {
         <div className="w-full max-w-[440px] space-y-3">
           <div className="flex items-stretch gap-3">
             <div className="md-a shrink-0" style={A("md-pop", 0.2)}>
-              <span className="block h-[110px] w-[74px] overflow-hidden rounded-[10px] ring-2 ring-white shadow-[0_8px_22px_rgba(20,40,90,0.14)]"><img src={VAR_SRC} alt="" className="h-full w-full object-cover" /></span>
-              <span className="mt-1 block text-center text-[9.5px] font-medium text-[#8a8f99]">{T(l, "Image de référence", "Reference image")}</span>
+              <span className="block h-[110px] w-[74px] overflow-hidden rounded-field ring-2 ring-white shadow-1"><img src={VAR_SRC} alt="" className="h-full w-full object-cover" /></span>
+              <span className="mt-1 block text-center text-xs font-medium text-ink-muted">{T(l, "Image de référence", "Reference image")}</span>
             </div>
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5">
-              <span className="text-[10.5px] font-semibold text-[#605f5f]">{T(l, "Nombre de variations", "Number of variations")}</span>
+              <span className="text-xs font-semibold text-ink-muted">{T(l, "Nombre de variations", "Number of variations")}</span>
               <div className="flex gap-1.5">
                 {[1, 2, 3].map((n) => (
-                  <span key={n} className="relative flex h-7 w-9 items-center justify-center rounded-lg bg-white text-[11.5px] font-semibold text-[#605f5f] ring-1 ring-black/[0.06]">
-                    {n === 2 && <span className="md-a absolute inset-0 rounded-lg" style={{ background: FUCHSIA_GRAD, ...A("md-pop", 0.8) }} />}
+                  <span key={n} className="relative flex h-7 w-9 items-center justify-center rounded-control bg-surface text-xs font-semibold text-ink-muted ring-1 ring-line">
+                    {n === 2 && <span className="md-a absolute inset-0 rounded-control" style={{ background: FUCHSIA_GRAD, ...A("md-pop", 0.8) }} />}
                     <span className={`relative ${n === 2 ? "md-a" : ""}`} style={n === 2 ? A("md-white", 0.8, undefined, { color: "#fff" }) : undefined}>{n}</span>
                   </span>
                 ))}
@@ -396,14 +397,14 @@ function ModuleVisual({ k, l }: { k: ModKey; l: L }) {
           <div className="mx-auto grid max-w-[200px] grid-cols-2 gap-2">
             {VAR_OUT.map((src, i) => (
               <div key={i} className="relative">
-                <span className="relative block aspect-[3/4] overflow-hidden rounded-[9px] bg-[#ece8fb]">
+                <span className="relative block aspect-[3/4] overflow-hidden rounded-field bg-accent/10">
                   <span className="md-a absolute inset-0 overflow-hidden" style={{ opacity: 0, ...A("md-flash", 1.6, 1.8) }}>
                     <span className="md-shimmer absolute inset-y-0 -left-1/2 w-1/2" style={{ background: "linear-gradient(90deg,transparent,rgba(255,255,255,0.7),transparent)" }} />
                   </span>
                   <img src={src} alt="" className="md-a absolute inset-0 h-full w-full object-cover"
                     style={{ objectPosition: "50% 30%", ...A("md-pop", 3.3 + i * 0.25) }} />
                 </span>
-                <span className="mt-1 block text-center text-[9.5px] font-medium text-[#8a8f99]">Variation {i + 1}</span>
+                <span className="mt-1 block text-center text-xs font-medium text-ink-muted">Variation {i + 1}</span>
               </div>
             ))}
           </div>
@@ -414,21 +415,21 @@ function ModuleVisual({ k, l }: { k: ModKey; l: L }) {
     case "detection":
       return (
         <div className="w-full max-w-[400px] space-y-2.5">
-          <div className="md-a flex items-center gap-2.5 rounded-xl bg-white px-3 py-2 ring-1 ring-black/[0.06]" style={A("md-pop", 0.2)}>
-            <span className="h-8 w-8 shrink-0 overflow-hidden rounded-[6px]"><img src={REF} alt="" className="h-full w-full object-cover" /></span>
-            <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-[#1a1a1a]">IMG_2041.png</span>
+          <div className="md-a flex items-center gap-2.5 rounded-control bg-surface px-3 py-2 ring-1 ring-line" style={A("md-pop", 0.2)}>
+            <span className="h-8 w-8 shrink-0 overflow-hidden rounded-field"><img src={REF} alt="" className="h-full w-full object-cover" /></span>
+            <span className="min-w-0 flex-1 truncate font-mono text-xs text-ink">IMG_2041.png</span>
           </div>
-          <div className="overflow-hidden rounded-xl bg-white text-[11.5px] shadow-[0_8px_22px_rgba(20,40,90,0.08)] ring-1 ring-black/[0.06]">
+          <div className="overflow-hidden rounded-control bg-surface text-xs shadow-1 ring-1 ring-line">
             {[
               { k: T(l, "Logiciel", "Software"), ai: T(l, "Générateur IA", "AI generator"), hu: "—", ok: false },
               { k: "C2PA", ai: T(l, "signé IA", "AI-signed"), hu: T(l, "retiré", "removed"), ok: true },
               { k: "EXIF", ai: T(l, "vide", "empty"), hu: "iPhone 15", ok: true },
             ].map((r, i) => (
-              <div key={r.k} className={`flex items-center justify-between px-3.5 py-2.5 ${i ? "border-t border-black/[0.05]" : ""}`}>
-                <span className="font-medium text-[#8a8f99]">{r.k}</span>
+              <div key={r.k} className={`flex items-center justify-between px-3.5 py-2.5 ${i ? "border-t border-line" : ""}`}>
+                <span className="font-medium text-ink-muted">{r.k}</span>
                 <span className="relative h-4 min-w-[96px] text-right">
-                  <span className="md-a md-strike absolute right-0 whitespace-nowrap text-rose-500" style={{ opacity: 0, ...A("md-strikeout", 1.6 + i * 0.35, 1.2) }}>{r.ai}</span>
-                  <span className={`md-a absolute right-0 flex items-center gap-1 whitespace-nowrap font-semibold ${r.ok ? "text-[#6366F1]" : "text-[#1a1a1a]"}`} style={A("md-pop", 2.85 + i * 0.35)}>
+                  <span className="md-a md-strike absolute right-0 whitespace-nowrap text-danger" style={{ opacity: 0, ...A("md-strikeout", 1.6 + i * 0.35, 1.2) }}>{r.ai}</span>
+                  <span className={`md-a absolute right-0 flex items-center gap-1 whitespace-nowrap font-semibold ${r.ok ? "text-primary" : "text-ink"}`} style={A("md-pop", 2.85 + i * 0.35)}>
                     {r.ok && <Check />}{r.hu}
                   </span>
                 </span>
@@ -436,7 +437,7 @@ function ModuleVisual({ k, l }: { k: ModKey; l: L }) {
             ))}
           </div>
           <div className="flex justify-center"><PressBtn at={1.2} bg={INDIGO_GRAD}>{T(l, "Masquer la signature IA", "Mask the AI signature")}</PressBtn></div>
-          <div className="md-a rounded-xl border border-[#6366F1]/30 bg-[#6366F1]/[0.06] px-3 py-2 text-center text-[10.5px] font-medium text-[#4f46e5]" style={A("md-rise", 4.1)}>
+          <div className="md-a rounded-control border border-primary/30 bg-primary/[0.06] px-3 py-2 text-center text-xs font-medium text-primary" style={A("md-rise", 4.1)}>
             {T(l, "✓ 1 fichier traité, métadonnées effacées et réécrites.", "✓ 1 file processed — metadata wiped and rewritten.")}
           </div>
         </div>
@@ -465,19 +466,18 @@ function ModItem({ m, l, active, onClick }: { m: (typeof MODS)[number]; l: L; ac
       type="button"
       onClick={onClick}
       aria-expanded={active}
-      className={`flex w-full items-center gap-3.5 rounded-2xl border px-4 py-3.5 text-left transition duration-200 ${
-        active ? "bento-glass bento-tab !border-[#4f7bff]/40" : "border-transparent hover:bg-white/40"
+      className={`flex w-full items-center gap-3.5 rounded-card border px-4 py-3.5 text-left transition duration-200 ${
+        active ? "bento-glass bento-tab !border-primary/40" : "border-transparent hover:bg-surface/40"
       }`}
     >
       <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] transition ${active ? "text-white shadow-[0_6px_16px_rgba(90,90,240,0.35)]" : "bg-white text-[#4f7bff] ring-1 ring-black/[0.06]"}`}
-        style={active ? { background: CTA_GRAD } : undefined}
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-field transition ${active ? "bg-primary text-white shadow-1" : "bg-surface text-primary ring-1 ring-line"}`}
       >
         {m.icon}
       </span>
       <span className="min-w-0">
-        <span className="block text-[15.5px] font-semibold text-[#1a1a1a]">{m.name[l]}</span>
-        <span className="block truncate text-[13.5px] text-[#605f5f]">{m.line[l]}</span>
+        <span className="block text-base font-semibold text-ink">{m.name[l]}</span>
+        <span className="block truncate text-sm text-ink-muted">{m.line[l]}</span>
       </span>
     </button>
   );
@@ -485,14 +485,14 @@ function ModItem({ m, l, active, onClick }: { m: (typeof MODS)[number]; l: L; ac
 
 /* Le paragraphe explicatif, posé sous le panneau (fondu au changement d'onglet). */
 function ModText({ k, l }: { k: ModKey; l: L }) {
-  return <p key={k} className="duup-fade text-[17px] font-medium leading-relaxed text-[#2a2e38] sm:text-[18px]">{MOD_COPY[k][l]}</p>;
+  return <p key={k} className="duup-fade text-lg font-medium leading-relaxed text-ink sm:text-lg">{MOD_COPY[k][l]}</p>;
 }
 
 /* Le panneau d'aperçu (fond blanc, bordure légère, zone visuelle texturée). */
 function Preview({ k, l, tall, cycle }: { k: ModKey; l: L; tall?: boolean; cycle: number }) {
   return (
-    <div className="bento-glass overflow-hidden rounded-2xl p-2">
-      <div key={`${k}-${cycle}`} className={`bento-visual duup-fade flex items-center justify-center rounded-xl p-6 ${tall ? "h-[360px] overflow-hidden" : "min-h-[240px]"}`}>
+    <div className="bento-glass overflow-hidden rounded-card p-2">
+      <div key={`${k}-${cycle}`} className={`bento-visual duup-fade flex items-center justify-center rounded-control p-6 ${tall ? "h-[360px] overflow-hidden" : "min-h-[240px]"}`}>
         <ModuleVisual k={k} l={l} />
       </div>
     </div>
@@ -513,7 +513,7 @@ export function ModulesBento({ locale: l }: { locale: L }) {
   return (
     /* Fond bleuté à halos, coins arrondis en haut ; le bas est recouvert par la
        section Agences (coins arrondis aussi). */
-    <section ref={viewRef} className={`relative z-10 rounded-t-[40px] px-6 pb-32 pt-20 sm:pb-36 sm:pt-24 ${inView ? "" : "anim-paused"}`} style={{ background: MODULES_BG }}>
+    <section ref={viewRef} className={`relative z-10 rounded-t-card px-6 pb-32 pt-20 sm:pb-36 sm:pt-24 ${inView ? "" : "anim-paused"}`} style={{ background: MODULES_BG }}>
       <LiquidGlassDefs />
       <div className="mx-auto max-w-6xl">
         <div className="mx-auto max-w-2xl text-center">

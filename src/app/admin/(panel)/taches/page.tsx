@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { authUsers, jobsBreakdown, recentJobs } from "@/lib/admin/data";
-import { PAGE, PageHeader, Card, Stat, JobStatus, Empty, ClientLink, Table, TD, ago, fmtDate, kindLabel } from "@/app/admin/ui";
+import { PAGE, PageHeader, Card, Stat, JobStatus, Empty, ClientLink, Table, TD, ago, fmtDate, kindLabel, tabClass } from "@/app/admin/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +39,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { f?: 
         <Card title="Par type — 24 h" className="mt-6">
           <Table head={["Type", "Total", "Réussies", "Échouées", "Interrompues", "Arrêtées", "En cours"]}>
             {day.map((d) => (
-              <tr key={d.kind}><td className={`${TD} text-[var(--app-text)]`}>{kindLabel(d.kind)}</td><td className={TD}>{d.total}</td><td className={TD}>{d.done}</td><td className={TD} style={d.failed ? { color: "#ef4444" } : {}}>{d.failed}</td><td className={TD}>{d.interrupted}</td><td className={TD}>{d.stopped}</td><td className={TD}>{d.running}</td></tr>
+              <tr key={d.kind}><td className={`${TD} text-ink`}>{kindLabel(d.kind)}</td><td className={TD}>{d.total}</td><td className={TD}>{d.done}</td><td className={`${TD} ${d.failed ? "text-danger" : ""}`}>{d.failed}</td><td className={TD}>{d.interrupted}</td><td className={TD}>{d.stopped}</td><td className={TD}>{d.running}</td></tr>
             ))}
           </Table>
         </Card>
@@ -48,7 +48,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { f?: 
       <Card
         className="mt-6"
         title={`7 derniers jours — ${jobs.length}${jobs.length >= 300 ? "+" : ""} tâche(s)`}
-        right={<div className="flex gap-2">{FILTERS.map((x) => <Link key={x.k} href={`/admin/taches?f=${x.k}`} className="dash-btn" style={f.k === x.k ? { color: "var(--app-text)", borderColor: "var(--app-accent)" } : {}}>{x.label}</Link>)}</div>}
+        right={<div className="flex gap-2">{FILTERS.map((x) => <Link key={x.k} href={`/admin/taches?f=${x.k}`} className={tabClass(f.k === x.k)}>{x.label}</Link>)}</div>}
       >
         {jobs.length === 0 ? <Empty>Rien ici sur les 7 derniers jours.</Empty> : (
           <Table head={["Quand", "Client", "Type", "Issue", "Livré", "Rendu", "Détail"]}>

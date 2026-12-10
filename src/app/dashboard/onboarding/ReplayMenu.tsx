@@ -10,6 +10,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/context";
+import { Button, cardClasses } from "@/components/ui";
 import { REPLAYABLE_COACHES } from "./modules";
 import { useOnboarding } from "./OnboardingProvider";
 import { PARCOURS } from "./parcours";
@@ -30,35 +31,32 @@ export default function ReplayMenu({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4"
-      style={{ background: "rgba(6,9,24,0.78)", backdropFilter: "blur(6px)" }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+      style={{ backdropFilter: "blur(6px)" }}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl rounded-2xl overflow-hidden"
-        style={{
-          background: "var(--app-surface)",
-          border: "1px solid rgba(99,102,241,0.25)",
-          boxShadow: "0 24px 80px rgba(0,0,0,0.6), 0 0 60px rgba(99,102,241,0.10)",
-        }}
+        className="w-full max-w-xl rounded-card overflow-hidden border border-line bg-surface shadow-2"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-7 pt-6 pb-4 flex items-start justify-between">
           <div>
-            <h2 className="text-xl font-semibold text-[var(--app-text)] tracking-tight">
+            <h2 className="text-xl font-semibold text-ink tracking-tight">
               {t("onb.replayTitle")}
             </h2>
-            <p className="text-sm text-[var(--app-text-faint)] mt-1">{t("onb.replaySubtitle")}</p>
+            <p className="text-sm text-ink-muted mt-1">{t("onb.replaySubtitle")}</p>
           </div>
-          <button
+          <Button
+            variant="secondary"
+            iconOnly
             onClick={onClose}
-            className="text-[var(--app-text-faint)] hover:text-[var(--app-text-muted)] transition h-8 w-8 flex items-center justify-center rounded-lg hover:bg-[var(--app-surface)] shrink-0"
+            className="shrink-0"
             aria-label={t("common.close")}
           >
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M18 6L6 18M6 6l12 12" />
             </svg>
-          </button>
+          </Button>
         </div>
 
         <div className="px-7 pb-7 space-y-3">
@@ -68,15 +66,9 @@ export default function ReplayMenu({ onClose }: { onClose: () => void }) {
               replayOverview();
               onClose();
             }}
-            className="group w-full rounded-xl p-4 text-left transition-all flex items-center gap-3"
-            style={{ background: "rgba(99,102,241,0.06)", border: "1px solid rgba(99,102,241,0.20)" }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(99,102,241,0.45)"; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(99,102,241,0.20)"; }}
+            className={cardClasses({ padding: "sm", interactive: true, className: "group w-full text-left flex items-center gap-3" })}
           >
-            <div
-              className="h-9 w-9 rounded-lg flex items-center justify-center shrink-0"
-              style={{ background: "rgba(99,102,241,0.12)", border: "1px solid rgba(99,102,241,0.30)", color: "#818CF8" }}
-            >
+            <div className="h-9 w-9 rounded-control flex items-center justify-center shrink-0 border border-primary/30 bg-primary/10 text-primary">
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <rect x="3" y="3" width="7" height="7" rx="1.5" />
                 <rect x="14" y="3" width="7" height="7" rx="1.5" />
@@ -85,10 +77,10 @@ export default function ReplayMenu({ onClose }: { onClose: () => void }) {
               </svg>
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-[var(--app-text)]">{t("onb.replayOverview")}</h3>
-              <p className="text-xs text-[var(--app-text-faint)] mt-0.5 leading-relaxed">{t("onb.replayOverviewDesc")}</p>
+              <h3 className="text-sm font-semibold text-ink">{t("onb.replayOverview")}</h3>
+              <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">{t("onb.replayOverviewDesc")}</p>
             </div>
-            <span className="ml-auto text-sm opacity-0 group-hover:opacity-100 transition text-indigo-300">→</span>
+            <span className="ml-auto text-sm opacity-0 group-hover:opacity-100 transition text-primary">→</span>
           </button>
 
           {/* Per-module */}
@@ -100,21 +92,18 @@ export default function ReplayMenu({ onClose }: { onClose: () => void }) {
                   replayModule(m.key);
                   onClose();
                 }}
-                className="group rounded-xl p-4 text-left transition-all"
-                style={{ background: m.accentBg.replace("0.10", "0.05"), border: `1px solid ${m.accentBorder.replace("0.30", "0.18")}` }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = m.accentBorder; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = m.accentBorder.replace("0.30", "0.18"); }}
+                className={cardClasses({ padding: "sm", interactive: true, className: "group text-left" })}
               >
                 <div className="flex items-start gap-3">
                   <div
-                    className="h-9 w-9 rounded-lg flex items-center justify-center shrink-0"
+                    className="h-9 w-9 rounded-control flex items-center justify-center shrink-0"
                     style={{ background: m.accentBg, border: `1px solid ${m.accentBorder}`, color: m.accent }}
                   >
                     {m.icon}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-semibold text-[var(--app-text)]">{t(`onb.modules.${m.i18n}.name`)}</h3>
-                    <p className="text-xs text-[var(--app-text-faint)] mt-1 leading-relaxed">{t(`onb.modules.${m.i18n}.tagline`)}</p>
+                    <h3 className="text-sm font-semibold text-ink">{t(`onb.modules.${m.i18n}.name`)}</h3>
+                    <p className="text-xs text-ink-muted mt-1 leading-relaxed">{t(`onb.modules.${m.i18n}.tagline`)}</p>
                   </div>
                   <span className="text-sm opacity-0 group-hover:opacity-100 transition shrink-0 mt-1" style={{ color: m.accent }}>→</span>
                 </div>
@@ -122,21 +111,18 @@ export default function ReplayMenu({ onClose }: { onClose: () => void }) {
             ))}
             <button
               onClick={replayEditor}
-              className="group rounded-xl p-4 text-left transition-all"
-              style={{ background: "rgba(139,92,246,0.05)", border: "1px solid rgba(139,92,246,0.18)" }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(139,92,246,0.30)"; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(139,92,246,0.18)"; }}
+              className={cardClasses({ padding: "sm", interactive: true, className: "group text-left" })}
             >
               <div className="flex items-start gap-3">
-                <div className="h-9 w-9 rounded-lg flex items-center justify-center shrink-0 bg-white" style={{ border: "1px solid rgba(139,92,246,0.30)" }}>
+                <div className="h-9 w-9 rounded-control flex items-center justify-center shrink-0 bg-white border border-accent/30">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/claude-color.svg" alt="" className="h-5 w-5" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-sm font-semibold text-[var(--app-text)]">{t("onb.replayAiEditor")}</h3>
-                  <p className="text-xs text-[var(--app-text-faint)] mt-1 leading-relaxed">{t("onb.replayAiEditorDesc")}</p>
+                  <h3 className="text-sm font-semibold text-ink">{t("onb.replayAiEditor")}</h3>
+                  <p className="text-xs text-ink-muted mt-1 leading-relaxed">{t("onb.replayAiEditorDesc")}</p>
                 </div>
-                <span className="text-sm opacity-0 group-hover:opacity-100 transition shrink-0 mt-1" style={{ color: "#8B5CF6" }}>→</span>
+                <span className="text-sm opacity-0 group-hover:opacity-100 transition shrink-0 mt-1 text-accent">→</span>
               </div>
             </button>
           </div>

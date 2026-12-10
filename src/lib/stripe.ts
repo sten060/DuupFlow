@@ -68,7 +68,8 @@ export function planFromPriceId(priceId: string | null | undefined): PaidPlan | 
 /** Montants (centimes) → plan, filet quand un price ID n'est pas configuré. */
 export function planFromAmount(unitAmount: number | null | undefined): PaidPlan | null {
   switch (unitAmount) {
-    case 24900: case 211200: return "agency";
+    // Agence : 199 € / 1 692 € (déc. 2026) ; 249 € / 2 112 € = ancien prix, gardé par sécurité.
+    case 24900: case 211200: case 19900: case 169200: return "agency";
     case 9900: case 84000: return "pro";
     case 3900: case 33600: return "solo";
     case 1900: case 15600: return "starter";

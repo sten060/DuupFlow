@@ -13,6 +13,7 @@ const ALLOWED_PLATFORMS = new Set([
   "instagram", "threads", "reddit", "tiktok", "x",
   "youtube", "facebook", "linkedin", "snapchat", "other",
 ]);
+const ALLOWED_VOLUMES = new Set(["15-30", "30-60", "60-120", "120-250", "250-500", "500-1000", "1000-2000", "2000+"]);
 const ALLOWED_SOURCES = new Set([
   "youtube", "telegram", "friend", "already_knew",
   "tiktok", "instagram", "google", "ai", "other",
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: t("errors.auth.notAuthenticated") }, { status: 401 });
 
-  const { firstName, agencyName, affiliateCode, platforms, source, selectedPlan } = await req.json();
+  const { firstName, agencyName, affiliateCode, platforms, source, selectedPlan, weeklyVolume } = await req.json();
   if (!firstName?.trim() || !agencyName?.trim()) {
     return NextResponse.json({ error: t("errors.support.fieldsRequired") }, { status: 400 });
   }
@@ -129,6 +130,18 @@ export async function POST(req: NextRequest) {
       .eq("id", user.id);
     if (pendingErr) {
       console.error("[onboarding] pending_plan update failed (migration 048?):", pendingErr.message);
+    }
+  }
+
+  // Volume par semaine : update SÉPARÉ, comme pending_plan — si la migration
+  // 066 n'est pas encore appliquée, l'erreur reste ici et ne bloque pas l'inscription.
+  if (typeof weeklyVolume === "string" && ALLOWED_VOLUMES.has(weeklyVolume)) {
+    const { error: volErr } = await admin
+      .from("profiles")
+      .update({ onboarding_weekly_volume: weeklyVolume })
+      .eq("id", user.id);
+    if (volErr) {
+      console.error("[onboarding] weekly volume update failed (migration 066?):", volErr.message);
     }
   }
 

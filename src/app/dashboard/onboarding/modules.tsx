@@ -27,6 +27,7 @@ export type OnboardingModule = {
   route: string;
   /** Namespace under `onb.modules.*` / `onb.coach.*`. */
   i18n: string;
+  /** Couleur du module — TOUJOURS un token (var(--ds-…)), jamais un hex. */
   accent: string;
   accentBg: string;
   accentBorder: string;
@@ -68,9 +69,9 @@ export const ONBOARDING_MODULES: OnboardingModule[] = [
     key: "images",
     route: "/dashboard/images",
     i18n: "images",
-    accent: "#C026D3",
-    accentBg: "rgba(192,38,211,0.10)",
-    accentBorder: "rgba(192,38,211,0.30)",
+    accent: "var(--ds-accent)",
+    accentBg: "rgb(var(--ds-accent-rgb) / 0.10)",
+    accentBorder: "rgb(var(--ds-accent-rgb) / 0.30)",
     icon: IconImages,
     steps: [
       { target: ["img-dropzone"],              titleKey: "onb.coach.images.s1t", bodyKey: "onb.coach.images.s1b", placement: "right" },
@@ -83,9 +84,9 @@ export const ONBOARDING_MODULES: OnboardingModule[] = [
     key: "videos",
     route: "/dashboard/videos",
     i18n: "videos",
-    accent: "#6366F1",
-    accentBg: "rgba(99,102,241,0.10)",
-    accentBorder: "rgba(99,102,241,0.30)",
+    accent: "var(--ds-primary)",
+    accentBg: "rgb(var(--ds-primary-rgb) / 0.10)",
+    accentBorder: "rgb(var(--ds-primary-rgb) / 0.30)",
     icon: IconVideos,
     steps: [
       { target: ["video-mode-simple", "video-mode-advanced"], titleKey: "onb.coach.videos.s1t", bodyKey: "onb.coach.videos.s1b", placement: "below" },
@@ -98,9 +99,9 @@ export const ONBOARDING_MODULES: OnboardingModule[] = [
     key: "similarity",
     route: "/dashboard/similarity",
     i18n: "similarity",
-    accent: "#10B981",
-    accentBg: "rgba(16,185,129,0.10)",
-    accentBorder: "rgba(16,185,129,0.30)",
+    accent: "var(--ds-success)",
+    accentBg: "rgb(var(--ds-success-rgb) / 0.10)",
+    accentBorder: "rgb(var(--ds-success-rgb) / 0.30)",
     icon: IconSimilarity,
     steps: [
       { target: ["sim-file1-dropzone", "sim-file2-dropzone"], titleKey: "onb.coach.similarity.s1t", bodyKey: "onb.coach.similarity.s1b", placement: "below" },
@@ -111,9 +112,9 @@ export const ONBOARDING_MODULES: OnboardingModule[] = [
     key: "generate",
     route: "/dashboard/generate",
     i18n: "generate",
-    accent: "#38BDF8",
-    accentBg: "rgba(56,189,248,0.10)",
-    accentBorder: "rgba(56,189,248,0.30)",
+    accent: "var(--ds-primary)",
+    accentBg: "rgb(var(--ds-primary-rgb) / 0.10)",
+    accentBorder: "rgb(var(--ds-primary-rgb) / 0.30)",
     icon: IconGenerate,
     steps: [
       { target: ["gen-dropzone"],    titleKey: "onb.coach.generate.s1t", bodyKey: "onb.coach.generate.s1b", placement: "below" },
@@ -135,9 +136,9 @@ const EXTRA_COACHES: OnboardingModule[] = [
     key: "workspaces",
     route: "/dashboard/workspaces",
     i18n: "workspaces",
-    accent: "#6366F1",
-    accentBg: "rgba(99,102,241,0.10)",
-    accentBorder: "rgba(99,102,241,0.30)",
+    accent: "var(--ds-primary)",
+    accentBg: "rgb(var(--ds-primary-rgb) / 0.10)",
+    accentBorder: "rgb(var(--ds-primary-rgb) / 0.30)",
     icon: IconVideos,
     steps: [
       { target: ["ws-add"],   titleKey: "onb.coach.workspaces.s1t", bodyKey: "onb.coach.workspaces.s1b", placement: "below" },
@@ -151,9 +152,9 @@ const EXTRA_COACHES: OnboardingModule[] = [
     key: "import",
     route: "/dashboard/import",
     i18n: "import",
-    accent: "#8B5CF6",
-    accentBg: "rgba(139,92,246,0.10)",
-    accentBorder: "rgba(139,92,246,0.30)",
+    accent: "var(--ds-accent)",
+    accentBg: "rgb(var(--ds-accent-rgb) / 0.10)",
+    accentBorder: "rgb(var(--ds-accent-rgb) / 0.30)",
     icon: IconVideos,
     steps: [
       { target: ["scrape-url"],     titleKey: "onb.coach.import.s1t", bodyKey: "onb.coach.import.s1b", placement: "below" },
@@ -165,9 +166,9 @@ const EXTRA_COACHES: OnboardingModule[] = [
     key: "videos-simple",
     route: "/dashboard/videos/simple",
     i18n: "videosSimple",
-    accent: "#6366F1",
-    accentBg: "rgba(99,102,241,0.10)",
-    accentBorder: "rgba(99,102,241,0.30)",
+    accent: "var(--ds-primary)",
+    accentBg: "rgb(var(--ds-primary-rgb) / 0.10)",
+    accentBorder: "rgb(var(--ds-primary-rgb) / 0.30)",
     icon: IconVideos,
     steps: [
       { target: ["video-dropzone"],              titleKey: "onb.coach.videosSimple.s1t", bodyKey: "onb.coach.videosSimple.s1b", placement: "right" },
@@ -187,9 +188,9 @@ const EXTRA_COACHES: OnboardingModule[] = [
     key: "videos-ai",
     route: "/dashboard/videos/ai",
     i18n: "videosAi",
-    accent: "#C026D3",
-    accentBg: "rgba(192,38,211,0.10)",
-    accentBorder: "rgba(192,38,211,0.30)",
+    accent: "var(--ds-accent)",
+    accentBg: "rgb(var(--ds-accent-rgb) / 0.10)",
+    accentBorder: "rgb(var(--ds-accent-rgb) / 0.30)",
     icon: IconGenerate,
     steps: [
       { target: ["aidup-demo"],        titleKey: "onb.coach.videosAi.s1t", bodyKey: "onb.coach.videosAi.s1b", placement: "below" },
@@ -205,9 +206,9 @@ const EXTRA_COACHES: OnboardingModule[] = [
     key: "videos-advanced",
     route: "/dashboard/videos/advanced",
     i18n: "videosAdvanced",
-    accent: "#6366F1",
-    accentBg: "rgba(99,102,241,0.10)",
-    accentBorder: "rgba(99,102,241,0.30)",
+    accent: "var(--ds-primary)",
+    accentBg: "rgb(var(--ds-primary-rgb) / 0.10)",
+    accentBorder: "rgb(var(--ds-primary-rgb) / 0.30)",
     icon: IconVideos,
     steps: [
       { target: ["vadv-dropzone"], titleKey: "onb.coach.videosAdvanced.s1t", bodyKey: "onb.coach.videosAdvanced.s1b", placement: "right" },

@@ -50,11 +50,34 @@ interface LanguageProviderProps {
    * Used inside /dashboard/* where the user picks the language manually.
    */
   initialLocale?: Locale;
+  /**
+   * Storage-driven mode only: the language the server read from the
+   * `duupflow_ui_lang` cookie (mirror of localStorage). Used for the first
+   * render so the dashboard no longer flashes in English before mount.
+   */
+  storageHint?: Locale;
 }
 
-export function LanguageProvider({ children, initialLocale }: LanguageProviderProps) {
+/* Miroir de localStorage("duupflow_ui_lang") lisible par le serveur. Distinct de
+   duupflow_lang (réservé au choix EXPLICITE, lu par la redirection géo). */
+const UI_LANG_COOKIE = "duupflow_ui_lang";
+function writeUiLangCookie(locale: Locale) {
+  try {
+    document.cookie = `${UI_LANG_COOKIE}=${locale}; Path=/; Max-Age=${COOKIE_MAX_AGE}; SameSite=Lax`;
+  } catch {}
+}
+
+/** Remplace les {variables} d'un texte traduit. */
+function interpolate(value: string, vars?: Record<string, string | number>): string {
+  if (!vars) return value;
+  let out = value;
+  Object.entries(vars).forEach(([k, v]) => { out = out.replace(`{${k}}`, String(v)); });
+  return out;
+}
+
+export function LanguageProvider({ children, initialLocale, storageHint }: LanguageProviderProps) {
   const urlDriven = initialLocale !== undefined;
-  const [locale, setLocaleState] = useState<Locale>(initialLocale ?? "en");
+  const [locale, setLocaleState] = useState<Locale>(initialLocale ?? storageHint ?? "en");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -74,6 +97,7 @@ export function LanguageProvider({ children, initialLocale }: LanguageProviderPr
       try {
         localStorage.setItem("duupflow_lang", initialLocale!);
       } catch {}
+      writeUiLangCookie(initialLocale!);
       document.documentElement.lang = initialLocale!;
       setMounted(true);
       return;
@@ -82,6 +106,7 @@ export function LanguageProvider({ children, initialLocale }: LanguageProviderPr
     const saved = localStorage.getItem("duupflow_lang") as Locale | null;
     if (saved === "fr" || saved === "en") {
       setLocaleState(saved);
+      writeUiLangCookie(saved);
       document.documentElement.lang = saved;
     }
     setMounted(true);
@@ -94,6 +119,7 @@ export function LanguageProvider({ children, initialLocale }: LanguageProviderPr
         localStorage.setItem("duupflow_lang", newLocale);
       } catch {}
       writeLangCookie(newLocale);
+      writeUiLangCookie(newLocale);
       if (typeof document !== "undefined") document.documentElement.lang = newLocale;
     },
     []
@@ -106,22 +132,24 @@ export function LanguageProvider({ children, initialLocale }: LanguageProviderPr
         // Fallback to English
         value = getNestedValue(translations.en as Record<string, unknown>, key);
       }
-      if (vars) {
-        Object.entries(vars).forEach(([k, v]) => {
-          value = value.replace(`{${k}}`, String(v));
-        });
-      }
-      return value;
+      return interpolate(value, vars);
     },
     [locale]
   );
 
   // In URL-driven mode the SSR/initial render is already correct → no flash.
   // In storage-driven mode we render with EN until mount to avoid hydration mismatch.
-  const effectiveLocale: Locale = urlDriven ? locale : (mounted ? locale : "en");
+  // Avant le montage : la langue lue côté serveur (cookie miroir) si on l'a,
+  // sinon EN. Les {variables} sont toujours remplacées (bug « (max {max}) »).
+  const preMount: Locale = storageHint ?? "en";
+  const effectiveLocale: Locale = urlDriven ? locale : (mounted ? locale : preMount);
   const effectiveT = (urlDriven || mounted)
     ? t
-    : (key: string) => getNestedValue(translations.en as Record<string, unknown>, key);
+    : (key: string, vars?: Record<string, string | number>) => {
+        let value = getNestedValue(translations[preMount] as Record<string, unknown>, key);
+        if (value === key) value = getNestedValue(translations.en as Record<string, unknown>, key);
+        return interpolate(value, vars);
+      };
 
   const contextValue: I18nContextType = {
     locale: effectiveLocale,

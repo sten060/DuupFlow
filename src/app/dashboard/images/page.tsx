@@ -12,9 +12,9 @@ export default async function ImagesPage({ searchParams }: { searchParams?: { ok
 
   return (
     <main className="relative p-6 space-y-8">
-      {/* Fond rose flouté */}
+      {/* Halo flouté de marque */}
       <div className="fixed top-0 left-56 right-0 h-[500px] pointer-events-none"
-           style={{ background: "radial-gradient(800px 400px at 50% -100px, rgba(192,38,211,.10), transparent 70%)" }} />
+           style={{ background: "radial-gradient(800px 400px at 50% -100px, rgb(var(--ds-primary-rgb) / .08), transparent 70%)" }} />
       <Toasts ok={ok} err={err} />
 
       <ImageFormClient initialImages={initialImages} />

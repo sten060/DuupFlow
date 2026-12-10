@@ -3,6 +3,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { RETENTION_MS } from "@/lib/api-storage";
+import { fireJobWebhook } from "@/lib/api-webhooks";
 
 export type JobStatus = "queued" | "processing" | "completed" | "failed";
 
@@ -62,6 +63,8 @@ export async function updateJob(
 ): Promise<void> {
   const admin = createAdminClient();
   await admin.from("api_jobs").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", jobId);
+  // Job terminé → webhook éventuel du client (en arrière-plan, ne bloque pas).
+  if (patch.status === "completed" || patch.status === "failed") void fireJobWebhook(jobId);
 }
 
 /** Delete job rows past their expiry (their files are cleaned separately). */
@@ -122,6 +125,7 @@ export async function reapStaleJobs(staleMs = 5 * 60 * 1000): Promise<void> {
         .update({ status: "failed", error: "Job timed out or the server restarted mid-processing.", updated_at: new Date().toISOString() })
         .eq("id", j.id)
         .eq("status", "processing");
+      void fireJobWebhook(j.id);
     }
   }
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "@/components/LocaleLink";
+import { Button, Card } from "@/components/ui";
 import { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
-import { CTA_GRAD, GradText, Label, NavPill, Footer, SmoothScroll, Brand, FlipInner, SECTION_LEAD, SECTION_TITLE, SECTION_TITLE_STYLE } from "@/components/landing/shell";
+import { GradText, Label, NavPill, Footer, SmoothScroll, Brand, SECTION_LEAD, SECTION_TITLE, SECTION_TITLE_STYLE } from "@/components/landing/shell";
 import FeatureSections from "@/components/landing/FeatureSections";
 import PartnersSection from "@/components/landing/PartnersSection";
 import AskAI from "@/components/landing/AskAI";
@@ -67,7 +67,7 @@ function FloatingSocials() {
         <div key={s.key} className={`absolute ${s.pos} ${s.anim}`} style={{ animationDelay: s.delay }}>
           <div
             ref={(el) => { refs.current[i] = el; }}
-            className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-[0_16px_40px_rgba(20,40,90,0.14)] ring-1 ring-black/[0.05] transition-transform duration-500 ease-out"
+            className="flex h-16 w-16 items-center justify-center rounded-card border border-line bg-surface shadow-2 transition-transform duration-500 ease-out"
           >
             <img src={s.src} alt={s.alt} className="h-10 w-10 object-contain" />
           </div>
@@ -86,13 +86,13 @@ function Hero() {
       <div aria-hidden className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
         {/* base : blanc en haut → bleu ciel au milieu → clair en bas (transition propre) */}
         {/* champ bleu → violet (même dégradé que le fond de page, continuité avec la vague) */}
-        <div className="absolute inset-0" style={{ background: "linear-gradient(to right, #b8d0ff 0%, #c6bcf5 100%)" }} />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(to right, rgb(var(--ds-primary-rgb) / 0.36) 0%, rgb(var(--ds-accent-rgb) / 0.36) 100%), var(--ds-bg)" }} />
         {/* voile blanc en haut (zone titre) qui se fond vers le champ coloré */}
-        <div className="absolute inset-0" style={{ background: "linear-gradient(180deg,#ffffff 0%,#ffffff 34%,rgba(255,255,255,0) 60%)" }} />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, var(--ds-bg) 0%, var(--ds-bg) 34%, rgb(var(--ds-bg-rgb) / 0) 60%)" }} />
         {/* halos (couleurs logo) */}
-        <div className="lunera-blob-1 absolute bottom-[60px] left-[2%] h-[360px] w-[520px] rounded-full" style={{ background: "radial-gradient(circle, rgba(79,123,255,0.30), transparent 62%)", filter: "blur(60px)" }} />
-        <div className="lunera-blob-2 absolute bottom-[30px] left-[36%] h-[400px] w-[560px] rounded-full" style={{ background: "radial-gradient(circle, rgba(124,92,255,0.22), transparent 62%)", filter: "blur(66px)" }} />
-        <div className="lunera-blob-3 absolute bottom-[70px] right-[2%] h-[360px] w-[500px] rounded-full" style={{ background: "radial-gradient(circle, rgba(120,190,255,0.30), transparent 62%)", filter: "blur(58px)" }} />
+        <div className="lunera-blob-1 absolute bottom-[60px] left-[2%] h-[360px] w-[520px] rounded-full" style={{ background: "radial-gradient(circle, rgb(var(--ds-primary-rgb) / 0.30), transparent 62%)", filter: "blur(60px)" }} />
+        <div className="lunera-blob-2 absolute bottom-[30px] left-[36%] h-[400px] w-[560px] rounded-full" style={{ background: "radial-gradient(circle, rgb(var(--ds-accent-rgb) / 0.22), transparent 62%)", filter: "blur(66px)" }} />
+        <div className="lunera-blob-3 absolute bottom-[70px] right-[2%] h-[360px] w-[500px] rounded-full" style={{ background: "radial-gradient(circle, rgb(var(--ds-primary-rgb) / 0.2), transparent 62%)", filter: "blur(58px)" }} />
         {/* vague arrière (profondeur, floue) */}
         <div className="lunera-wave-x absolute bottom-[0px] left-0 h-[430px] w-[200%]"
           style={{ filter: "blur(11px)", opacity: 0.5, animationDuration: "26s", maskImage: "linear-gradient(to bottom,transparent 10%,#000 26%,#000 64%,transparent 100%)", WebkitMaskImage: "linear-gradient(to bottom,transparent 10%,#000 26%,#000 64%,transparent 100%)" }}>
@@ -122,16 +122,15 @@ function Hero() {
       <FloatingSocials />
 
       <div className="relative z-10 mx-auto max-w-5xl px-6 pt-40 text-center sm:pt-48">
-        <span className="duup-flip mb-6 inline-flex max-w-full items-center gap-2 rounded-full bg-white/80 px-3 py-1.5 text-[12px] font-medium text-[#1a1a1a] shadow-[0_6px_20px_rgba(20,40,90,0.06)] ring-1 ring-black/[0.06] backdrop-blur sm:px-4 sm:text-[13px]">
-          <FlipInner>
-            <img src="/logo-mark.png" alt="" className="h-4 w-4 object-contain" />
-            <span>{en ? <>500 creators &amp; agencies repost with <Brand /></> : <>500 créateurs et agences repost avec <Brand /></>}</span>
-          </FlipInner>
+        <span className="ds-glow mb-6 inline-flex max-w-full items-center gap-2 rounded-control bg-surface/80 px-4 py-2 text-sm font-medium text-ink shadow-1 ring-1 ring-line backdrop-blur">
+          {/* Survol : même halo que les boutons à icône (.ds-glow). */}
+          <img src="/logo-mark.png" alt="" className="h-4 w-4 object-contain" />
+          <span>{en ? <>800 agencies repost with <Brand /></> : <>800 agences repost avec <Brand /></>}</span>
         </span>
-        <h1 className="mx-auto tracking-[-0.03em] text-[#1a1a1a]" style={{ fontSize: "clamp(46px, 6.4vw, 78px)", lineHeight: 1.12, fontWeight: 500 }}>
+        <h1 className="mx-auto text-5xl font-medium text-ink">
           {en ? <>Multiply your content<br /><span className="lunera-highlight font-semibold">by 100</span> effortlessly</> : <>Multiplie ton contenu<br /><span className="lunera-highlight font-semibold">par 100</span> sans effort</>}
         </h1>
-        <p className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-[#3a3f4b] sm:text-[19px]">
+        <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-ink-muted sm:text-xl">
           {en
             ? "Duplicate your content, let AI create variants, and feed all your accounts in minutes."
             : "Duplique ton contenu, laisse l’IA créer des variantes, et alimente tous tes comptes en quelques minutes."}
@@ -140,14 +139,9 @@ function Hero() {
         {/* Boutons (remplacent le téléphone et les mockups) */}
         <div className="mt-12 flex flex-col items-center gap-7 sm:mt-14">
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <Link href="/register"
-              className="duup-flip inline-flex items-center gap-2.5 rounded-full px-8 py-3.5 text-[15px] font-medium text-white shadow-[0_12px_34px_rgba(90,90,240,0.4)] transition hover:opacity-90"
-              style={{ background: CTA_GRAD }}>
-              <FlipInner>
-                {en ? "Get Started" : "Commencer Maintenant"}
-                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-              </FlipInner>
-            </Link>
+            <Button variant="special" href="/register">
+              {en ? "Get started" : "Commencer maintenant"}
+            </Button>
           </div>
         </div>
 
@@ -165,15 +159,12 @@ function DemoBlock() {
       <div className="relative mx-auto max-w-6xl">
         {/* Pastille posée sur le cadrant (chevauche le bord supérieur) */}
         <div className="absolute left-1/2 top-0 z-20 hidden -translate-x-1/2 -translate-y-1/2 md:block">
-          <Link href="/#features" aria-label={isFr ? "C'est quoi DuupFlow ?" : "What is DuupFlow?"} className="lunera-bob block">
-            <span className="inline-flex items-center gap-2.5 rounded-full px-4 py-2.5 shadow-[0_16px_40px_rgba(100,90,240,0.24)] ring-1 ring-white/80 transition hover:brightness-[0.98]"
-              style={{ background: "linear-gradient(135deg,#ffffff 0%,#e9efff 52%,#efe8ff 100%)" }}>
-              <img src="/logo-mark.png" alt="" className="h-5 w-5 object-contain" />
-              <span className="text-[14px] font-semibold text-[#1a1a1a]">{isFr ? "C'est quoi " : "What is "}<Brand />{isFr ? " ?" : "?"}</span>
-            </span>
-          </Link>
+          <Button variant="secondary" href="/#features" aria-label={isFr ? "C'est quoi DuupFlow ?" : "What is DuupFlow?"} className="lunera-bob shadow-2">
+            <img src="/logo-mark.png" alt="" className="h-5 w-5 object-contain" />
+            <span className="text-sm font-semibold text-ink">{isFr ? "C'est quoi " : "What is "}<Brand />{isFr ? " ?" : "?"}</span>
+          </Button>
         </div>
-        <div className="relative flex aspect-[16/8] items-center justify-center overflow-hidden rounded-[32px] bg-white ring-1 ring-black/5 shadow-[0_30px_80px_rgba(20,40,90,0.16)]">
+        <div className="relative flex aspect-[16/8] items-center justify-center overflow-hidden rounded-card border border-line bg-surface shadow-2">
           {/* Versions web allégées (faststart = lecture dès les 1ers octets) :
               720p ~2,7 Mo sur mobile, 1080p ~6 Mo ailleurs. Le poster = 1re image
               de la vidéo, donc aucune saute visuelle au démarrage. */}
@@ -229,7 +220,7 @@ const REVIEWS = {
   ],
 };
 const STATS = [
-  { value: 500, suffix: "+", decimals: 0, label: { fr: "Créateurs & agences", en: "Creators & agencies" } },
+  { value: 800, suffix: "+", decimals: 0, label: { fr: "Agences", en: "Agencies" } },
   { value: 99.9, suffix: "%", decimals: 1, label: { fr: "Disponibilité", en: "Uptime" } },
   { value: 40, suffix: "K+", decimals: 0, label: { fr: "Vidéos générées / mois", en: "Videos generated / month" } },
 ];
@@ -238,7 +229,7 @@ const STATS = [
 function AnimatedStat({ value, suffix = "", decimals = 0, label, locale = "fr" }: { value: number; suffix?: string; decimals?: number; label: string; locale?: "fr" | "en" }) {
   const ref = useRef<HTMLDivElement>(null);
   // Valeur RÉELLE au premier rendu (serveur) : le HTML lu sans JavaScript
-  // (Google, IA) affiche « 500+ », pas « 0+ ». Côté navigateur, si le compteur
+  // (Google, IA) affiche « 800+ », pas « 0+ ». Côté navigateur, si le compteur
   // n'est pas encore à l'écran, on le remet à 0 pour jouer l'animation.
   const [display, setDisplay] = useState(value);
   useEffect(() => {
@@ -267,11 +258,10 @@ function AnimatedStat({ value, suffix = "", decimals = 0, label, locale = "fr" }
   const formatted = display.toLocaleString(locale === "en" ? "en-US" : "fr-FR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   return (
     <div ref={ref} className="text-center">
-      <p className="font-semibold tracking-tight text-[#1a1a1a]"
-        style={{ fontSize: "clamp(28px,4vw,48px)", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em", lineHeight: 1 }}>
+      <p className="text-3xl font-semibold tabular-nums leading-none text-ink">
         {formatted}{suffix}
       </p>
-      <p className="mt-1.5 text-sm text-[#605f5f]">{label}</p>
+      <p className="mt-1.5 text-sm text-ink-muted">{label}</p>
     </div>
   );
 }
@@ -286,14 +276,14 @@ function Stars() {
 }
 function ReviewFace({ n, r, q, av, back = false }: { n: string; r: string; q: string; av: number; back?: boolean }) {
   return (
-    <div className={`review-glass absolute inset-0 flex flex-col rounded-3xl p-6 [backface-visibility:hidden] ${back ? "[transform:rotateY(180deg)]" : ""}`}>
+    <div className={`review-glass absolute inset-0 flex flex-col rounded-card p-6 [backface-visibility:hidden] ${back ? "[transform:rotateY(180deg)]" : ""}`}>
       <Stars />
-      <p className="mt-3 flex-1 text-[15px] leading-relaxed text-[#1a1a1a]">“{q}”</p>
+      <p className="mt-3 flex-1 text-base leading-relaxed text-ink">“{q}”</p>
       <div className="mt-4 flex items-center gap-3">
         <img src={`/testimonials/_ (${av}).jpeg`} alt="" className="h-10 w-10 rounded-full object-cover" />
         <div>
-          <p className="text-sm font-semibold text-[#1a1a1a]">{n}</p>
-          <p className="text-[13px] text-[#8a8a8a]">{r}</p>
+          <p className="text-sm font-semibold text-ink">{n}</p>
+          <p className="text-sm text-ink-muted">{r}</p>
         </div>
       </div>
     </div>
@@ -312,8 +302,8 @@ function Testimonials() {
         </div>
         <div className="relative mt-12 grid gap-5 md:grid-cols-3">
           {/* Halos derrière les cartes : donnent du relief au verre */}
-          <span aria-hidden className="pointer-events-none absolute left-0 top-6 -z-10 h-56 w-[45%] rounded-full bg-[#4f7bff]/25 blur-[70px] sm:-left-10" />
-          <span aria-hidden className="pointer-events-none absolute right-0 bottom-0 -z-10 h-56 w-[45%] rounded-full bg-[#7c5cff]/25 blur-[70px] sm:-right-10" />
+          <span aria-hidden className="pointer-events-none absolute left-0 top-6 -z-10 h-56 w-[45%] rounded-full bg-primary/25 blur-[70px] sm:-left-10" />
+          <span aria-hidden className="pointer-events-none absolute right-0 bottom-0 -z-10 h-56 w-[45%] rounded-full bg-accent/25 blur-[70px] sm:-right-10" />
           {REVIEWS[loc].map((r, i) => (
             <div key={i} className="group h-[250px] [perspective:1400px]">
               <div className="relative h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] [transform-style:preserve-3d] group-hover:[transform:rotateY(180deg)]">
@@ -370,28 +360,27 @@ function FAQ() {
           <p className={`mt-5 max-w-sm ${SECTION_LEAD}`}>
             {loc === "en" ? "Everything you need to know before getting started." : "Tout ce qu'il faut savoir avant de te lancer."}
           </p>
-          <Link href="/demo-request"
-            className="mt-8 inline-flex rounded-full bg-white px-6 py-3 text-sm font-medium text-[#1a1a1a] shadow-[0_10px_30px_rgba(20,40,90,0.08)] ring-1 ring-black/10 transition hover:bg-neutral-50">
+          <Button variant="secondary" href="/demo-request" className="mt-8">
             {loc === "en" ? "Ask a question" : "Poser une question"}
-          </Link>
+          </Button>
         </div>
 
         {/* Droite — accordéon dans un panneau clair */}
-        <div className="rounded-[28px] bg-[#f4f5f8] p-3 sm:p-4">
+        <Card variant="subtle" padding="none" className="p-3 sm:p-4">
           <div className="space-y-3">
             {FAQS[loc].map((f, i) => (
-              <div key={i} className="group overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.06] transition-shadow hover:ring-2 hover:ring-[#4f7bff]">
+              <div key={i} className="group overflow-hidden rounded-card border border-line bg-surface shadow-1 transition-colors hover:border-primary">
                 <div className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left">
-                  <span className="text-[16px] font-medium text-[#1a1a1a]">{f.q}</span>
-                  <span className="shrink-0 text-xl leading-none text-[#8a8a8a] transition-transform duration-300 group-hover:rotate-45">+</span>
+                  <span className="text-base font-medium text-ink">{f.q}</span>
+                  <span className="shrink-0 text-xl leading-none text-ink-muted transition-transform duration-300 group-hover:rotate-45">+</span>
                 </div>
                 <div className="max-h-0 overflow-hidden transition-[max-height] duration-[350ms] ease group-hover:max-h-[320px]">
-                  <p className="px-6 pb-6 text-[15px] leading-relaxed text-[#605f5f]">{f.a}</p>
+                  <p className="px-6 pb-6 text-base leading-relaxed text-ink-muted">{f.a}</p>
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </Card>
       </div>
     </section>
   );
@@ -403,8 +392,8 @@ function CTA() {
   return (
     <section className="px-6 pb-10">
       {/* Même fond bleuté à halos que la section des modules ; reflets de verre sur les bords. */}
-      <div className="mx-auto max-w-6xl overflow-hidden rounded-[36px] px-8 py-16 text-center sm:py-20"
-        style={{ background: MODULES_BG, boxShadow: "inset 2px 2px 1px -1px rgba(255,255,255,0.8), inset -2px -2px 1px -1px rgba(255,255,255,0.5)" }}>
+      <div className="mx-auto max-w-6xl overflow-hidden rounded-card px-8 py-16 text-center sm:py-20"
+        style={{ background: MODULES_BG }}>
         <h2 className={`mx-auto max-w-2xl ${SECTION_TITLE}`} style={SECTION_TITLE_STYLE}>
           {en ? <>Still not sure DuupFlow is <GradText>right for you</GradText>?</> : <>Pas encore sûr que DuupFlow soit <GradText>fait pour toi</GradText> ?</>}
         </h2>
@@ -426,19 +415,19 @@ function CTA() {
 export default function LandingPage() {
   const locale = useLocale();
   return (
-    <div className="lunera min-h-screen text-[#1a1a1a]" style={{ background: "linear-gradient(to right, #b8d0ff 0%, #c6bcf5 100%)" }}>
+    <div className="lunera min-h-screen text-ink" style={{ background: "linear-gradient(to right, rgb(var(--ds-primary-rgb) / 0.36) 0%, rgb(var(--ds-accent-rgb) / 0.36) 100%), var(--ds-bg)" }}>
       <SmoothScroll />
       <NavPill />
       {/* Zone bleue : le bleu de la vague descend jusqu'en bas du bloc démo */}
       <Hero />
       <DemoBlock />
       {/* Englobage blanc arrondi à partir de Fonctionnalités */}
-      <div className="relative z-10 rounded-t-[40px] bg-white">
+      <div className="relative z-10 rounded-t-card bg-canvas">
         {/* Grille fine "blueprint" bleuté/violet qui se fond (Features → Avant/après) */}
         <div className="relative overflow-hidden">
           <div aria-hidden className="pointer-events-none absolute inset-0"
             style={{
-              backgroundImage: "linear-gradient(to right, rgba(99,102,241,0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(99,102,241,0.07) 1px, transparent 1px)",
+              backgroundImage: "linear-gradient(to right, rgb(var(--ds-primary-rgb) / 0.07) 1px, transparent 1px), linear-gradient(to bottom, rgb(var(--ds-primary-rgb) / 0.07) 1px, transparent 1px)",
               backgroundSize: "130px 130px",
               maskImage: "radial-gradient(122% 88% at 50% 32%, #000 42%, transparent 92%)",
               WebkitMaskImage: "radial-gradient(122% 88% at 50% 32%, #000 42%, transparent 92%)",

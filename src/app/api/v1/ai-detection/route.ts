@@ -21,6 +21,7 @@
 //     -H "Authorization: Bearer dflw_live_…" \
 //     -F "file=@ai_image.png" -o masked.png
 
+import { parseWebhookUrl } from "@/lib/api-webhooks";
 import path from "path";
 import { authenticateApiRequest, apiError, contentLengthGuard } from "@/lib/api-auth";
 import { maskAiImage } from "@/lib/ai-detection-pipeline";
@@ -61,10 +62,13 @@ export async function POST(req: Request) {
   if (VIDEO_EXTS.includes(ext)) {
     // Vidéo : même chaîne que l'option « Retirer la détection IA » du
     // duplicateur, sur UNE copie et sans aucun pack de duplication.
+    const webhook = parseWebhookUrl(form.get("webhook_url"));
+    if ("error" in webhook) return apiError(400, "invalid_webhook_url", webhook.error);
     return enqueueVideoJob(req, auth.actor.userId, file, "videos.ai_detection", {
       count: 1,
       packs: "",
       removeAiDetection: true,
+      webhookUrl: webhook.url,
     });
   }
   if (!IMAGE_EXTS.includes(ext)) {

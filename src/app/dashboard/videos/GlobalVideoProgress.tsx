@@ -6,6 +6,7 @@ import { loadActiveJobs, reattachJob } from "./videoJobResume";
 import { loadActiveImageJobs, reattachImageJob } from "../images/imageJobResume";
 import { useTranslation } from "@/lib/i18n/context";
 import JSZip from "jszip";
+import { Button } from "@/components/ui";
 
 async function downloadAllAsZip(files: { name: string; url: string }[], label: string) {
   const zip = new JSZip();
@@ -109,52 +110,52 @@ function JobBadge({ job }: { job: Job }) {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       className={[
-        "rounded-xl border px-3 py-2 text-xs backdrop-blur-md",
-        "bg-[var(--app-surface)] shadow-lg",
-        "transition-all duration-300 ease-out",
+        "rounded-card border px-3 py-2 text-xs",
+        "bg-surface shadow-2",
+        "min-w-[220px] max-w-[300px] transition-all duration-300 ease-out",
         exiting ? "opacity-0 translate-x-3" : "opacity-100 translate-x-0",
         isError
-          ? "border-red-500/40"
+          ? "border-danger/40"
           : isDone
-          ? "border-emerald-400/40"
+          ? "border-success/40"
           : isStopped
-          ? "border-amber-500/40"
-          : "border-indigo-400/30",
+          ? "border-warning/40"
+          : "border-primary/30",
       ].join(" ")}
-      style={{ minWidth: 220, maxWidth: 300 }}
     >
       {/* Header row */}
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className="font-semibold text-[var(--app-text)]">
+        <span className="font-semibold text-ink">
           {typeLabel}{statusIcon}
         </span>
         <div className="flex items-center gap-1">
           {isRunning && (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               onClick={() => stopJob(job.id)}
-              className="rounded px-1.5 py-0.5 text-[10px] font-semibold bg-red-950/70 hover:bg-red-900 border border-red-700/40 text-red-300 transition"
+              className="text-danger"
               title={t("vid.badge.stopTitle")}
             >
               ■ {t("vid.badge.stop")}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            iconOnly
             onClick={() => setExiting(true)}
-            className="rounded-full px-1 text-[var(--app-text-faint)] hover:text-[var(--app-text)]"
             title={t("vid.badge.close")}
+            aria-label={t("vid.badge.close")}
           >
             ×
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Progress bar — only while running */}
       {isRunning && (
-        <div className="mb-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--app-surface-2)]">
+        <div className="mb-1 h-1.5 w-full overflow-hidden rounded-full bg-subtle">
           <div
-            className="h-1.5 rounded-full bg-indigo-400 transition-[width] duration-200"
+            className="h-1.5 rounded-full bg-primary transition-[width] duration-200"
             style={{ width: `${Math.max(0, Math.min(100, job.progress))}%` }}
           />
         </div>
@@ -163,11 +164,11 @@ function JobBadge({ job }: { job: Job }) {
       {/* Status message */}
       <p
         className={[
-          "truncate text-[11px]",
-          isError   ? "text-red-400"
-          : isDone  ? "text-emerald-400"
-          : isStopped ? "text-amber-400"
-          : "text-[var(--app-text-muted)]",
+          "truncate text-xs",
+          isError   ? "text-danger"
+          : isDone  ? "text-success"
+          : isStopped ? "text-warning"
+          : "text-ink-muted",
         ].join(" ")}
       >
         {isError
@@ -183,65 +184,61 @@ function JobBadge({ job }: { job: Job }) {
       {hasFiles && (isStopped || isDone || isError) && (
         <div className="mt-2 space-y-1">
           {isError && (
-            <p className="text-[10px] leading-snug text-emerald-400/90">
+            <p className="text-xs leading-snug text-success/90">
               ✓ {t("vid.badge.partialSuccess", { count: job.completedFiles.length })}
             </p>
           )}
           {/* Download selection (visible only when something is selected) */}
           {selected.size > 0 && (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              fullWidth
               onClick={handleDownloadSelection}
-              disabled={zipping}
-              className="w-full flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold bg-indigo-700/80 hover:bg-indigo-600 disabled:opacity-50 disabled:cursor-wait border border-indigo-400/40 text-white transition"
+              loading={zipping}
             >
               {zipping ? (
-                <><span className="animate-spin">⟳</span>{t("vid.zip.preparing")}</>
+                t("vid.zip.preparing")
               ) : (
                 <>↓ {t("common.downloadSelection", { count: String(selected.size) })}</>
               )}
-            </button>
+            </Button>
           )}
 
           {/* Download all as ZIP */}
-          <button
-            type="button"
+          <Button
+            fullWidth
             onClick={handleDownloadAll}
-            disabled={zipping}
-            className="w-full flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold bg-indigo-600/70 hover:bg-indigo-500/80 disabled:opacity-50 disabled:cursor-wait border border-indigo-400/30 text-white transition"
+            loading={zipping}
           >
             {zipping ? (
-              <>
-                <span className="animate-spin">⟳</span>
-                {t("vid.zip.preparing")}
-              </>
+              t("vid.zip.preparing")
             ) : (
               <>↓ {t("vid.zip.downloadAll", { count: job.completedFiles.length })}</>
             )}
-          </button>
+          </Button>
 
           {/* Individual file rows with selection */}
-          <div className="space-y-1 max-h-36 overflow-y-auto rounded-lg bg-[var(--app-surface)] p-1">
-            <label className="flex items-center gap-1.5 px-2 py-1 text-[10px] text-[var(--app-text-muted)] hover:bg-[var(--app-surface)] cursor-pointer rounded">
+          <div className="space-y-1 max-h-36 overflow-y-auto rounded-field border border-line bg-surface p-1">
+            <label className="flex items-center gap-1.5 px-2 py-1 text-xs text-ink-muted hover:bg-subtle cursor-pointer rounded-field">
               <input
                 type="checkbox"
                 checked={allSelected}
                 onChange={toggleAll}
-                className="h-3 w-3 accent-indigo-400"
+                className="h-3 w-3 accent-primary"
               />
               <span>{allSelected ? t("common.deselectAll") : t("common.selectAll")}</span>
             </label>
             {job.completedFiles.map((f, i) => (
               <div
                 key={i}
-                className="flex items-center gap-1.5 rounded px-2 py-1 text-[10px] bg-[var(--app-surface-2)] hover:bg-[var(--app-surface-2)] text-[var(--app-text-muted)] transition"
+                className="flex items-center gap-1.5 rounded-field px-2 py-1 text-xs bg-subtle hover:bg-line text-ink-muted transition"
               >
                 <input
                   type="checkbox"
                   checked={selected.has(f.url)}
                   onChange={() => toggleOne(f.url)}
                   onClick={(e) => e.stopPropagation()}
-                  className="h-3 w-3 accent-indigo-400 shrink-0"
+                  className="h-3 w-3 accent-primary shrink-0"
                   aria-label={f.name}
                 />
                 <a
@@ -249,7 +246,7 @@ function JobBadge({ job }: { job: Job }) {
                   download={f.name}
                   className="flex items-center gap-1.5 flex-1 min-w-0 truncate"
                 >
-                  <span className="shrink-0 text-emerald-400">↓</span>
+                  <span className="shrink-0 text-success">↓</span>
                   <span className="truncate">{f.name}</span>
                 </a>
               </div>

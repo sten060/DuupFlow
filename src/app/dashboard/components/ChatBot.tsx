@@ -3,6 +3,7 @@
 import { isValidElement, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "@/lib/i18n/context";
 import { buildSharedHelpModules } from "./help-modules";
+import { Button, Input, cardClasses } from "@/components/ui";
 import { buildHelpArticles, buildEditorArticles } from "./help-articles";
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -79,11 +80,7 @@ function BotAvatar({ small }: { small?: boolean }) {
   return (
     <span
       aria-hidden
-      className={`${box} shrink-0 rounded-[12px] flex items-center justify-center text-white`}
-      style={{
-        background: "linear-gradient(180deg,#8f90fb,#5b5bd6)",
-        boxShadow: "0 1px 0 rgba(255,255,255,0.35) inset, 0 2px 6px rgba(79,70,229,0.3)",
-      }}
+      className={`${box} shrink-0 rounded-control flex items-center justify-center bg-primary text-white shadow-1`}
     >
       <svg viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <rect x="4" y="8" width="16" height="12" rx="3.5" />
@@ -105,15 +102,15 @@ const Chevron = ({ className = "" }: { className?: string }) => (
 function Row({ icon, label, sub, onClick, href }: { icon?: React.ReactNode; label: string; sub?: string; onClick?: () => void; href?: string }) {
   const inner = (
     <>
-      {icon && <span className="shrink-0 text-indigo-500">{icon}</span>}
+      {icon && <span className="shrink-0 text-primary">{icon}</span>}
       <span className="min-w-0 flex-1">
-        <span className="block text-[13.5px] font-medium leading-snug text-[var(--app-text)] line-clamp-2">{label}</span>
-        {sub && <span className="block truncate text-[12px] text-[var(--app-text-faint)]">{sub}</span>}
+        <span className="block text-sm font-medium leading-snug text-ink line-clamp-2">{label}</span>
+        {sub && <span className="block truncate text-xs text-ink-muted">{sub}</span>}
       </span>
-      <Chevron className="text-[var(--app-text-faint)] transition-transform group-hover:translate-x-0.5" />
+      <Chevron className="text-ink-muted transition-transform group-hover:translate-x-0.5" />
     </>
   );
-  const cls = "group flex w-full items-center gap-3 px-3.5 py-3 text-left transition hover:bg-[var(--app-surface-2)]";
+  const cls = "group flex w-full items-center gap-3 px-3.5 py-3 text-left transition hover:bg-subtle";
   return href ? (
     <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>{inner}</a>
   ) : (
@@ -123,11 +120,11 @@ function Row({ icon, label, sub, onClick, href }: { icon?: React.ReactNode; labe
 
 /** Conteneur à bord arrondi qui regroupe des lignes, façon liste iOS. */
 const Card = ({ children }: { children: React.ReactNode }) => (
-  <div className="overflow-hidden rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] divide-y divide-[var(--app-border)] shadow-[0_1px_2px_rgba(16,24,40,0.04)]">{children}</div>
+  <div className={cardClasses({ padding: "none", className: "overflow-hidden divide-y divide-line" })}>{children}</div>
 );
 
 const SectionLabel = ({ icon, children }: { icon?: React.ReactNode; children: React.ReactNode }) => (
-  <div className="flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--app-text-faint)]">
+  <div className="flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-[0.06em] text-ink-muted">
     {icon && <span className="shrink-0 opacity-80">{icon}</span>}
     {children}
   </div>
@@ -214,22 +211,15 @@ export default function ChatBot() {
 
   return (
     <>
-      {/* Bouton flottant : dégradé + reflet discret, sans cerne extérieur. */}
-      <button
+      {/* Bouton flottant : bouton primaire rond, posé au-dessus de la page. */}
+      <div className="duup-floating fixed bottom-5 right-5 z-50">
+      <Button
+        variant="primary"
+        iconOnly
         onClick={() => setOpen(!open)}
         aria-label={t("chatbot.header")}
-        className="duup-floating group fixed bottom-5 right-5 z-50 h-14 w-14 rounded-full text-white flex items-center justify-center overflow-hidden transition-transform duration-150 hover:scale-105 active:scale-95"
-        style={{
-          background: "linear-gradient(180deg,#7b7cf5 0%,#6366f1 50%,#5048d9 100%)",
-          boxShadow:
-            "0 1px 0 rgba(255,255,255,0.3) inset, 0 -2px 3px rgba(35,25,110,0.28) inset, 0 6px 16px rgba(79,70,229,0.28), 0 2px 5px rgba(20,20,60,0.18)",
-        }}
+        className="h-14 w-14 rounded-full shadow-2"
       >
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-x-[4px] top-[3px] h-[38%] rounded-t-full"
-          style={{ background: "linear-gradient(180deg,rgba(255,255,255,0.28),rgba(255,255,255,0))" }}
-        />
         <span className="relative">
           {open ? (
             <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
@@ -237,33 +227,34 @@ export default function ChatBot() {
             <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
           )}
         </span>
-      </button>
+      </Button>
+      </div>
 
       {/* bottom-36 : la cloche de notifications occupe bottom-20. */}
       {open && (
-        <div className={`duup-floating fixed bottom-36 right-5 z-50 ${panneau} rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] flex flex-col overflow-hidden shadow-2xl`}>
+        <div className={`duup-floating fixed bottom-36 right-5 z-50 ${panneau} rounded-card bg-surface border border-line flex flex-col overflow-hidden shadow-2`}>
           {/* ── Barre du haut : accueil, onglets, réduire ── */}
-          <div className="flex items-center gap-2 border-b border-[var(--app-border)] px-2.5 py-2">
+          <div className="flex items-center gap-2 border-b border-line px-2.5 py-2">
             <button
               type="button"
               onClick={() => allerA("home")}
               title={t("chatbot.tabHome")}
               aria-label={t("chatbot.tabHome")}
-              className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${tab === "home" ? "text-[var(--app-text)]" : "text-[var(--app-text-faint)] hover:text-[var(--app-text)]"}`}
+              className={`flex h-8 w-8 items-center justify-center rounded-control transition ${tab === "home" ? "text-ink" : "text-ink-muted hover:text-ink"}`}
             >
               <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill={tab === "home" ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
               </svg>
             </button>
 
-            <div className="flex flex-1 items-center gap-1 rounded-full bg-[var(--app-surface-2)] p-1">
+            <div className="flex flex-1 items-center gap-1 rounded-control bg-subtle p-1">
               {([["message", t("chatbot.tabMessage")], ["articles", t("chatbot.tabArticles")]] as const).map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => allerA(id as Tab)}
-                  className={`flex-1 rounded-full px-3 py-1.5 text-[12.5px] font-medium transition ${
-                    tab === id ? "bg-[var(--app-surface)] text-[var(--app-text)] shadow-sm" : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]"
+                  className={`flex-1 rounded-field px-3 py-1.5 text-xs font-medium transition ${
+                    tab === id ? "bg-surface text-ink shadow-1" : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   {label}
@@ -271,15 +262,15 @@ export default function ChatBot() {
               ))}
             </div>
 
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              iconOnly
               onClick={() => setOpen(false)}
               title={t("chatbot.close")}
               aria-label={t("chatbot.close")}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--app-text-faint)] transition hover:bg-[var(--app-surface-2)] hover:text-[var(--app-text)]"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
-            </button>
+            </Button>
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto">
@@ -289,13 +280,13 @@ export default function ChatBot() {
                 <button
                   type="button"
                   onClick={() => setOuvert(null)}
-                  className="mb-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--app-text-faint)] transition hover:text-[var(--app-text)]"
+                  className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted transition hover:text-ink"
                 >
                   <Chevron className="rotate-180" />
                   {t("chatbot.back")}
                 </button>
-                <h3 className="text-[15px] font-semibold text-[var(--app-text)]">{modules[ouvert.module].docs[ouvert.doc].title}</h3>
-                <div className="mt-3 text-[13.5px] leading-relaxed text-[var(--app-text-muted)]">
+                <h3 className="text-base font-semibold text-ink">{modules[ouvert.module].docs[ouvert.doc].title}</h3>
+                <div className="mt-3 text-sm leading-relaxed text-ink-muted">
                   {modules[ouvert.module].docs[ouvert.doc].body}
                 </div>
               </div>
@@ -305,8 +296,8 @@ export default function ChatBot() {
                 <div className="flex items-start gap-3">
                   <BotAvatar />
                   <div className="min-w-0">
-                    <div className="text-[15px] font-semibold leading-snug text-[var(--app-text)]">{t("chatbot.homeTitle")}</div>
-                    <div className="text-[12.5px] leading-snug text-[var(--app-text-faint)]">{t("chatbot.homeSubtitle")}</div>
+                    <div className="text-base font-semibold leading-snug text-ink">{t("chatbot.homeTitle")}</div>
+                    <div className="text-xs leading-snug text-ink-muted">{t("chatbot.homeSubtitle")}</div>
                   </div>
                 </div>
 
@@ -337,8 +328,8 @@ export default function ChatBot() {
                 <div className="flex items-start gap-3">
                   <BotAvatar />
                   <div className="min-w-0">
-                    <div className="text-[15px] font-semibold leading-snug text-[var(--app-text)]">{t("chatbot.messageTitle")}</div>
-                    <div className="text-[12.5px] leading-snug text-[var(--app-text-faint)]">{t("chatbot.messageSubtitle")}</div>
+                    <div className="text-base font-semibold leading-snug text-ink">{t("chatbot.messageTitle")}</div>
+                    <div className="text-xs leading-snug text-ink-muted">{t("chatbot.messageSubtitle")}</div>
                   </div>
                 </div>
 
@@ -357,18 +348,18 @@ export default function ChatBot() {
                   />
                 </Card>
 
-                <p className="px-1 text-[12px] leading-relaxed text-[var(--app-text-faint)]">{t("chatbot.messageSoon")}</p>
+                <p className="px-1 text-xs leading-relaxed text-ink-muted">{t("chatbot.messageSoon")}</p>
               </div>
             ) : (
               /* ─────────────────────────── Articles ─────────────────────────── */
               <div className="space-y-5 p-4">
                 <div className="relative">
-                  <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--app-text-faint)]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-                  <input
+                  <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                  <Input
                     value={recherche}
                     onChange={(e) => setRecherche(e.target.value)}
                     placeholder={t("chatbot.searchPlaceholder")}
-                    className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] py-2.5 pl-9 pr-3 text-[13px] text-[var(--app-text)] outline-none transition focus:border-indigo-400/50"
+                    className="pl-9"
                   />
                 </div>
 
@@ -380,7 +371,7 @@ export default function ChatBot() {
                       ))}
                     </Card>
                   ) : (
-                    <p className="px-1 py-6 text-center text-[13px] text-[var(--app-text-faint)]">{t("chatbot.noResult")}</p>
+                    <p className="px-1 py-6 text-center text-sm text-ink-muted">{t("chatbot.noResult")}</p>
                   )
                 ) : (
                   modules.map((m, mi) => (

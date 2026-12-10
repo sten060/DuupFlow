@@ -34,6 +34,8 @@ export type VideoJobParams = {
   removeAiDetection?: boolean;
   mode?: "simple" | "advanced";
   advancedRanges?: AdvancedRanges;
+  /** URL https appelée à la fin du job (déjà validée par parseWebhookUrl). */
+  webhookUrl?: string | null;
 };
 
 export async function enqueueVideoJob(
@@ -69,8 +71,15 @@ export async function enqueueVideoJob(
     return apiError(500, "store_failed", "Could not stage the uploaded file.");
   }
 
-  const job = await createJob(userId, type, { ...params, srcName: file.name, srcTmpPath });
   const origin = new URL(req.url).origin;
+  const { webhookUrl, ...rest } = params;
+  const job = await createJob(userId, type, {
+    ...rest,
+    srcName: file.name,
+    srcTmpPath,
+    // Webhook de fin (lib/api-webhooks.ts) : l'origine sert à bâtir les URL de téléchargement.
+    ...(webhookUrl ? { webhook_url: webhookUrl, origin } : {}),
+  });
   return Response.json(
     { job_id: job.id, status: job.status, poll_url: `${origin}/api/v1/jobs/${job.id}` },
     { status: 202 },

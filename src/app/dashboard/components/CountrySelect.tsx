@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslation } from "@/lib/i18n/context";
+import { Select } from "@/components/ui";
 
 // Curated list — value is the ISO 3166-1 alpha-2 code, consumed by
 // src/lib/locations.ts to map to a city catalog with realistic GPS coords.
@@ -25,9 +26,6 @@ type Props = {
   className?: string;
 };
 
-const DEFAULT_CLASS =
-  "w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-sm text-[var(--app-text)]";
-
 export default function CountrySelect({ name, value, defaultValue, onChange, className }: Props) {
   const { locale, t } = useTranslation();
 
@@ -40,12 +38,12 @@ export default function CountrySelect({ name, value, defaultValue, onChange, cla
   const isControlled = value !== undefined;
 
   return (
-    <select
+    <Select
       name={name}
       value={isControlled ? value : undefined}
       defaultValue={isControlled ? undefined : defaultValue ?? ""}
       onChange={(e) => onChange?.(e.target.value)}
-      className={className ?? DEFAULT_CLASS}
+      className={className}
     >
       <option value="">{t("common.countryNone")}</option>
       {sorted.map((c) => (
@@ -53,6 +51,6 @@ export default function CountrySelect({ name, value, defaultValue, onChange, cla
           {locale === "fr" ? c.fr : c.en}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }

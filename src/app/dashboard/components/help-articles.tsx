@@ -31,8 +31,8 @@ function bulletList(lines: string[]) {
         const rest = idx > -1 ? l.slice(idx + 1).trim() : l;
         return (
           <li key={i} className="flex gap-3">
-            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400/80" />
-            <span>{name && <strong className="text-[var(--app-text)]">{name}</strong>}{name ? " — " : ""}{rest}</span>
+            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/80" />
+            <span>{name && <strong className="text-ink">{name}</strong>}{name ? " — " : ""}{rest}</span>
           </li>
         );
       })}
@@ -50,8 +50,8 @@ function stepList(lines: string[]) {
         const rest = idx > -1 ? l.slice(idx + 1).trim() : l;
         return (
           <li key={i} className="flex gap-3">
-            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-[11px] font-bold text-indigo-400">{i + 1}</span>
-            <span>{name && <strong className="text-[var(--app-text)]">{name}</strong>}{name ? " — " : ""}{rest}</span>
+            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">{i + 1}</span>
+            <span>{name && <strong className="text-ink">{name}</strong>}{name ? " — " : ""}{rest}</span>
           </li>
         );
       })}
@@ -61,7 +61,7 @@ function stepList(lines: string[]) {
 
 function callout(text: string) {
   return (
-    <p className="rounded-xl px-4 py-3.5 text-[var(--app-text-muted)]" style={{ background: "rgba(99,102,241,0.10)", border: "1px solid rgba(99,102,241,0.22)" }}>
+    <p className="rounded-card border border-primary/20 bg-primary/10 px-4 py-3.5 text-ink-muted">
       {text}
     </p>
   );

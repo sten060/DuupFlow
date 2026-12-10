@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
+import { Button } from "@/components/ui";
 
 /**
  * Blocking modal shown to users whose Stripe payment is in `past_due`
@@ -94,37 +95,23 @@ export default function PaymentOverdueModal({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center px-4"
-      style={{ background: "var(--app-bg)", backdropFilter: "blur(12px)" }}
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm"
     >
       <div
-        className="w-full max-w-md rounded-2xl p-7 relative"
-        style={{
-          background: "var(--app-surface)",
-          border: "1px solid rgba(239,68,68,0.40)",
-          boxShadow:
-            "0 24px 80px rgba(0,0,0,0.6), 0 0 60px rgba(239,68,68,0.15)",
-        }}
+        className="w-full max-w-xl rounded-card border border-danger/40 bg-surface p-7 relative shadow-2"
       >
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="absolute top-3 right-3 h-8 w-8 flex items-center justify-center rounded-full bg-[var(--app-surface)] hover:bg-[var(--app-surface-2)] text-[var(--app-text-muted)]"
-          aria-label="Fermer"
-        >
-          ×
-        </button>
+        <div className="absolute top-3 right-3">
+          <Button variant="secondary" iconOnly onClick={() => setOpen(false)} aria-label="Fermer">
+            ×
+          </Button>
+        </div>
 
         <div
-          className="mx-auto mb-5 h-14 w-14 rounded-2xl flex items-center justify-center"
-          style={{
-            background: "rgba(239,68,68,0.12)",
-            border: "1px solid rgba(239,68,68,0.35)",
-          }}
+          className="mx-auto mb-5 h-14 w-14 rounded-card flex items-center justify-center border border-danger/35 bg-danger/10"
         >
           <svg
             viewBox="0 0 24 24"
-            className="h-7 w-7 text-red-300"
+            className="h-7 w-7 text-danger"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.8"
@@ -135,73 +122,69 @@ export default function PaymentOverdueModal({
           </svg>
         </div>
 
-        <h2 className="text-2xl font-bold text-[var(--app-text)] text-center mb-2 tracking-tight">
+        <h2 className="text-2xl font-bold text-ink text-center mb-2 tracking-tight">
           {t("dashboard.paymentOverdue.title")}
         </h2>
 
-        <p className="text-sm text-[var(--app-text-muted)] text-center leading-relaxed mb-5">
+        <p className="text-sm text-ink-muted text-center leading-relaxed mb-5">
           {planLabel
             ? t("dashboard.paymentOverdue.bodyWithPlan", { plan: planLabel })
             : t("dashboard.paymentOverdue.body")}
         </p>
 
         {sinceLabel && (
-          <p className="text-[11px] text-[var(--app-text-faint)] text-center mb-5">
+          <p className="text-xs text-ink-muted text-center mb-5">
             {t("dashboard.paymentOverdue.since", { date: sinceLabel })}
           </p>
         )}
 
-        <div
-          className="rounded-xl px-4 py-3 mb-5"
-          style={{
-            background: "rgba(239,68,68,0.06)",
-            border: "1px solid rgba(239,68,68,0.20)",
-          }}
-        >
-          <p className="text-xs text-red-500 leading-relaxed">
+        <div className="rounded-card border border-danger/20 bg-danger/5 px-4 py-3 mb-5">
+          <p className="text-xs text-danger leading-relaxed">
             {t("dashboard.paymentOverdue.notice")}
           </p>
         </div>
 
         {err && (
-          <div className="mb-3 rounded-lg border border-red-500/30 bg-red-500/[0.08] px-3 py-2 text-xs text-red-500">
+          <div className="mb-3 rounded-control border border-danger/30 bg-danger/[0.08] px-3 py-2 text-xs text-danger">
             {err}
           </div>
         )}
 
         {paidOk && (
-          <div className="mb-3 rounded-lg border border-emerald-500/30 bg-emerald-500/[0.08] px-3 py-2 text-xs text-emerald-300">
+          <div className="mb-3 rounded-control border border-success/30 bg-success/[0.08] px-3 py-2 text-xs text-success">
             {t("dashboard.paymentOverdue.paidOk")}
           </div>
         )}
 
-        <button
-          type="button"
+        <Button
+          variant="special"
+          fullWidth
           onClick={payNow}
-          disabled={paying || busy || paidOk}
-          className="w-full rounded-xl py-3 text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-50"
-          style={{ background: "linear-gradient(135deg,#EF4444,#F97316)" }}
+          disabled={busy || paidOk}
+          loading={paying}
         >
           {paying
             ? t("dashboard.paymentOverdue.paying")
             : t("dashboard.paymentOverdue.payNow")}
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          fullWidth
           onClick={openPortal}
-          disabled={paying || busy || paidOk}
-          className="w-full mt-2 rounded-xl py-3 text-sm font-semibold text-[var(--app-text)] bg-[var(--app-surface-2)] border border-[var(--app-border)] transition hover:opacity-90 disabled:opacity-50"
+          disabled={paying || paidOk}
+          loading={busy}
+          className="mt-2"
         >
           {busy
             ? t("dashboard.paymentOverdue.opening")
             : t("dashboard.paymentOverdue.cta")}
-        </button>
+        </Button>
 
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="w-full mt-2 py-2.5 text-xs font-medium text-[var(--app-text-faint)] hover:text-[var(--app-text-muted)] transition"
+          className="w-full mt-2 py-2.5 text-xs font-medium text-ink-muted hover:text-ink transition"
         >
           {t("dashboard.paymentOverdue.dismiss")}
         </button>

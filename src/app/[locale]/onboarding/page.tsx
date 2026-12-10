@@ -10,18 +10,23 @@ import { flushAcquisition } from "@/lib/acquisition";
 import { getFpTid } from "@/lib/firstpromoter";
 import AuthBrandPanel from "@/components/AuthBrandPanel";
 import { Brand } from "@/components/landing/shell";
+import { Badge, Button, Input } from "@/components/ui";
 import { isPaidPlan } from "@/lib/plans";
+import PlatformLogo from "@/components/onboarding/PlatformLogo";
+import AnalyzeStep from "@/components/onboarding/AnalyzeStep";
 
 // Multi-step wizard for first-time signup — mirrors the register screen layout
 // (form on the left, brand panel on the right).
 //
-//   Step 0 — Identity   : firstName + agencyName (skipped to firstName-only for guests)
-//   Step 1 — Platforms  : multi-select target social platforms
-//   Step 2 — Source     : single-select acquisition channel
-//   Step 3 — Promo code : paid signups only — the moment Stripe is launched
+//   identity  : firstName + agencyName (firstName-only for guests)
+//   platforms : multi-select target social platforms (with their logos)
+//   volume    : slider — approximate pieces of content posted per week
+//   analyze   : animated recap (agency, logos, volume), auto-advances — no question
+//   source    : single-select acquisition channel
+//   promo     : paid signups only — the moment Stripe is launched
 //
-// Guests skip steps 1 & 2. Free signups (no plan picked — the landing's
-// "Commencer" button) stop after step 2 and land on a free account.
+// Guests only get `identity`. Free signups (no plan picked — the landing's
+// "Commencer" button) stop after `source` and land on a free account.
 
 type Platform =
   | "instagram" | "threads" | "reddit" | "tiktok" | "x"
@@ -42,6 +47,21 @@ const PLATFORMS: { id: Platform; key: string }[] = [
   { id: "snapchat",  key: "onboarding.platformSnapchat" },
   { id: "other",     key: "onboarding.platformOther" },
 ];
+
+/* Volume de publication par semaine (curseur). L'id est enregistré tel quel
+   dans profiles.onboarding_weekly_volume (migration 066). */
+const VOLUME_TIERS: { id: string; label: string }[] = [
+  { id: "15-30",     label: "15–30" },
+  { id: "30-60",     label: "30–60" },
+  { id: "60-120",    label: "60–120" },
+  { id: "120-250",   label: "120–250" },
+  { id: "250-500",   label: "250–500" },
+  { id: "500-1000",  label: "500–1 000" },
+  { id: "1000-2000", label: "1 000–2 000" },
+  { id: "2000+",     label: "2 000+" },
+];
+
+type StepId = "identity" | "platforms" | "volume" | "analyze" | "source" | "promo";
 
 const SOURCES: { id: Source; key: string }[] = [
   { id: "youtube",      key: "onboarding.sourceYoutube" },
@@ -101,7 +121,7 @@ function SourceIcon({ id }: { id: Source }) {
       );
     case "friend":
       return (
-        <svg viewBox="0 0 24 24" className={box} stroke="#10B981" {...line}>
+        <svg viewBox="0 0 24 24" className={`${box} text-success`} stroke="currentColor" {...line}>
           <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
           <circle cx="9" cy="7" r="4" />
           <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
@@ -110,20 +130,20 @@ function SourceIcon({ id }: { id: Source }) {
       );
     case "ai":
       return (
-        <svg viewBox="0 0 24 24" className={box} fill="#8B5CF6">
+        <svg viewBox="0 0 24 24" className={`${box} text-accent`} fill="currentColor">
           <path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z" />
           <path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" />
         </svg>
       );
     case "already_knew":
       return (
-        <svg viewBox="0 0 24 24" className={box} stroke="#EC4899" {...line}>
+        <svg viewBox="0 0 24 24" className={`${box} text-danger`} stroke="currentColor" {...line}>
           <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
         </svg>
       );
     default:
       return (
-        <svg viewBox="0 0 24 24" className={box} fill="#94A3B8">
+        <svg viewBox="0 0 24 24" className={`${box} text-ink-muted`} fill="currentColor">
           <circle cx="5" cy="12" r="2" />
           <circle cx="12" cy="12" r="2" />
           <circle cx="19" cy="12" r="2" />
@@ -148,9 +168,20 @@ function OnboardingForm() {
     cancelled || isPaidPlan(planParam),
   );
 
-  const TOTAL_STEPS = isGuest ? 1 : paidSignup ? 4 : 3;
+  const STEPS: StepId[] = isGuest
+    ? ["identity"]
+    : ["identity", "platforms", "volume", "analyze", "source", ...(paidSignup ? ["promo" as const] : [])];
+  const TOTAL_STEPS = STEPS.length;
+  // Étapes « questions » (l'écran d'analyse n'est pas compté dans « Étape n sur N »).
+  const QUESTION_STEPS = STEPS.filter((s) => s !== "analyze");
 
-  const [step, setStep] = useState(cancelled && !isGuest ? 3 : 0);
+  const [step, setStep] = useState(cancelled && !isGuest ? 5 : 0);
+  const cur: StepId = STEPS[Math.min(step, STEPS.length - 1)];
+  const [volume, setVolume] = useState(2);
+  // Le volume n'est envoyé que si la question a été posée dans cette session :
+  // à la reprise après annulation du paiement, on saute directement au code
+  // promo et on ne doit pas écraser la vraie réponse par la valeur par défaut.
+  const [volumeAnswered, setVolumeAnswered] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [agencyName, setAgencyName] = useState("");
   const [platforms, setPlatforms] = useState<Platform[]>([]);
@@ -236,7 +267,7 @@ function OnboardingForm() {
 
   function validateAndNext() {
     setError("");
-    if (step === 0) {
+    if (cur === "identity") {
       if (!firstName.trim()) {
         setError(t("onboarding.firstNameRequired"));
         return;
@@ -245,17 +276,17 @@ function OnboardingForm() {
         setError(t("onboarding.agencyRequired"));
         return;
       }
-    } else if (step === 1) {
+    } else if (cur === "platforms") {
       if (platforms.length === 0) {
         setError(t("onboarding.platformsRequired"));
         return;
       }
-    } else if (step === 2) {
+    } else if (cur === "source") {
       if (!source) {
         setError(t("onboarding.sourceRequired"));
         return;
       }
-    } else if (step === 3) {
+    } else if (cur === "promo") {
       // Code promo optionnel : s'il est saisi mais pas encore validé, on invite
       // à cliquer sur « Appliquer » pour ne pas perdre la réduction en silence.
       if (promo.trim() && promoState !== "valid") {
@@ -265,6 +296,8 @@ function OnboardingForm() {
         return;
       }
     }
+
+    if (cur === "volume") setVolumeAnswered(true);
 
     if (isGuest && step === 0) { void submit(); return; }
     if (step < TOTAL_STEPS - 1) { setStep((s) => s + 1); return; }
@@ -356,6 +389,7 @@ function OnboardingForm() {
           agencyName: agencyName.trim(),
           affiliateCode,
           platforms,
+          ...(volumeAnswered ? { weeklyVolume: VOLUME_TIERS[volume].id } : {}),
           source,
           selectedPlan,
         }),
@@ -386,30 +420,38 @@ function OnboardingForm() {
   }
 
   const isLast = step === TOTAL_STEPS - 1;
-  const stepLabels = [
-    t("onboarding.stepIdentity"),
-    t("onboarding.stepPlatforms"),
-    t("onboarding.stepSource"),
-    ...(paidSignup ? [locale === "en" ? "Promo code" : "Code promo"] : []),
-  ];
+  const en = locale === "en";
+  const STEP_LABEL: Record<StepId, string> = {
+    identity: t("onboarding.stepIdentity"),
+    platforms: t("onboarding.stepPlatforms"),
+    volume: en ? "Volume" : "Volume",
+    analyze: "",
+    source: t("onboarding.stepSource"),
+    promo: en ? "Promo code" : "Code promo",
+  };
+  const questionIndex = QUESTION_STEPS.indexOf(cur);
 
   const leftTitle =
-    step === 0
+    cur === "identity"
       ? (isGuest ? t("onboarding.joinWorkspace") : t("onboarding.createSpace"))
-      : step === 1
+      : cur === "platforms"
         ? t("onboarding.platformsTitle")
-        : step === 2
+        : cur === "volume"
+          ? (en ? "How much will you post each week?" : "Combien de contenus vas-tu publier par semaine ?")
+        : cur === "source"
           ? t("onboarding.sourceTitle")
           : (cancelled
               ? (locale === "en" ? "Resume your payment" : "Reprends ton paiement")
               : (locale === "en" ? "Got a promo code?" : "Un code promo ?"));
 
   const leftSubtitle =
-    step === 0
+    cur === "identity"
       ? (isGuest ? t("onboarding.joinWorkspaceSubtitle") : t("onboarding.createSpaceSubtitle"))
-      : step === 1
+      : cur === "platforms"
         ? t("onboarding.platformsSubtitle")
-        : step === 2
+        : cur === "volume"
+          ? (en ? "All accounts combined, roughly. You can change it later." : "Tous comptes confondus, à peu près. Tu pourras le changer plus tard.")
+        : cur === "source"
           ? t("onboarding.sourceSubtitle")
           : (cancelled
               ? (locale === "en"
@@ -420,83 +462,88 @@ function OnboardingForm() {
                   : "Applique-le maintenant pour ta réduction au paiement. Optionnel — tu peux passer."));
 
   return (
-    <div className="lunera min-h-screen flex bg-white text-[#1a1a1a]">
+    <div className="lunera min-h-screen flex bg-canvas text-ink">
       {/* ── LEFT — Onboarding form ── */}
-      <div className="flex-1 flex flex-col justify-between px-8 py-10 max-w-xl">
+      {/* Pendant l'analyse, la colonne s'élargit (le panneau bleu sort à droite)
+          et l'écran d'analyse se retrouve au centre. */}
+      <div className={`flex-1 flex flex-col justify-between px-8 py-10 transition-[max-width] duration-700 ease-in-out ${cur === "analyze" ? "max-w-xl lg:max-w-[100vw]" : "max-w-xl"}`}>
         {/* Logo — mark + wordmark */}
         <div className="flex items-center gap-2.5">
           <Image src="/logo-mark.png" alt="DuupFlow" width={64} height={64} priority className="h-8 w-8 object-contain" />
-          <Brand className="text-xl font-bold tracking-tight text-[#1a1a1a]" />
+          <Brand className="text-xl font-bold tracking-tight text-ink" />
         </div>
 
         {/* Form area */}
         <div className="w-full max-w-md mx-auto">
           {/* Step badge + indicator */}
-          {!isGuest && (
+          {!isGuest && cur !== "analyze" && (
             <div className="flex items-center gap-2 mb-5">
-              <span
-                className="text-[10px] font-semibold tracking-[0.14em] uppercase px-2.5 py-1 rounded-md"
-                style={{
-                  background: "rgba(99,102,241,0.10)",
-                  color: "#4f7bff",
-                  border: "1px solid rgba(99,102,241,0.25)",
-                }}
-              >
-                {stepLabels[step]}
-              </span>
-              <span className="text-[10px] text-[#8a8a8a]">
+              <Badge variant="primary">
+                {STEP_LABEL[cur]}
+              </Badge>
+              <span className="text-xs text-ink-muted">
                 {t("onboarding.stepIndicator")
-                  .replace("{n}", String(step + 1))
-                  .replace("{total}", String(TOTAL_STEPS))}
+                  .replace("{n}", String(questionIndex + 1))
+                  .replace("{total}", String(QUESTION_STEPS.length))}
               </span>
             </div>
           )}
 
-          <div className="mb-8">
-            <h1 className="text-2xl font-bold text-[#1a1a1a] mb-1.5 tracking-tight">{leftTitle}</h1>
-            <p className="text-[#8a8a8a] text-sm leading-relaxed">{leftSubtitle}</p>
-          </div>
+          {cur !== "analyze" && (
+            <div className="mb-8">
+              <h1 className="text-2xl font-bold text-ink mb-1.5 tracking-tight">{leftTitle}</h1>
+              <p className="text-ink-muted text-sm leading-relaxed">{leftSubtitle}</p>
+            </div>
+          )}
 
-          {/* Step 0 — identity */}
-          {step === 0 && (
+          {/* Écran d'analyse — récap animé, passe tout seul à la suite */}
+          {cur === "analyze" && (
+            <AnalyzeStep
+              agencyName={agencyName.trim()}
+              platforms={platforms}
+              platformLabel={(id) => t(PLATFORMS.find((p) => p.id === id)?.key ?? "")}
+              volumeLabel={VOLUME_TIERS[volume].label}
+              locale={en ? "en" : "fr"}
+              onDone={() => setStep((s) => s + 1)}
+            />
+          )}
+
+          {/* Identity */}
+          {cur === "identity" && (
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#605f5f] mb-1.5 uppercase tracking-wide">
+                <label className="block text-xs font-medium text-ink-muted mb-1.5 uppercase tracking-wide">
                   {t("onboarding.firstNameLabel")}
                 </label>
-                <input
+                <Input
                   type="text"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && validateAndNext()}
                   placeholder={t("onboarding.firstNamePlaceholder")}
-                  className="w-full rounded-xl px-4 py-3 text-sm text-[#1a1a1a] placeholder-[#9aa2b2] outline-none transition focus:ring-1 focus:ring-[#4f7bff]/40"
-                  style={{ background: "#f6f7f9", border: "1px solid rgba(0,0,0,0.10)" }}
                   autoFocus
                 />
               </div>
 
               {!isGuest && (
                 <div>
-                  <label className="block text-xs font-medium text-[#605f5f] mb-1.5 uppercase tracking-wide">
+                  <label className="block text-xs font-medium text-ink-muted mb-1.5 uppercase tracking-wide">
                     {t("onboarding.agencyLabel")}
                   </label>
-                  <input
+                  <Input
                     type="text"
                     value={agencyName}
                     onChange={(e) => setAgencyName(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && validateAndNext()}
                     placeholder={t("onboarding.agencyPlaceholder")}
-                    className="w-full rounded-xl px-4 py-3 text-sm text-[#1a1a1a] placeholder-[#9aa2b2] outline-none transition focus:ring-1 focus:ring-[#4f7bff]/40"
-                    style={{ background: "#f6f7f9", border: "1px solid rgba(0,0,0,0.10)" }}
                   />
                 </div>
               )}
             </div>
           )}
 
-          {/* Step 1 — platforms */}
-          {step === 1 && (
+          {/* Platforms — avec le logo de chaque réseau */}
+          {cur === "platforms" && (
             <div className="grid grid-cols-2 gap-2.5 auto-rows-min">
               {PLATFORMS.map((p) => {
                 const active = platforms.includes(p.id);
@@ -505,18 +552,16 @@ function OnboardingForm() {
                     key={p.id}
                     type="button"
                     onClick={() => togglePlatform(p.id)}
-                    className="rounded-xl px-3.5 py-2.5 text-sm font-medium text-left transition-all"
-                    style={{
-                      background: active ? "rgba(99,102,241,0.10)" : "#f6f7f9",
-                      border: `1px solid ${active ? "rgba(99,102,241,0.55)" : "rgba(0,0,0,0.08)"}`,
-                      color: active ? "#1a1a1a" : "#605f5f",
-                      boxShadow: active ? "0 0 0 3px rgba(99,102,241,0.10)" : "none",
-                    }}
+                    aria-pressed={active}
+                    className={`rounded-control border px-3.5 py-2.5 text-sm font-medium text-left transition-all ${active ? "border-primary bg-primary/10 text-ink ring-4 ring-primary/10" : "border-line bg-subtle text-ink-muted hover:border-line-strong"}`}
                   >
-                    <span className="flex items-center justify-between">
-                      <span>{t(p.key)}</span>
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <PlatformLogo id={p.id} className="h-5 w-5 shrink-0" />
+                        <span className="truncate">{t(p.key)}</span>
+                      </span>
                       {active && (
-                        <svg viewBox="0 0 24 24" className="h-4 w-4 text-[#4f7bff]" fill="none" stroke="currentColor" strokeWidth="2.5">
+                        <svg viewBox="0 0 24 24" className="h-4 w-4 text-primary" fill="none" stroke="currentColor" strokeWidth="2.5">
                           <polyline points="20 6 9 17 4 12" />
                         </svg>
                       )}
@@ -527,8 +572,33 @@ function OnboardingForm() {
             </div>
           )}
 
-          {/* Step 2 — source */}
-          {step === 2 && (
+          {/* Volume — curseur */}
+          {cur === "volume" && (
+            <div>
+              <div className="rounded-card border border-line bg-subtle px-6 py-7 text-center">
+                <p className="text-4xl font-bold tracking-tight text-ink">{VOLUME_TIERS[volume].label}</p>
+                <p className="mt-1 text-sm text-ink-muted">{en ? "pieces of content / week" : "contenus / semaine"}</p>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={VOLUME_TIERS.length - 1}
+                step={1}
+                value={volume}
+                onChange={(e) => setVolume(Number(e.target.value))}
+                aria-label={en ? "Pieces of content per week" : "Contenus par semaine"}
+                aria-valuetext={`${VOLUME_TIERS[volume].label} ${en ? "per week" : "par semaine"}`}
+                className="mt-6 w-full cursor-pointer accent-primary"
+              />
+              <div className="mt-2 flex justify-between text-xs text-ink-muted">
+                <span>{VOLUME_TIERS[0].label}</span>
+                <span>{VOLUME_TIERS[VOLUME_TIERS.length - 1].label}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Source */}
+          {cur === "source" && (
             <div className="grid grid-cols-2 gap-2 auto-rows-min">
               {SOURCES.map((s) => {
                 const active = source === s.id;
@@ -537,24 +607,15 @@ function OnboardingForm() {
                     key={s.id}
                     type="button"
                     onClick={() => setSource(s.id)}
-                    className="rounded-xl px-3.5 py-2.5 text-sm font-medium text-left transition-all flex items-center justify-between"
-                    style={{
-                      background: active ? "rgba(99,102,241,0.10)" : "#f6f7f9",
-                      border: `1px solid ${active ? "rgba(99,102,241,0.55)" : "rgba(0,0,0,0.08)"}`,
-                      color: active ? "#1a1a1a" : "#605f5f",
-                      boxShadow: active ? "0 0 0 3px rgba(99,102,241,0.10)" : "none",
-                    }}
+                    aria-pressed={active}
+                    className={`rounded-control border px-3.5 py-2.5 text-sm font-medium text-left transition-all flex items-center justify-between ${active ? "border-primary bg-primary/10 text-ink ring-4 ring-primary/10" : "border-line bg-subtle text-ink-muted hover:border-line-strong"}`}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
                       <SourceIcon id={s.id} />
                       <span className="truncate">{t(s.key)}</span>
                     </span>
                     <span
-                      className="h-4 w-4 rounded-full flex items-center justify-center transition shrink-0"
-                      style={{
-                        border: `1.5px solid ${active ? "#6366F1" : "rgba(0,0,0,0.18)"}`,
-                        background: active ? "#6366F1" : "transparent",
-                      }}
+                      className={`h-4 w-4 rounded-full border-[1.5px] flex items-center justify-center transition shrink-0 ${active ? "border-primary bg-primary" : "border-line-strong bg-transparent"}`}
                     >
                       {active && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
                     </span>
@@ -564,38 +625,36 @@ function OnboardingForm() {
             </div>
           )}
 
-          {/* Step 3 — promo code (optionnel) */}
-          {step === 3 && (
+          {/* Promo code (optionnel) */}
+          {cur === "promo" && (
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-[#605f5f] mb-1.5 uppercase tracking-wide">
+                <label className="block text-xs font-medium text-ink-muted mb-1.5 uppercase tracking-wide">
                   {locale === "en" ? "Promo code" : "Code promo"}
                 </label>
                 <div className="flex gap-2">
-                  <input
+                  <Input
                     type="text"
                     value={promo}
                     onChange={(e) => { setPromo(e.target.value); setPromoState("idle"); setPromoMsg(""); }}
                     onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), validatePromo())}
                     placeholder={locale === "en" ? "Enter a code (optional)" : "Entre un code (optionnel)"}
-                    className="flex-1 rounded-xl px-4 py-3 text-sm text-[#1a1a1a] placeholder-[#9aa2b2] uppercase outline-none transition focus:ring-1 focus:ring-[#4f7bff]/40"
-                    style={{ background: "#f6f7f9", border: "1px solid rgba(0,0,0,0.10)" }}
+                    className="flex-1 uppercase"
                     autoFocus
                   />
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
                     onClick={validatePromo}
                     disabled={promoState === "validating" || !promo.trim()}
-                    className="shrink-0 rounded-xl px-5 py-3 text-sm font-semibold transition disabled:opacity-50"
-                    style={{ background: "#f6f7f9", border: "1px solid rgba(0,0,0,0.10)", color: "#4f7bff" }}
+                    className="shrink-0"
                   >
                     {promoState === "validating" ? "…" : (locale === "en" ? "Apply" : "Appliquer")}
-                  </button>
+                  </Button>
                 </div>
-                {promoState === "valid" && <p className="mt-2 text-xs font-medium text-emerald-600">{promoMsg}</p>}
-                {promoState === "invalid" && <p className="mt-2 text-xs font-medium text-red-600">{promoMsg}</p>}
+                {promoState === "valid" && <p className="mt-2 text-xs font-medium text-success">{promoMsg}</p>}
+                {promoState === "invalid" && <p className="mt-2 text-xs font-medium text-danger">{promoMsg}</p>}
               </div>
-              <p className="text-xs leading-relaxed text-[#8a8a8a]">
+              <p className="text-xs leading-relaxed text-ink-muted">
                 {locale === "en"
                   ? "Have a partner or promo code? Add it here — the discount is applied automatically at payment. You can skip this step."
                   : "Un code partenaire ou promo ? Ajoute-le ici — la réduction est appliquée automatiquement au paiement. Tu peux passer cette étape."}
@@ -605,79 +664,68 @@ function OnboardingForm() {
 
           {/* Error */}
           {error && (
-            <p className="mt-4 text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            <p className="mt-4 text-xs text-danger bg-danger/10 border border-danger/25 rounded-field px-3 py-2">
               {error}
             </p>
           )}
 
-          {/* Actions */}
+          {/* Actions (masquées pendant l'écran d'analyse) */}
+          {cur !== "analyze" && (
           <div className="mt-6 flex gap-3">
             {!isGuest && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 onClick={() => {
                   setError("");
                   // Retour en chaîne : étape précédente ; depuis la 1re étape,
                   // on remonte à la page Tarifs (payant) ou à l'accueil (gratuit).
                   if (step === 0) router.push(paidSignup ? `${publicPath(locale, "/pricing")}#plans` : publicPath(locale, "/"));
-                  else setStep((s) => s - 1);
+                  // On saute l'écran d'analyse en revenant en arrière.
+                  else setStep((s) => (STEPS[s - 1] === "analyze" ? s - 2 : s - 1));
                 }}
                 disabled={loading}
-                className="rounded-xl px-5 py-3 text-sm font-semibold transition disabled:opacity-50"
-                style={{
-                  background: "#f6f7f9",
-                  border: "1px solid rgba(0,0,0,0.08)",
-                  color: "#605f5f",
-                }}
               >
                 {t("onboarding.back")}
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
+              variant={cur === "promo" ? "special" : "primary"}
               onClick={validateAndNext}
               disabled={loading}
-              className="flex-1 rounded-xl py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
-              style={{ background: "linear-gradient(135deg,#4f7bff,#7c5cff)" }}
+              className="flex-1"
             >
               {loading
-                ? (step === 3
+                ? (cur === "promo"
                     ? (locale === "en" ? "Redirecting to payment…" : "Redirection vers le paiement…")
                     : t("onboarding.creating"))
-                : step === 3
+                : cur === "promo"
                   ? (cancelled
                       ? (locale === "en" ? "Resume payment" : "Reprendre le paiement")
                       : (locale === "en" ? "Continue to payment" : "Continuer vers le paiement"))
                   : isLast
                     ? t("onboarding.finish")
                     : t("onboarding.continue")}
-            </button>
+            </Button>
           </div>
+          )}
         </div>
 
         {/* Footer — step dots progress (regular users only) */}
         <div className="flex items-center gap-1.5 h-4">
-          {!isGuest && Array.from({ length: TOTAL_STEPS }).map((_, i) => (
-            <span
-              key={i}
-              className="rounded-full transition-all"
-              style={{
-                width: i === step ? "20px" : "6px",
-                height: "6px",
-                background:
-                  i === step
-                    ? "linear-gradient(90deg,#4f7bff,#7c5cff)"
-                    : i < step
-                      ? "rgba(99,102,241,0.5)"
-                      : "rgba(0,0,0,0.12)",
-              }}
-            />
-          ))}
+          {!isGuest && QUESTION_STEPS.map((id, i) => {
+            const at = cur === "analyze" ? QUESTION_STEPS.indexOf("volume") + 0.5 : questionIndex;
+            return (
+              <span
+                key={id}
+                className={`h-1.5 rounded-full transition-all ${i === at ? "w-5 bg-primary" : i < at ? "w-1.5 bg-primary/50" : "w-1.5 bg-line-strong"}`}
+              />
+            );
+          })}
         </div>
       </div>
 
       {/* ── RIGHT — Brand panel (shared with register) ── */}
-      <AuthBrandPanel />
+      <AuthBrandPanel collapsed={cur === "analyze"} />
     </div>
   );
 }

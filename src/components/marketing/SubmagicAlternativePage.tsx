@@ -11,7 +11,7 @@
 // the HTML even when the <details> accordion is collapsed, and
 // SoftwareApplication + WebPage + FAQPage + BreadcrumbList JSON-LD.
 //
-// DuupFlow prices are the source of truth (Solo 39€ / Pro 99€ / Agency 249€,
+// DuupFlow displayed prices come from src/lib/pricing-display.ts (Solo 39 € / Pro 99 € / Agency 199 €,
 // see src/lib/plans.ts + pricing/page.tsx).
 //
 // Submagic facts: ONLY what submagic.co/pricing states (checked 2026-11-24).
@@ -23,6 +23,9 @@
 // anything not on their site gets removed, not guessed.
 
 import Link from "@/components/LocaleLink";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { PLAN_PRICES as P } from "@/lib/pricing-display";
 import CtaCallout from "@/components/marketing/CtaCallout";
 
 export type Lang = "fr" | "en";
@@ -48,8 +51,8 @@ export const META: Record<Lang, { title: string; description: string }> = {
 
 // Pricing source of truth: src/lib/plans.ts (quotas) + pricing/page.tsx (display).
 const PRICE: Record<Lang, { solo: string; pro: string; agency: string; from: string }> = {
-  en: { solo: "€39", pro: "€99", agency: "€249", from: "From €39/month" },
-  fr: { solo: "39 €", pro: "99 €", agency: "249 €", from: "À partir de 39 €/mois" },
+  en: { solo: `€${P.solo.monthly}`, pro: `€${P.pro.monthly}`, agency: `€${P.agency.monthly}`, from: `From €${P.solo.monthly}/month` },
+  fr: { solo: `${P.solo.monthly} €`, pro: `${P.pro.monthly} €`, agency: `${P.agency.monthly} €`, from: `À partir de ${P.solo.monthly} €/mois` },
 };
 
 /* ─────────────────────────── Content ─────────────────────────── */
@@ -151,8 +154,8 @@ const C: Record<Lang, Copy> = {
         { label: "Inserts", submagic: "B-roll library", duupflow: "Your own visuals, on the word" },
         { label: "Videos per month", submagic: "15, 40 or 100 captioned videos", duupflow: "300 on Solo, unlimited duplications on Pro and Agency" },
         { label: "Clips from long videos", submagic: "Yes (Magic Clips, every plan)", duupflow: "No" },
-        { label: "API", submagic: "Every plan (10 min/month on Starter and Pro, 100 on Business)", duupflow: "Pro and Agency" },
-        { label: "Price", submagic: "$12 – $41/month billed yearly ($19 – $69 monthly), plus a Custom plan", duupflow: "€39 – €249/month" },
+        { label: "API", submagic: "Every plan (10 min/month on Starter and Pro, 100 on Business)", duupflow: `Cloud API + MCP connector, included from Pro (€${P.pro.monthly}/month)` },
+        { label: "Price", submagic: "$12 – $41/month billed yearly ($19 – $69 monthly), plus a Custom plan", duupflow: `€${P.solo.monthly} – €${P.agency.monthly}/month` },
       ],
       note: "Submagic information checked on submagic.co in November 2026.",
     },
@@ -168,7 +171,7 @@ const C: Record<Lang, Copy> = {
       plans: [
         { name: "Solo", price: "€39/month", for: "Posting consistently", highlight: true },
         { name: "Pro", price: "€99/month", for: "Volume and multiple accounts" },
-        { name: "Agency", price: "€249/month", for: "Agencies managing several creators" },
+        { name: "Agency", price: `€${P.agency.monthly}/month`, for: "Agencies managing several creators" },
       ],
       note: "No watermark on any plan. No add-on to unlock the core features.",
       cta: "See full pricing",
@@ -178,7 +181,7 @@ const C: Record<Lang, Copy> = {
       items: [
         {
           q: "How much does Submagic cost?",
-          a: "Submagic's own plans, billed yearly: Starter $12/month ($19 billed monthly) for 15 captioned videos per month, Pro $23/month ($39 monthly) for 40, Business $41/month ($69 monthly) for 100, plus a Custom plan. These are Submagic's prices, not DuupFlow's: DuupFlow plans are Solo €39/month, Pro €99/month and Agency €249/month.",
+          a: "Submagic's own plans, billed yearly: Starter $12/month ($19 billed monthly) for 15 captioned videos per month, Pro $23/month ($39 monthly) for 40, Business $41/month ($69 monthly) for 100, plus a Custom plan. These are Submagic's prices, not DuupFlow's: DuupFlow plans are Solo €39/month, Pro €99/month (Cloud API + MCP included) and Agency €199/month.",
         },
         {
           q: "Does Submagic have an AI editor?",
@@ -310,8 +313,8 @@ const C: Record<Lang, Copy> = {
         { label: "Inserts", submagic: "Banque de B-roll", duupflow: "Tes propres visuels, sur le mot" },
         { label: "Vidéos par mois", submagic: "15, 40 ou 100 vidéos sous-titrées", duupflow: "300 en Solo, duplications illimitées en Pro et Agence" },
         { label: "Clips à partir de vidéos longues", submagic: "Oui (Magic Clips, tous les plans)", duupflow: "Non" },
-        { label: "API", submagic: "Tous les plans (10 min/mois en Starter et Pro, 100 en Business)", duupflow: "Pro et Agence" },
-        { label: "Prix", submagic: "12 à 41 €/mois en annuel (19 à 69 € en mensuel), plus un plan Custom", duupflow: "39 à 249 €/mois" },
+        { label: "API", submagic: "Tous les plans (10 min/mois en Starter et Pro, 100 en Business)", duupflow: `API Cloud + connecteur MCP, inclus dès Pro (${P.pro.monthly} €/mois)` },
+        { label: "Prix", submagic: "12 à 41 €/mois en annuel (19 à 69 € en mensuel), plus un plan Custom", duupflow: `${P.solo.monthly} à ${P.agency.monthly} €/mois` },
       ],
       note: "Informations sur Submagic vérifiées sur submagic.co en novembre 2026.",
     },
@@ -327,7 +330,7 @@ const C: Record<Lang, Copy> = {
       plans: [
         { name: "Solo", price: "39 €/mois", for: "Publier régulièrement", highlight: true },
         { name: "Pro", price: "99 €/mois", for: "Volume et plusieurs comptes" },
-        { name: "Agence", price: "249 €/mois", for: "Agences qui gèrent plusieurs créateurs" },
+        { name: "Agence", price: `${P.agency.monthly} €/mois`, for: "Agences qui gèrent plusieurs créateurs" },
       ],
       note: "Aucun filigrane, quel que soit le plan. Aucune option payante pour débloquer les fonctions principales.",
       cta: "Voir tous les tarifs",
@@ -337,7 +340,7 @@ const C: Record<Lang, Copy> = {
       items: [
         {
           q: "Combien coûte Submagic ?",
-          a: "Les plans de Submagic, en facturation annuelle : Starter à 12 €/mois (19 € en mensuel) pour 15 vidéos sous-titrées par mois, Pro à 23 €/mois (39 € en mensuel) pour 40, Business à 41 €/mois (69 € en mensuel) pour 100, plus un plan Custom. Ce sont les prix de Submagic, pas ceux de DuupFlow : les plans DuupFlow sont Solo à 39 €/mois, Pro à 99 €/mois et Agence à 249 €/mois.",
+          a: "Les plans de Submagic, en facturation annuelle : Starter à 12 €/mois (19 € en mensuel) pour 15 vidéos sous-titrées par mois, Pro à 23 €/mois (39 € en mensuel) pour 40, Business à 41 €/mois (69 € en mensuel) pour 100, plus un plan Custom. Ce sont les prix de Submagic, pas ceux de DuupFlow : les plans DuupFlow sont Solo à 39 €/mois, Pro à 99 €/mois (API Cloud + MCP inclus) et Agence à 199 €/mois.",
         },
         {
           q: "Submagic a-t-il un éditeur IA ?",
@@ -391,35 +394,24 @@ const C: Record<Lang, Copy> = {
 
 /* ─────────────────────────── UI helpers ─────────────────────────── */
 
-const CTA_GRAD = "linear-gradient(135deg,#4f7bff 0%,#7c5cff 100%)";
 
 function Kicker({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="inline-flex items-center rounded-full bg-black/[0.04] px-3.5 py-1.5 text-[13px] font-medium text-[#1a1a1a] ring-1 ring-black/5">
-      {children}
-    </span>
-  );
+  return <Badge variant="primary">{children}</Badge>;
 }
 
+/* CTA majeur de la page = bouton « special » du design system (1 visible à la fois). */
 function PrimaryCta({ href, children, big }: { href: string; children: React.ReactNode; big?: boolean }) {
   return (
-    <Link
-      href={href}
-      className={`inline-flex items-center gap-2 rounded-full font-semibold text-white shadow-[0_14px_34px_rgba(90,90,240,0.35)] transition hover:opacity-90 ${
-        big ? "px-8 py-4 text-base" : "px-6 py-3 text-[15px]"
-      }`}
-      style={{ background: CTA_GRAD }}
-    >
+    <Button href={href} variant="special">
       {children}
-      <span aria-hidden>→</span>
-    </Link>
+    </Button>
   );
 }
 
 function SectionHead({ title }: { title: string }) {
   return (
     <div className="mb-8">
-      <h2 className="text-2xl md:text-4xl font-extrabold tracking-tight text-[#1a1a1a]">{title}</h2>
+      <h2 className="text-3xl font-semibold text-ink">{title}</h2>
     </div>
   );
 }
@@ -456,9 +448,9 @@ export default function SubmagicAlternativePage({ lang }: { lang: Lang }) {
       "Captions and subtitles that change on every copy",
     ],
     offers: [
-      { "@type": "Offer", name: "Solo", price: "39", priceCurrency: "EUR" },
-      { "@type": "Offer", name: "Pro", price: "99", priceCurrency: "EUR" },
-      { "@type": "Offer", name: lang === "fr" ? "Agence" : "Agency", price: "249", priceCurrency: "EUR" },
+      { "@type": "Offer", name: "Solo", price: String(P.solo.monthly), priceCurrency: "EUR" },
+      { "@type": "Offer", name: "Pro", price: String(P.pro.monthly), priceCurrency: "EUR" },
+      { "@type": "Offer", name: lang === "fr" ? "Agence" : "Agency", price: String(P.agency.monthly), priceCurrency: "EUR" },
     ],
     publisher: {
       "@type": "Organization",
@@ -503,43 +495,45 @@ export default function SubmagicAlternativePage({ lang }: { lang: Lang }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
 
-      <main className="text-[#1a1a1a] [&_strong]:font-semibold">
+      <main className="text-ink [&_strong]:font-semibold">
         {/* ── Hero + short answer ── */}
         <section className="px-6 pt-6 pb-16 md:pb-24">
           <div className="mx-auto max-w-4xl text-center">
             <div className="mb-6 flex justify-center">
               <Kicker>{c.hero.kicker}</Kicker>
             </div>
-            <h1 className="mx-auto max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-tight md:text-6xl">
+            <h1 className="mx-auto max-w-3xl text-4xl font-semibold text-ink">
               {c.hero.h1}
             </h1>
-            <p className="mt-5 text-sm font-medium text-[#8a8a8a]">
+            <p className="mt-5 text-sm font-medium text-ink-muted">
               <time dateTime={UPDATED_AT}>{c.hero.updated}</time>
             </p>
           </div>
           <div className="mx-auto mt-8 max-w-3xl">
-            <p className="text-lg leading-relaxed text-[#3f4453] md:text-xl">
+            <p className="text-lg leading-relaxed text-ink-muted md:text-xl">
               <Html html={c.hero.shortAnswer} />
             </p>
             <div className="mt-9 flex flex-col items-center gap-3">
               <PrimaryCta href="/register" big>
                 {c.hero.cta}
               </PrimaryCta>
-              <span className="text-sm text-[#8a8a8a]">{price.from}</span>
+              <span className="text-sm text-ink-muted">{price.from}</span>
             </div>
           </div>
+          {/* Pas de tableau API/MCP vs MetaGhost ici : Submagic a sa propre API
+              sur tous ses plans, la comparaison serait hors sujet. */}
         </section>
 
         {/* ── Why ── */}
         <section className="px-6 py-16 md:py-20">
           <div className="mx-auto max-w-5xl">
             <SectionHead title={c.why.h2} />
-            <p className="mb-10 max-w-3xl text-lg leading-relaxed text-[#3f4453]">{c.why.lead}</p>
+            <p className="mb-10 max-w-3xl text-lg leading-relaxed text-ink-muted">{c.why.lead}</p>
             <div className="grid gap-5 md:grid-cols-2">
               {c.why.reasons.map((r, i) => (
-                <div key={i} className="rounded-2xl bg-[#f5f6fb] p-6 ring-1 ring-black/[0.05]">
-                  <h3 className="mb-2 text-lg font-bold text-[#1a1a1a]">{r.h}</h3>
-                  <p className="text-[15px] leading-relaxed text-[#3f4453]">{r.p}</p>
+                <div key={i} className="rounded-card border border-line bg-surface p-6 shadow-1">
+                  <h3 className="mb-2 text-lg font-semibold text-ink">{r.h}</h3>
+                  <p className="text-base leading-relaxed text-ink-muted">{r.p}</p>
                 </div>
               ))}
             </div>
@@ -553,9 +547,9 @@ export default function SubmagicAlternativePage({ lang }: { lang: Lang }) {
             <SectionHead title={c.different.h2} />
             <div className="space-y-6">
               {c.different.blocks.map((b, i) => (
-                <div key={i} className="rounded-2xl border border-black/[0.06] p-6 md:p-8">
-                  <h3 className="mb-3 text-xl font-bold text-[#1a1a1a] md:text-2xl">{b.h}</h3>
-                  <div className="space-y-3 text-[15px] leading-relaxed text-[#3f4453] md:text-base">
+                <div key={i} className="rounded-card border border-line bg-surface p-6 shadow-1 md:p-8">
+                  <h3 className="mb-3 text-xl font-bold text-ink md:text-2xl">{b.h}</h3>
+                  <div className="space-y-3 text-base leading-relaxed text-ink-muted md:text-base">
                     {b.paras.map((p, j) => (
                       <p key={j}><Html html={p} /></p>
                     ))}
@@ -570,16 +564,16 @@ export default function SubmagicAlternativePage({ lang }: { lang: Lang }) {
         <section className="px-6 py-16 md:py-20">
           <div className="mx-auto max-w-5xl">
             <SectionHead title={c.better.h2} />
-            <p className="mb-8 max-w-3xl text-lg leading-relaxed text-[#3f4453]">{c.better.lead}</p>
+            <p className="mb-8 max-w-3xl text-lg leading-relaxed text-ink-muted">{c.better.lead}</p>
             <ul className="mb-8 space-y-3">
               {c.better.items.map((it, i) => (
-                <li key={i} className="flex gap-3 text-[15px] leading-relaxed text-[#3f4453]">
-                  <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#4f7bff]" />
+                <li key={i} className="flex gap-3 text-base leading-relaxed text-ink-muted">
+                  <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                   {it}
                 </li>
               ))}
             </ul>
-            <p className="max-w-3xl rounded-2xl bg-[#f5f6fb] p-6 text-[15px] font-medium leading-relaxed text-[#1a1a1a] ring-1 ring-black/[0.05]">
+            <p className="max-w-3xl rounded-card border border-line bg-subtle p-6 text-base font-medium leading-relaxed text-ink">
               {c.better.kicker}
             </p>
           </div>
@@ -589,12 +583,12 @@ export default function SubmagicAlternativePage({ lang }: { lang: Lang }) {
         <section className="px-6 py-16 md:py-20">
           <div className="mx-auto max-w-5xl">
             <SectionHead title={c.compare.h2} />
-            <div className="overflow-x-auto rounded-2xl ring-1 ring-black/[0.08]">
+            <div className="overflow-x-auto rounded-card border border-line">
               <table className="w-full min-w-[560px] border-collapse text-left text-sm">
                 <thead>
-                  <tr className="bg-[#f5f6fb]">
+                  <tr className="bg-subtle">
                     {c.compare.cols.map((h, j) => (
-                      <th key={j} className={`px-4 py-3 font-bold text-[#1a1a1a] ${j === 2 ? "text-[#4f7bff]" : ""}`}>
+                      <th key={j} className={`px-4 py-3 font-semibold ${j === 2 ? "text-primary" : "text-ink"}`}>
                         {h}
                       </th>
                     ))}
@@ -602,16 +596,16 @@ export default function SubmagicAlternativePage({ lang }: { lang: Lang }) {
                 </thead>
                 <tbody>
                   {c.compare.rows.map((row, ri) => (
-                    <tr key={ri} className="border-t border-black/[0.06] align-top">
-                      <td className="px-4 py-3 font-semibold text-[#1a1a1a]">{row.label}</td>
-                      <td className="px-4 py-3 text-[#3f4453]">{row.submagic}</td>
-                      <td className="bg-[#4f7bff]/[0.04] px-4 py-3 font-medium text-[#1a1a1a]">{row.duupflow}</td>
+                    <tr key={ri} className="border-t border-line align-top">
+                      <td className="px-4 py-3 font-semibold text-ink">{row.label}</td>
+                      <td className="px-4 py-3 text-ink-muted">{row.submagic}</td>
+                      <td className="bg-primary/[0.04] px-4 py-3 font-medium text-ink">{row.duupflow}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="mt-4 text-xs text-[#8a8a8a]">{c.compare.note}</p>
+            <p className="mt-4 text-xs text-ink-muted">{c.compare.note}</p>
           </div>
         </section>
 
@@ -619,7 +613,7 @@ export default function SubmagicAlternativePage({ lang }: { lang: Lang }) {
         <section className="px-6 py-16 md:py-20">
           <div className="mx-auto max-w-3xl">
             <SectionHead title={c.who.h2} />
-            <div className="space-y-5 text-lg leading-relaxed text-[#3f4453]">
+            <div className="space-y-5 text-lg leading-relaxed text-ink-muted">
               {c.who.paras.map((p, i) => (
                 <p key={i}>{p}</p>
               ))}
@@ -635,30 +629,29 @@ export default function SubmagicAlternativePage({ lang }: { lang: Lang }) {
               {c.pricing.plans.map((p, i) => (
                 <div
                   key={i}
-                  className={`rounded-3xl p-7 ${
+                  className={`rounded-card p-7 ${
                     p.highlight
-                      ? "bg-[#0e1120] text-white ring-1 ring-black/10 shadow-[0_20px_50px_rgba(20,40,90,0.15)]"
-                      : "bg-white ring-1 ring-black/[0.08]"
+                      ? "border-2 border-primary bg-surface text-ink shadow-2"
+                      : "border border-line bg-surface text-ink shadow-1"
                   }`}
                 >
-                  <h3 className={`text-sm font-semibold uppercase tracking-wider ${p.highlight ? "text-white/60" : "text-[#8a8a8a]"}`}>
+                  <h3 className={`text-sm font-semibold uppercase tracking-wider ${p.highlight ? "text-primary" : "text-ink-muted"}`}>
                     {p.name}
                   </h3>
-                  <p className="mt-3 text-3xl font-extrabold tracking-tight">{p.price}</p>
-                  <p className={`mt-3 text-[15px] leading-relaxed ${p.highlight ? "text-white/80" : "text-[#3f4453]"}`}>
+                  <p className="mt-3 text-3xl font-bold tracking-tight">{p.price}</p>
+                  <p className={`mt-3 text-base leading-relaxed text-ink-muted`}>
                     {p.for}
                   </p>
                 </div>
               ))}
             </div>
-            <p className="mt-8 text-[15px] leading-relaxed text-[#3f4453]">{c.pricing.note}</p>
+            <p className="mt-8 text-base leading-relaxed text-ink-muted">{c.pricing.note}</p>
             <div className="mt-6">
               <Link
                 href="/pricing"
-                className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#4f7bff] transition hover:opacity-80"
+                className="inline-flex items-center gap-2 text-base font-medium text-primary hover:underline"
               >
                 {c.pricing.cta}
-                <span aria-hidden>→</span>
               </Link>
             </div>
           </div>
@@ -668,21 +661,21 @@ export default function SubmagicAlternativePage({ lang }: { lang: Lang }) {
         <section className="px-6 py-16 md:py-20">
           <div className="mx-auto max-w-3xl">
             <SectionHead title={c.faq.h2} />
-            <div className="divide-y divide-black/[0.08] border-y border-black/[0.08]">
+            <div className="divide-y divide-line border-y border-line">
               {c.faq.items.map((item, i) => (
                 <details key={i} className="group py-5">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left">
-                    <span className="text-base font-semibold text-[#1a1a1a] md:text-lg">{item.q}</span>
+                    <span className="text-base font-semibold text-ink md:text-lg">{item.q}</span>
                     <span
                       aria-hidden
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-[#3f4453] transition group-open:rotate-45"
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-subtle text-ink-muted transition group-open:rotate-45"
                     >
                       <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
                         <path d="M10 4v12M4 10h12" strokeLinecap="round" />
                       </svg>
                     </span>
                   </summary>
-                  <p className="mt-3 text-[15px] leading-relaxed text-[#3f4453]">{item.a}</p>
+                  <p className="mt-3 text-base leading-relaxed text-ink-muted">{item.a}</p>
                 </details>
               ))}
             </div>
@@ -691,21 +684,21 @@ export default function SubmagicAlternativePage({ lang }: { lang: Lang }) {
 
         {/* ── Final CTA ── */}
         <section className="px-6 py-16 md:py-24">
-          <div className="mx-auto max-w-3xl rounded-3xl bg-[#f5f6fb] px-7 py-14 text-center ring-1 ring-black/[0.05] md:px-12">
-            <h2 className="text-3xl font-extrabold tracking-tight text-[#1a1a1a] md:text-4xl">{c.final.h2}</h2>
-            <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-[#3f4453]">{c.final.p}</p>
+          <div className="mx-auto max-w-3xl rounded-card border border-line bg-subtle px-7 py-14 text-center md:px-12">
+            <h2 className="text-3xl font-semibold text-ink">{c.final.h2}</h2>
+            <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-ink-muted">{c.final.p}</p>
             <div className="mt-8 flex flex-col items-center gap-3">
               <PrimaryCta href="/register" big>
                 {c.final.cta}
               </PrimaryCta>
-              <span className="text-sm text-[#8a8a8a]">{price.from}</span>
+              <span className="text-sm text-ink-muted">{price.from}</span>
             </div>
 
             {/* Internal links */}
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-black/[0.07] pt-8 text-sm">
-              <span className="text-[#8a8a8a]">{c.seeAlso.label}{lang === "fr" ? " :" : ":"}</span>
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-line pt-8 text-sm">
+              <span className="text-ink-muted">{c.seeAlso.label}{lang === "fr" ? " :" : ":"}</span>
               {c.seeAlso.links.map((l, i) => (
-                <Link key={i} href={l.href} className="font-medium text-[#4f7bff] transition hover:opacity-80">
+                <Link key={i} href={l.href} className="font-medium text-primary hover:underline">
                   {l.text}
                 </Link>
               ))}

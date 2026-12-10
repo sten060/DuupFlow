@@ -59,6 +59,16 @@ const FR_ARTICLES: Array<{ slug: string; lastModified: string }> = [];
 // translated English address (routes.ts).
 const BILINGUAL_ARTICLES: Array<{ frSlug: string; enSlug: string; lastModified: string }> = [
   {
+    frSlug: "fancrm-x-duupflow",
+    enSlug: "fancrm-x-duupflow",
+    lastModified: "2026-12-10",
+  },
+  {
+    frSlug: "dropp-x-duupflow",
+    enSlug: "dropp-x-duupflow",
+    lastModified: "2026-12-10",
+  },
+  {
     frSlug: "meilleur-outil-uniquifier-videos-en-masse",
     enSlug: "meilleur-outil-uniquifier-videos-en-masse",
     lastModified: "2026-11-30",

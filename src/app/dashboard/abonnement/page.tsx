@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 function resolvePlanFromPrice(priceId: string, unitAmount: number | null): PaidPlan | null {
   // 1. Match by env var (most precise) — mensuels ET annuels.
-  // 2. Fallback by price amount — 19/39/99/249 € et 156/336/840/2 112 €.
+  // 2. Fallback by price amount — voir planFromAmount (lib/stripe.ts).
   return planFromPriceId(priceId) ?? planFromAmount(unitAmount);
 }
 

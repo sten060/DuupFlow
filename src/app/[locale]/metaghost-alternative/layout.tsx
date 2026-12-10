@@ -6,7 +6,7 @@ import { NavPill, Footer, SmoothScroll } from "@/components/landing/shell";
 
 export default function MetaghostAlternativeLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="lunera min-h-screen bg-white text-[#1a1a1a]">
+    <div className="lunera min-h-screen bg-canvas text-ink">
       <SmoothScroll />
       <NavPill />
       <div className="pt-24 sm:pt-28">{children}</div>

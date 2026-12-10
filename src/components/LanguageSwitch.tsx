@@ -20,18 +20,18 @@ type Variant = "light" | "onBlue" | "dark";
 
 const STYLES: Record<Variant, { wrap: string; active: string; idle: string }> = {
   light: {
-    wrap: "ring-1 ring-black/10 bg-white",
-    active: "bg-[#1a1a1a] text-white",
-    idle: "text-[#605f5f] hover:text-[#1a1a1a]",
+    wrap: "border border-line bg-subtle",
+    active: "bg-surface text-ink shadow-1",
+    idle: "text-ink-muted hover:text-ink",
   },
   onBlue: {
     wrap: "ring-1 ring-white/25 bg-white/10",
-    active: "bg-white text-[#1a53ec]",
+    active: "bg-white text-primary",
     idle: "text-white/75 hover:text-white",
   },
   dark: {
     wrap: "ring-1 ring-white/15 bg-white/[0.05]",
-    active: "bg-white/90 text-[#0B0F1A]",
+    active: "bg-white/90 text-ink",
     idle: "text-white/60 hover:text-white",
   },
 };
@@ -70,7 +70,7 @@ export default function LanguageSwitch({
         lang={other}
         title={other === "en" ? "English" : "Français"}
         aria-label={other === "en" ? "Switch to English" : "Passer en français"}
-        className={`inline-flex sm:hidden items-center rounded-full px-2.5 py-1.5 text-xs font-semibold select-none ${s.wrap} ${s.idle} ${className}`}
+        className={`inline-flex sm:hidden items-center rounded-control px-2.5 py-1.5 text-xs font-semibold select-none ${s.wrap} ${s.idle} ${className}`}
       >
         {other.toUpperCase()}
       </button>
@@ -78,7 +78,7 @@ export default function LanguageSwitch({
     <div
       role="group"
       aria-label={locale === "fr" ? "Langue" : "Language"}
-      className={`${compactOnMobile ? "hidden sm:inline-flex" : "inline-flex"} items-center gap-0.5 rounded-full p-0.5 text-xs font-semibold select-none ${s.wrap} ${className}`}
+      className={`${compactOnMobile ? "hidden sm:inline-flex" : "inline-flex"} items-center gap-0.5 rounded-control p-0.5 text-xs font-semibold select-none ${s.wrap} ${className}`}
     >
       {(["en", "fr"] as const).map((l) => (
         <button
@@ -88,7 +88,7 @@ export default function LanguageSwitch({
           aria-pressed={locale === l}
           lang={l}
           title={l === "en" ? "English" : "Français"}
-          className={`rounded-full px-2.5 py-1 transition ${locale === l ? s.active : s.idle}`}
+          className={`rounded-field px-2.5 py-1 transition ${locale === l ? s.active : s.idle}`}
         >
           {l.toUpperCase()}
         </button>

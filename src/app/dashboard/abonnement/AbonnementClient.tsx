@@ -2,11 +2,27 @@
 
 import { useEffect, useState } from "react";
 import PayOverdueBanner from "./PayOverdueBanner";
-import Link from "next/link";
 import { getPlanLimits, hasProFeatures, PLAN_LABELS, type PlanType } from "@/lib/plans";
 import { useTranslation } from "@/lib/i18n/context";
 import UpgradePlanModal from "../components/UpgradePlanModal";
 import TokensPanel from "./TokensPanel";
+import { Badge, Button, Card, Textarea } from "@/components/ui";
+import { PLAN_PRICES } from "@/lib/pricing-display";
+
+/** Teinte d'une carte d'usage — mappée sur les tokens du design system. */
+type Tone = "primary" | "accent" | "success" | "warning";
+const TONE_CHIP: Record<Tone, string> = {
+  primary: "bg-primary/10 border-primary/20 text-primary",
+  accent: "bg-accent/10 border-accent/20 text-accent",
+  success: "bg-success/10 border-success/20 text-success",
+  warning: "bg-warning/10 border-warning/20 text-warning",
+};
+const TONE_BAR: Record<Tone, string> = {
+  primary: "bg-primary",
+  accent: "bg-accent",
+  success: "bg-success",
+  warning: "bg-warning",
+};
 
 function getRenewalDate(periodStart: string | null): string | null {
   if (!periodStart) return null;
@@ -34,56 +50,45 @@ function getDaysUntilUnix(ts: number): number {
 }
 
 function UsageStatCard({
-  label, icon, current, limit, unlimited, color,
+  label, icon, current, limit, unlimited, tone,
 }: {
   label: string;
   icon: React.ReactNode;
   current: number;
   limit: number;
   unlimited?: boolean;
-  color: string;
+  tone: Tone;
 }) {
   const pct = unlimited ? 100 : limit > 0 ? Math.min(100, Math.round((current / limit) * 100)) : 0;
   const isNearLimit = !unlimited && pct >= 80;
   const isAtLimit = !unlimited && pct >= 100;
-  const barColor = isAtLimit ? "#EF4444" : isNearLimit ? "#F59E0B" : color;
+  const barClass = isAtLimit ? "bg-danger" : isNearLimit ? "bg-warning" : TONE_BAR[tone];
 
   return (
-    <div
-      className="rounded-xl p-4"
-      style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)" }}
-    >
+    <Card padding="sm">
       <div className="flex items-center gap-2 mb-2.5">
         <div
-          className="h-5 w-5 rounded-md flex items-center justify-center shrink-0"
-          style={{ background: `${color}18`, border: `1px solid ${color}30` }}
-        >
+          className={`h-5 w-5 rounded-field border flex items-center justify-center shrink-0 ${TONE_CHIP[tone]}`}
+       >
           {icon}
         </div>
-        <span className="text-[10px] font-semibold tracking-[0.1em] uppercase text-[var(--app-text-faint)]">
+        <span className="text-xs font-semibold tracking-[0.1em] uppercase text-ink-muted">
           {label}
         </span>
       </div>
-      <p className="text-2xl font-bold text-[var(--app-text)] tabular-nums leading-none">
+      <p className="text-2xl font-bold text-ink tabular-nums leading-none">
         {current}
-        <span className="text-sm font-medium text-[var(--app-text-faint)] ml-1.5">
+        <span className="text-sm font-medium text-ink-muted ml-1.5">
           / {unlimited ? "∞" : limit}
         </span>
       </p>
-      <div
-        className="mt-3 h-1.5 w-full rounded-full overflow-hidden"
-        style={{ background: "var(--app-surface-2)" }}
-      >
+      <div className="mt-3 h-1.5 w-full rounded-full overflow-hidden bg-subtle">
         <div
-          className="h-full rounded-full transition-all duration-700 ease-out"
-          style={
-            unlimited
-              ? { width: "100%", background: `linear-gradient(90deg, ${color}, ${color}55)` }
-              : { width: `${pct}%`, background: barColor }
-          }
+          className={`h-full rounded-full transition-all duration-700 ease-out ${unlimited ? `${TONE_BAR[tone]} opacity-60` : barClass}`}
+          style={{ width: unlimited ? "100%" : `${pct}%` }}
         />
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -165,16 +170,16 @@ export default function AbonnementClient({
     }
   }, [isFree, plan]);
 
-  // Per-plan visual identity + display strings
+  // Identité visuelle par plan (aucun prix affiché ici, par choix produit).
   const planMeta = {
-    free:    { color: "#10B981", bg: "rgba(16,185,129,0.10)",  border: "rgba(16,185,129,0.22)",  label: "Free",    price: "0 € / mois" },
-    starter: { color: "#C4B5FD", bg: "rgba(196,181,253,0.12)", border: "rgba(196,181,253,0.28)", label: "Starter", price: "19 € / mois" },
-    solo:    { color: "#A78BFA", bg: "rgba(167,139,250,0.10)", border: "rgba(167,139,250,0.22)", label: "Solo",    price: "39 € / mois" },
-    pro:     { color: "#818CF8", bg: "rgba(99,102,241,0.10)",  border: "rgba(99,102,241,0.22)",  label: "Pro",     price: "99 € / mois" },
-    agency:  { color: "#F59E0B", bg: "rgba(245,158,11,0.10)",  border: "rgba(245,158,11,0.24)",  label: t("dashboard.plans.agencyLabel"), price: "249 € / mois" },
+    free:    { tone: "success", label: "Free" },
+    starter: { tone: "primary", label: "Starter" },
+    solo:    { tone: "primary", label: "Solo" },
+    pro:     { tone: "accent",  label: "Pro" },
+    agency:  { tone: "primary", label: t("dashboard.plans.agencyLabel") },
   } as const;
   const meta = planMeta[plan ?? "free"];
-  const { color: planColor, bg: planBg, border: planBorder } = meta;
+  const planTone: Tone = meta.tone;
 
   // Quotas to display (Pro shows ∞; Starter/Solo/Free from PLAN_LIMITS)
   const quotaLimits = getPlanLimits(plan);
@@ -207,8 +212,8 @@ export default function AbonnementClient({
      autre nom. */
   const planInferieur = plan === "agency" ? "pro" : plan === "pro" ? "solo" : null;
   const PRIX_MOIS: Record<string, { monthly: number; yearly: number }> = {
-    solo: { monthly: 39, yearly: 28 },
-    pro: { monthly: 99, yearly: 70 },
+    solo: { monthly: PLAN_PRICES.solo.monthly, yearly: PLAN_PRICES.solo.yearlyPerMonth },
+    pro: { monthly: PLAN_PRICES.pro.monthly, yearly: PLAN_PRICES.pro.yearlyPerMonth },
   };
   const [retentionLoading, setRetentionLoading] = useState(false);
 
@@ -266,22 +271,15 @@ export default function AbonnementClient({
     return (
       <main className="p-8 max-w-2xl">
         <div className="mb-8">
-          <p className="text-xs font-medium text-[var(--app-text-faint)] tracking-[0.14em] uppercase mb-1.5">{t("dashboard.home.dashboard")}</p>
-          <h1 className="text-2xl font-semibold text-[var(--app-text)] tracking-tight">{t("dashboard.subscription.title")}</h1>
+          <p className="text-xs font-medium text-ink-muted tracking-[0.14em] uppercase mb-1.5">{t("dashboard.home.dashboard")}</p>
+          <h1 className="text-2xl font-semibold text-ink tracking-tight">{t("dashboard.subscription.title")}</h1>
         </div>
-        <div
-          className="rounded-2xl p-8 text-center"
-          style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)" }}
-        >
-          <p className="text-[var(--app-text-muted)] mb-4">{t("dashboard.subscription.noSubscription")}</p>
-          <Link
-            href="/checkout"
-            className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white transition hover:opacity-90"
-            style={{ background: "linear-gradient(135deg,#6366F1,#38BDF8)" }}
-          >
+        <Card padding="lg" className="text-center">
+          <p className="text-ink-muted mb-4">{t("dashboard.subscription.noSubscription")}</p>
+          <Button variant="special" href="/checkout">
             {t("dashboard.subscription.choosePlan")}
-          </Link>
-        </div>
+          </Button>
+        </Card>
       </main>
     );
   }
@@ -291,13 +289,13 @@ export default function AbonnementClient({
     <main className="px-4 py-6 sm:px-8 sm:py-8 2xl:px-12">
       {/* Header — screenshot style */}
       <div className="mb-8">
-        <p className="text-xs font-medium text-[var(--app-text-faint)] tracking-[0.14em] uppercase mb-2">
+        <p className="text-xs font-medium text-ink-muted tracking-[0.14em] uppercase mb-2">
           {t("dashboard.subscription.eyebrow")}
         </p>
-        <h1 className="text-3xl font-semibold text-[var(--app-text)] tracking-tight">
+        <h1 className="text-3xl font-semibold text-ink tracking-tight">
           {t("dashboard.subscription.pageHeading")}
         </h1>
-        <p className="text-sm text-[var(--app-text-faint)] mt-2 max-w-xl leading-relaxed">
+        <p className="text-sm text-ink-muted mt-2 max-w-xl leading-relaxed">
           {t("dashboard.subscription.pageSubtitle")}
         </p>
       </div>
@@ -306,10 +304,7 @@ export default function AbonnementClient({
       {overdue && <PayOverdueBanner since={overdue.since} pausedPlan={overdue.pausedPlan} />}
 
       {/* Segmented toggle — switch the page between the plan view and the token view. */}
-      <div
-        className="inline-flex items-center gap-1 p-1 rounded-xl mb-6"
-        style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)" }}
-      >
+      <div className="inline-flex items-center gap-1 p-1 rounded-control mb-6 bg-subtle border border-line">
         {(["plan", "tokens"] as const).map((v) => {
           const active = view === v;
           return (
@@ -318,11 +313,10 @@ export default function AbonnementClient({
               type="button"
               onClick={() => setView(v)}
               className={[
-                "px-4 py-1.5 text-sm font-semibold rounded-lg transition-all",
-                active ? "text-white" : "text-[var(--app-text-faint)] hover:text-[var(--app-text-muted)]",
+                "px-4 py-1.5 text-sm font-semibold rounded-control transition-all",
+                active ? "bg-surface text-ink shadow-1" : "text-ink-muted hover:text-ink",
               ].join(" ")}
-              style={active ? { background: "linear-gradient(135deg,#6366F1,#38BDF8)" } : undefined}
-            >
+           >
               {v === "plan" ? t("dashboard.subscription.tabPlan") : t("dashboard.subscription.tabTokens")}
             </button>
           );
@@ -332,60 +326,47 @@ export default function AbonnementClient({
       {view === "plan" && (
       <div className="space-y-5">
         {/* Plan card */}
-        <div
-          className="rounded-2xl p-6"
-          style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)" }}
-        >
+        <Card>
           {/* Plan header — screenshot style: "Plan actuel" badge, plan name
               (no price, per spec), and the "Changer son plan" CTA beside it. */}
-          <span
-            className="inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded-full mb-4"
-            style={{ background: planBg, border: `1px solid ${planBorder}`, color: planColor }}
-          >
+          <Badge variant={planTone} className="mb-4">
             {t("dashboard.subscription.currentPlan")}
-          </span>
+          </Badge>
           <div className="flex flex-col items-start gap-3 mb-6 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
             <div className="flex items-center gap-3">
-              <p className="text-4xl font-bold text-[var(--app-text)] leading-none">{meta.label}</p>
+              <p className="text-4xl font-bold text-ink leading-none">{meta.label}</p>
               {isTrialing && (
-                <span
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full"
-                  style={{ background: "rgba(52,211,153,0.10)", border: "1px solid rgba(52,211,153,0.28)", color: "#34D399" }}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <Badge variant="success" dot>
                   {t("dashboard.subscription.trialBadge")}
-                </span>
+                </Badge>
               )}
             </div>
-            <button
-              type="button"
+            <Button
               onClick={() => setShowPlanPicker(true)}
-              className="shrink-0 w-full sm:w-auto justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 flex items-center gap-2"
-              style={{ background: "linear-gradient(135deg,#6366F1,#38BDF8)" }}
-            >
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
-                <path d="M21 3v5h-5" />
-                <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
-                <path d="M3 21v-5h5" />
-              </svg>
+              className="shrink-0 w-full sm:w-auto"
+              leftIcon={
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
+                  <path d="M21 3v5h-5" />
+                  <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
+                  <path d="M3 21v-5h5" />
+                </svg>
+              }
+           >
               {t("dashboard.subscription.changePlan")}
-            </button>
+            </Button>
           </div>
 
           {/* Cancellation banner */}
           {isCancelling && (
-            <div
-              className="flex items-start gap-3 rounded-xl px-4 py-3 mb-5"
-              style={{ background: "rgba(245,158,11,0.07)", border: "1px solid rgba(245,158,11,0.22)" }}
-            >
-              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 mt-0.5" fill="none" stroke="#F59E0B" strokeWidth="2">
+            <div className="flex items-start gap-3 rounded-card border border-warning/25 bg-warning/5 px-4 py-3 mb-5">
+              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 mt-0.5 text-warning" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="12" cy="12" r="9" />
                 <path d="M12 8v4M12 16h.01" />
               </svg>
               <div>
-                <p className="text-xs font-semibold" style={{ color: "#F59E0B" }}>{t("dashboard.subscription.cancelScheduled")}</p>
-                <p className="text-xs mt-0.5" style={{ color: "rgba(245,158,11,0.75)" }}>
+                <p className="text-xs font-semibold text-warning">{t("dashboard.subscription.cancelScheduled")}</p>
+                <p className="text-xs mt-0.5 text-warning/75">
                   {cancelEndDate
                     ? t("dashboard.subscription.cancelScheduledDesc", { date: cancelEndDate })
                     : t("dashboard.subscription.cancelScheduledDescGeneric")}
@@ -396,33 +377,23 @@ export default function AbonnementClient({
 
           {/* Renewal date */}
           {renewalDate && !isCancelling && (
-            <div
-              className="flex items-center justify-between rounded-xl px-4 py-3 mb-5"
-              style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)" }}
-            >
+            <div className="flex items-center justify-between rounded-card border border-line bg-subtle px-4 py-3 mb-5">
               <div className="flex items-center gap-2.5">
-                <svg viewBox="0 0 24 24" className="h-4 w-4 text-[var(--app-text-faint)] shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg viewBox="0 0 24 24" className="h-4 w-4 text-ink-muted shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect x="3" y="4" width="18" height="18" rx="2" />
                   <path d="M16 2v4M8 2v4M3 10h18" />
                 </svg>
                 <div>
-                  <p className="text-xs text-[var(--app-text-muted)]">
+                  <p className="text-xs text-ink-muted">
                     {isTrialing ? t("dashboard.subscription.firstPayment") : t("dashboard.subscription.nextRenewal")}
                   </p>
-                  <p className="text-xs font-semibold text-[var(--app-text-muted)] mt-0.5">{renewalDate}</p>
+                  <p className="text-xs font-semibold text-ink-muted mt-0.5">{renewalDate}</p>
                 </div>
               </div>
               {daysLeft !== null && (
-                <span
-                  className="text-[10px] font-semibold px-2 py-0.5 rounded-full tabular-nums"
-                  style={
-                    daysLeft <= 3
-                      ? { background: "rgba(245,158,11,0.10)", color: "#F59E0B", border: "1px solid rgba(245,158,11,0.20)" }
-                      : { background: "var(--app-surface)", color: "var(--app-text-faint)", border: "1px solid var(--app-border)" }
-                  }
-                >
+                <Badge variant={daysLeft <= 3 ? "warning" : "neutral"} className="tabular-nums">
                   {locale === "en" ? `${daysLeft}d left` : `J-${daysLeft}`}
-                </span>
+                </Badge>
               )}
             </div>
           )}
@@ -430,37 +401,33 @@ export default function AbonnementClient({
           {/* Plan gratuit : aucun quota (il ne produit rien — src/lib/free-plan.ts).
               Des cartes « 0 / 0 » n'auraient aucun sens : on explique plutôt. */}
           {isFree ? (
-            <div
-              className="rounded-2xl p-5"
-              style={{ background: "rgba(99,102,241,0.06)", border: "1px solid rgba(99,102,241,0.18)" }}
-            >
-              <p className="text-sm font-semibold text-[var(--app-text)]">
+            <div className="rounded-card border border-primary/20 bg-primary/5 p-5">
+              <p className="text-sm font-semibold text-ink">
                 {locale === "en" ? "🔒 Free plan — explore only" : "🔒 Plan gratuit — exploration uniquement"}
               </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-[var(--app-text-muted)]">
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                 {locale === "en"
                   ? "You can open and try every module. To duplicate, generate, compress or create variants, choose a plan."
                   : "Tu peux ouvrir et essayer tous les modules. Pour dupliquer, générer, compresser ou créer des variantes, choisis un plan."}
               </p>
-              <button
-                type="button"
+              <Button
+                variant="special"
                 onClick={() => setShowPlanPicker(true)}
-                className="mt-4 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
-                style={{ background: "linear-gradient(135deg,#4f7bff,#7c5cff)", boxShadow: "0 6px 20px rgba(99,102,241,0.30)" }}
-              >
-                {locale === "en" ? "See plans →" : "Voir les plans →"}
-              </button>
+                className="mt-4"
+             >
+                {locale === "en" ? "See plans" : "Voir les plans"}
+              </Button>
             </div>
           ) : (
           <div>
-            <p className="text-xs font-semibold tracking-[0.12em] uppercase text-[var(--app-text-faint)] mb-4">
+            <p className="text-xs font-semibold tracking-[0.12em] uppercase text-ink-muted mb-4">
               {isUnlimited ? t("dashboard.subscription.usageUnlimited") : t("dashboard.subscription.usageThisMonth")}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <UsageStatCard
                 label={t("dashboard.subscription.imagesDuplication")}
                 icon={
-                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke={planColor} strokeWidth="2">
+                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2">
                     <rect x="3" y="3" width="18" height="18" rx="3" />
                     <circle cx="8.5" cy="8.5" r="1.5" />
                     <polyline points="21 15 16 10 5 21" />
@@ -469,12 +436,12 @@ export default function AbonnementClient({
                 current={usage?.images ?? 0}
                 limit={quotaLimits.images}
                 unlimited={isUnlimited}
-                color={planColor}
+                tone={planTone}
               />
               <UsageStatCard
                 label={t("dashboard.subscription.videosDuplication")}
                 icon={
-                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="#38BDF8" strokeWidth="2">
+                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2">
                     <rect x="2" y="5" width="14" height="14" rx="2" />
                     <path d="M16 9l5-3v12l-5-3V9z" />
                   </svg>
@@ -482,19 +449,19 @@ export default function AbonnementClient({
                 current={usage?.videos ?? 0}
                 limit={quotaLimits.videos}
                 unlimited={isUnlimited}
-                color="#38BDF8"
+                tone="primary"
               />
               <UsageStatCard
                 label={t("dashboard.subscription.aiSignatures")}
                 icon={
-                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="#10B981" strokeWidth="2">
+                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                   </svg>
                 }
                 current={usage?.ai_signatures ?? 0}
                 limit={quotaLimits.ai_signatures}
                 unlimited={isUnlimited}
-                color="#10B981"
+                tone="success"
               />
             </div>
             {/* ⚠️ Cette carte montrait ce qui RESTE (« 5 / 5 »), dans un gabarit
@@ -507,7 +474,7 @@ export default function AbonnementClient({
                 <UsageStatCard
                   label={t("dashboard.subscription.trialCredits")}
                   icon={
-                    <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <rect x="3" y="8" width="18" height="13" rx="2" />
                       <path d="M12 8v13M3 12h18" />
                       <path d="M12 8S9.5 3.5 7.5 4.5 8 8 12 8zM12 8s2.5-4.5 4.5-3.5S16 8 12 8z" />
@@ -515,16 +482,16 @@ export default function AbonnementClient({
                   }
                   current={trialCredits.total - trialCredits.restants}
                   limit={trialCredits.total}
-                  color="#F59E0B"
+                  tone="warning"
                 />
-                <p className="mt-2 text-[11px] leading-relaxed text-[var(--app-text-faint)]">
+                <p className="mt-2 text-xs leading-relaxed text-ink-muted">
                   {t("dashboard.subscription.trialCreditsNote", { n: trialCredits.restants })}
                 </p>
               </div>
             )}
 
             {!isUnlimited && renewalDate && (
-              <p className="mt-3 text-[11px] text-[var(--app-text-faint)] leading-relaxed">
+              <p className="mt-3 text-xs text-ink-muted leading-relaxed">
                 {t("dashboard.subscription.resetDate", { date: renewalDate })}
               </p>
             )}
@@ -536,32 +503,27 @@ export default function AbonnementClient({
               the whole block to avoid an empty gap at the bottom of the card. */}
           {(hasStripePortal || msg) && (
             <>
-              <div className="h-px bg-[var(--app-border)] my-5" />
+              <div className="h-px bg-line my-5" />
 
               {msg && (
                 <p
-                  className={`text-xs px-3 py-2 rounded-lg mb-4 ${
+                  className={`text-xs px-3 py-2 rounded-field mb-4 ${
                     msg.type === "ok"
-                      ? "text-emerald-400 bg-emerald-500/[0.08] border border-emerald-500/20"
-                      : "text-red-400 bg-red-500/[0.08] border border-red-500/20"
+                      ? "text-success bg-success/10 border border-success/20"
+                      : "text-danger bg-danger/10 border border-danger/20"
                   }`}
-                >
+               >
                   {msg.text}
                 </p>
               )}
 
               {hasStripePortal && (
                 <div className="flex flex-wrap gap-2.5">
-                  <button
+                  <Button
+                    variant="secondary"
                     onClick={() => openPortal("payment")}
                     disabled={portalPaymentLoading}
-                    className="rounded-xl px-5 py-2.5 text-sm font-medium transition disabled:opacity-50 flex items-center justify-center gap-2"
-                    style={{
-                      background: "var(--app-surface)",
-                      border: "1px solid var(--app-border)",
-                      color: "var(--app-text-muted)",
-                    }}
-                  >
+                 >
                     {portalPaymentLoading ? (
                       t("dashboard.subscription.opening")
                     ) : (
@@ -573,18 +535,13 @@ export default function AbonnementClient({
                         {t("dashboard.subscription.managePayment")}
                       </>
                     )}
-                  </button>
+                  </Button>
 
                   {!isCancelling && (
-                    <button
+                    <Button
+                      variant="danger"
                       onClick={() => setShowCancelStep1(true)}
                       disabled={cancelLoading}
-                      className="rounded-xl px-5 py-2.5 text-sm font-medium transition disabled:opacity-50 flex items-center justify-center gap-2 hover:bg-red-500/[0.06] hover:border-red-500/20 hover:text-red-400/80"
-                      style={{
-                        background: "var(--app-surface)",
-                        border: "1px solid var(--app-border)",
-                        color: "var(--app-text-faint)",
-                      }}
                     >
                       {cancelLoading ? (
                         t("dashboard.subscription.cancellingInProgress")
@@ -597,36 +554,33 @@ export default function AbonnementClient({
                           {t("dashboard.subscription.cancelSubscription")}
                         </>
                       )}
-                    </button>
+                    </Button>
                   )}
                 </div>
               )}
             </>
           )}
-        </div>
+        </Card>
 
         {/* Pro feature highlight for Solo */}
         {plan === "solo" && (
-          <div
-            className="rounded-2xl p-5"
-            style={{ background: "rgba(99,102,241,0.05)", border: "1px solid rgba(99,102,241,0.15)" }}
-          >
-            <p className="text-xs font-semibold text-indigo-300/70 uppercase tracking-wider mb-3">{t("dashboard.subscription.proAdvantages")}</p>
-            <ul className="space-y-2 text-sm text-[var(--app-text-muted)]">
+          <div className="rounded-card border border-primary/20 bg-primary/5 p-5">
+            <p className="text-xs font-semibold text-primary uppercase tracking-wider mb-3">{t("dashboard.subscription.proAdvantages")}</p>
+            <ul className="space-y-2 text-sm text-ink-muted">
               <li className="flex items-center gap-2">
-                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 text-primary shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path d="M2 8l4 4 8-8" />
                 </svg>
                 {t("dashboard.subscription.proAdvUnlimited")}
               </li>
               <li className="flex items-center gap-2">
-                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 text-primary shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path d="M2 8l4 4 8-8" />
                 </svg>
                 {t("dashboard.subscription.proAdvMembers")}
               </li>
               <li className="flex items-center gap-2">
-                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 text-primary shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path d="M2 8l4 4 8-8" />
                 </svg>
                 {t("dashboard.subscription.proAdvPriority")}
@@ -653,35 +607,31 @@ export default function AbonnementClient({
         lisait plus ni l'un ni l'autre. Un écran = un message. ── */}
     {showCancelStep1 && (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4"
-        style={{ background: "rgba(0,0,0,0.7)", backdropFilter: "blur(4px)" }}
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        style={{ backdropFilter: "blur(4px)" }}
         onClick={() => setShowCancelStep1(false)}
-      >
+     >
         <div
-          className="w-full max-w-2xl overflow-hidden rounded-2xl"
-          style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)", boxShadow: "0 30px 80px rgba(0,0,0,0.45)" }}
+          className="w-full max-w-2xl overflow-hidden rounded-card border border-line bg-surface shadow-2"
           onClick={(e) => e.stopPropagation()}
-        >
+       >
           {/* En-tête : un halo ambré et une icône, pour que l'écran ait un ton
               — celui d'un avertissement, pas d'un formulaire. */}
           <div className="relative px-7 pb-6 pt-7 text-center">
             <div
               className="pointer-events-none absolute inset-x-0 top-0 h-28"
-              style={{ background: "radial-gradient(360px at 50% -20%, rgba(245,158,11,0.20), transparent 70%)" }}
+              style={{ background: "radial-gradient(360px at 50% -20%, rgb(var(--ds-warning-rgb) / 0.20), transparent 70%)" }}
             />
-            <span
-              className="relative mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl"
-              style={{ background: "rgba(245,158,11,0.12)", border: "1px solid rgba(245,158,11,0.28)" }}
-            >
-              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <span className="relative mx-auto mb-4 grid h-12 w-12 place-items-center rounded-card border border-warning/30 bg-warning/10 text-warning">
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
                 <path d="M12 9v4M12 17h.01" />
               </svg>
             </span>
-            <h2 className="relative text-xl font-bold tracking-tight text-[var(--app-text)]">
+            <h2 className="relative text-xl font-bold tracking-tight text-ink">
               {t("dashboard.subscription.cancelModalTitle")}
             </h2>
-            <p className="relative mx-auto mt-2 max-w-sm text-[13.5px] leading-relaxed text-[var(--app-text-muted)]">
+            <p className="relative mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink-muted">
               {t("dashboard.subscription.cancelModalDesc")}
             </p>
           </div>
@@ -690,39 +640,36 @@ export default function AbonnementClient({
           <div className="space-y-2.5 px-7">
             {[
               {
-                couleur: "#F59E0B",
-                fond: "rgba(245,158,11,0.10)",
-                bord: "rgba(245,158,11,0.24)",
+                ton: "border-warning/25 bg-warning/10 text-warning",
                 icone: <><path d="M8 2v5l3 3" /><circle cx="8" cy="8" r="6" /></>,
                 texte: isTrialing && renewalDate
                   ? t("dashboard.subscription.cancelModalTrialAccess", { date: renewalDate })
                   : t("dashboard.subscription.cancelModalAccessUntilEnd"),
               },
               {
-                couleur: "#EF4444",
-                fond: "rgba(239,68,68,0.08)",
-                bord: "rgba(239,68,68,0.22)",
+                ton: "border-danger/25 bg-danger/5 text-danger",
                 icone: <path d="M4 4l8 8M12 4l-8 8" />,
                 texte: t("dashboard.subscription.cancelModalDataLost"),
               },
             ].map((l, i) => (
-              <div key={i} className="flex items-start gap-3 rounded-xl px-4 py-3" style={{ background: l.fond, border: `1px solid ${l.bord}` }}>
-                <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke={l.couleur} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <div key={i} className={`flex items-start gap-3 rounded-card border px-4 py-3 ${l.ton}`}>
+                <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                   {l.icone}
                 </svg>
-                <span className="text-[13.5px] leading-relaxed text-[var(--app-text-muted)]">{l.texte}</span>
+                <span className="text-sm leading-relaxed text-ink-muted">{l.texte}</span>
               </div>
             ))}
           </div>
 
           <div className="flex gap-3 px-7 pb-7 pt-6">
-            <button
+            <Button
               onClick={() => setShowCancelStep1(false)}
-              className="duup-btn flex-1 rounded-xl py-3 text-sm font-semibold text-[var(--app-text)]"
-            >
+              className="flex-1"
+           >
               {t("dashboard.subscription.cancelButton")}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="danger"
               onClick={() => {
                 setShowCancelStep1(false);
                 // Pas d'offre à faire quand on est déjà au plan le plus bas :
@@ -730,11 +677,10 @@ export default function AbonnementClient({
                 if (planInferieur) setShowRetention(true);
                 else setShowCancelStep2(true);
               }}
-              className="flex-1 rounded-xl py-3 text-sm font-semibold transition hover:brightness-110"
-              style={{ background: "rgba(239,68,68,0.15)", border: "1px solid rgba(239,68,68,0.30)", color: "#FCA5A5" }}
-            >
+              className="flex-1"
+           >
               {t("dashboard.subscription.continueButton")}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -743,45 +689,44 @@ export default function AbonnementClient({
     {/* Étape 2 — l'alternative : descendre d'un cran plutôt que tout couper. */}
     {showRetention && planInferieur && (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4"
-        style={{ background: "rgba(0,0,0,0.7)", backdropFilter: "blur(4px)" }}
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        style={{ backdropFilter: "blur(4px)" }}
         onClick={() => !retentionLoading && setShowRetention(false)}
-      >
+     >
         <div
-          className="w-full max-w-2xl overflow-hidden rounded-2xl"
-          style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)", boxShadow: "0 30px 80px rgba(0,0,0,0.45)" }}
+          className="w-full max-w-2xl overflow-hidden rounded-card border border-line bg-surface shadow-2"
           onClick={(e) => e.stopPropagation()}
-        >
+       >
           <div className="relative px-7 pb-6 pt-7 text-center">
             <div
               className="pointer-events-none absolute inset-x-0 top-0 h-28"
-              style={{ background: "radial-gradient(360px at 50% -20%, rgba(99,102,241,0.22), transparent 70%)" }}
+              style={{ background: "radial-gradient(360px at 50% -20%, rgb(var(--ds-primary-rgb) / 0.22), transparent 70%)" }}
             />
-            <h2 className="relative text-xl font-bold tracking-tight text-[var(--app-text)]">
+            <h2 className="relative text-xl font-bold tracking-tight text-ink">
               {t("dashboard.subscription.keepTitle")}
             </h2>
-            <p className="relative mx-auto mt-2 max-w-sm text-[13.5px] leading-relaxed text-[var(--app-text-muted)]">
+            <p className="relative mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink-muted">
               {t("dashboard.subscription.keepLead")}
             </p>
           </div>
 
           <div className="px-7">
-            <div className="duup-glass rounded-2xl px-5 py-5">
+            <Card variant="subtle" padding="none" className="px-5 py-5">
               <div className="flex items-baseline gap-2">
-                <span className="text-[30px] font-bold leading-none text-[var(--app-text)]">
+                <span className="text-3xl font-bold leading-none text-ink">
                   {PRIX_MOIS[planInferieur][billingInterval]} €
                 </span>
-                <span className="text-[13px] text-[var(--app-text-faint)]">{t("dashboard.subscription.perMonth")}</span>
+                <span className="text-sm text-ink-muted">{t("dashboard.subscription.perMonth")}</span>
                 {billingInterval === "yearly" && (
-                  <span className="text-[17px] text-[var(--app-text-faint)] line-through">
+                  <span className="text-lg text-ink-muted line-through">
                     {PRIX_MOIS[planInferieur].monthly} €
                   </span>
                 )}
-                <span className="ml-auto text-[12px] font-bold uppercase tracking-wider text-indigo-400">
+                <Badge variant="primary" className="ml-auto">
                   {PLAN_LABELS[planInferieur]}
-                </span>
+                </Badge>
               </div>
-              <p className="mt-3 text-[13px] leading-relaxed text-[var(--app-text-muted)]">
+              <p className="mt-3 text-sm leading-relaxed text-ink-muted">
                 {hasProFeatures(planInferieur)
                   ? t("dashboard.subscription.keepUnlimited")
                   : t("dashboard.subscription.keepQuotas", {
@@ -790,28 +735,27 @@ export default function AbonnementClient({
                       signatures: getPlanLimits(planInferieur).ai_signatures,
                     })}
               </p>
-            </div>
-            <p className="mt-3 text-center text-[12px] text-[var(--app-text-faint)]">
+            </Card>
+            <p className="mt-3 text-center text-xs text-ink-muted">
               {t("dashboard.subscription.keepNote")}
             </p>
           </div>
 
           <div className="px-7 pb-7 pt-6">
-            <button
+            <Button
+              fullWidth
               onClick={garderAvecPlanInferieur}
               disabled={retentionLoading}
-              className="w-full rounded-xl py-3 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-50"
-              style={{ background: "linear-gradient(135deg,#6366F1,#38BDF8)" }}
-            >
+           >
               {retentionLoading
                 ? t("dashboard.subscription.changingPlan")
                 : t("dashboard.subscription.keepCta", { plan: PLAN_LABELS[planInferieur] })}
-            </button>
+            </Button>
             <button
               onClick={() => { setShowRetention(false); setShowCancelStep2(true); }}
               disabled={retentionLoading}
-              className="mt-3 w-full text-center text-[12.5px] text-[var(--app-text-faint)] transition hover:text-[var(--app-text-muted)] disabled:opacity-40"
-            >
+              className="mt-3 w-full text-center text-xs text-ink-muted transition hover:text-ink hover:underline disabled:opacity-40"
+           >
               {t("dashboard.subscription.keepDecline")}
             </button>
           </div>
@@ -822,48 +766,45 @@ export default function AbonnementClient({
     {/* Cancel — Step 2 modal: feedback required */}
     {showCancelStep2 && (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4"
-        style={{ background: "rgba(0,0,0,0.7)", backdropFilter: "blur(4px)" }}
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        style={{ backdropFilter: "blur(4px)" }}
         onClick={() => setShowCancelStep2(false)}
-      >
+     >
         <div
-          className="w-full max-w-2xl rounded-2xl p-9 space-y-5"
-          style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)" }}
+          className="w-full max-w-2xl rounded-card border border-line bg-surface p-8 shadow-2 space-y-5"
           onClick={(e) => e.stopPropagation()}
-        >
+       >
           <div className="space-y-1">
-            <h2 className="text-base font-semibold text-[var(--app-text)]">{t("dashboard.subscription.feedbackTitle")}</h2>
-            <p className="text-sm text-[var(--app-text-muted)]">
+            <h2 className="text-base font-semibold text-ink">{t("dashboard.subscription.feedbackTitle")}</h2>
+            <p className="text-sm text-ink-muted">
               {t("dashboard.subscription.feedbackDesc")}
             </p>
           </div>
           <div>
-            <label className="block text-xs text-[var(--app-text-faint)] mb-2">{t("dashboard.subscription.feedbackLabel")} <span className="text-red-400">*</span></label>
-            <textarea
+            <label className="block text-xs text-ink-muted mb-2">{t("dashboard.subscription.feedbackLabel")} <span className="text-danger">*</span></label>
+            <Textarea
               value={cancelFeedback}
               onChange={(e) => setCancelFeedback(e.target.value)}
               placeholder={t("dashboard.subscription.feedbackPlaceholder")}
               rows={4}
-              className="w-full rounded-xl px-4 py-3 text-sm text-[var(--app-text)] placeholder-[var(--app-text-faint)] outline-none focus:ring-1 focus:ring-indigo-500/40 transition resize-none"
-              style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)" }}
+              className="resize-none"
             />
           </div>
           <div className="flex gap-3">
-            <button
+            <Button
               onClick={() => setShowCancelStep2(false)}
-              className="flex-1 rounded-xl py-2.5 text-sm font-medium text-[var(--app-text-muted)] transition hover:text-[var(--app-text-muted)]"
-              style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)" }}
-            >
+              className="flex-1"
+           >
               {t("dashboard.subscription.cancelButton")}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="danger"
               onClick={cancelSubscription}
               disabled={!cancelFeedback.trim() || cancelLoading}
-              className="flex-1 rounded-xl py-2.5 text-sm font-medium transition disabled:opacity-40"
-              style={{ background: "rgba(239,68,68,0.15)", border: "1px solid rgba(239,68,68,0.30)", color: "#FCA5A5" }}
-            >
+              className="flex-1"
+           >
               {cancelLoading ? t("dashboard.subscription.cancelling") : t("dashboard.subscription.confirmCancel")}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

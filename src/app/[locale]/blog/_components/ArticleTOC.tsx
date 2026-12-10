@@ -58,7 +58,7 @@ export default function ArticleTOC({ sections }: { sections: TocSection[] }) {
 
   return (
     <nav aria-label={fr ? "Sommaire de l'article" : "Table of contents"} className="text-sm">
-      <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#8a8a8a] mb-4">
+      <p className="text-xs font-semibold tracking-[0.18em] uppercase text-ink-muted mb-4">
         {fr ? "Sommaire" : "Contents"}
       </p>
       <ol className="space-y-1">
@@ -73,11 +73,11 @@ export default function ArticleTOC({ sections }: { sections: TocSection[] }) {
                   "block relative pl-4 pr-2 py-2 transition leading-snug",
                   "border-l-2",
                   isActive
-                    ? "border-[#4f7bff] text-[#1a1a1a]"
-                    : "border-white/10 text-[#3f4453] hover:text-[#1a1a1a] hover:border-white/25",
+                    ? "border-primary text-ink"
+                    : "border-line text-ink-muted hover:text-ink hover:border-line-strong",
                 ].join(" ")}
               >
-                <span className="text-[#8a8a8a] mr-1.5">{i + 1}.</span>
+                <span className="text-ink-muted mr-1.5">{i + 1}.</span>
                 {s.label}
               </a>
             </li>

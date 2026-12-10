@@ -37,18 +37,18 @@ export default function TikTokGuideClient() {
         className="fixed top-0 left-56 right-0 h-[500px] pointer-events-none"
         style={{
           background:
-            "radial-gradient(800px 400px at 50% -100px, rgba(56,189,248,.10), transparent 70%)",
+            "radial-gradient(800px 400px at 50% -100px, rgb(var(--ds-primary-rgb) / .08), transparent 70%)",
         }}
       />
 
       <style>{`
-        .guide-prose h3{font-size:1.15rem;font-weight:700;color:var(--app-text);margin:1.8rem 0 .55rem}
-        .guide-prose p{color:var(--app-text-muted);line-height:1.75;margin:.6rem 0}
-        .guide-prose ul,.guide-prose ol{color:var(--app-text-muted);line-height:1.75;margin:.6rem 0 .6rem 1.25rem}
+        .guide-prose h3{font-size:18px;font-weight:700;color:var(--ds-ink);margin:1.8rem 0 .55rem}
+        .guide-prose p{color:var(--ds-ink-muted);line-height:1.75;margin:.6rem 0}
+        .guide-prose ul,.guide-prose ol{color:var(--ds-ink-muted);line-height:1.75;margin:.6rem 0 .6rem 1.25rem}
         .guide-prose ul{list-style:disc}
         .guide-prose ol{list-style:decimal}
         .guide-prose li{margin:.3rem 0}
-        .guide-prose strong{color:var(--app-text);font-weight:600}
+        .guide-prose strong{color:var(--ds-ink);font-weight:600}
       `}</style>
 
       <div className="relative mx-auto flex max-w-5xl gap-10">
@@ -57,28 +57,28 @@ export default function TikTokGuideClient() {
           <div className="flex items-center justify-between gap-4">
             <Link
               href="/dashboard/videos/advanced"
-              className="text-sm text-[var(--app-text-muted)] transition hover:text-[var(--app-text-muted)]"
+              className="text-sm text-ink-muted transition hover:text-ink"
             >
               ← {t("dashboard.tiktokGuide.back")}
             </Link>
             <LanguageSwitch />
           </div>
 
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[var(--app-text)] md:text-4xl">
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-ink md:text-4xl">
             {t("dashboard.tiktokGuide.title")}
           </h1>
-          <p className="mt-2 max-w-2xl text-[var(--app-text-muted)]">{t("dashboard.tiktokGuide.subtitle")}</p>
+          <p className="mt-2 max-w-2xl text-ink-muted">{t("dashboard.tiktokGuide.subtitle")}</p>
 
           <div className="mt-12 space-y-16">
             {TIKTOK_GUIDE.map((c) => (
               <section key={c.id} id={c.id} className="scroll-mt-24">
-                <div className="font-mono text-sm font-semibold tracking-[0.25em] text-sky-400">
+                <div className="font-mono text-sm font-semibold tracking-[0.25em] text-primary">
                   {c.num}
                 </div>
-                <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[var(--app-text)] md:text-3xl">
+                <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-ink md:text-3xl">
                   {c.title[locale]}
                 </h2>
-                <p className="mt-1.5 text-[var(--app-text-faint)]">{c.lead[locale]}</p>
+                <p className="mt-1.5 text-ink-muted">{c.lead[locale]}</p>
                 <div className="guide-prose mt-4">{c.body[locale]}</div>
               </section>
             ))}
@@ -88,7 +88,7 @@ export default function TikTokGuideClient() {
         {/* Sticky table of contents */}
         <aside className="hidden w-56 shrink-0 lg:block">
           <div className="sticky top-8">
-            <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--app-text-faint)]">
+            <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-muted">
               {t("dashboard.tiktokGuide.toc")}
             </div>
             <ul className="space-y-1">
@@ -97,13 +97,13 @@ export default function TikTokGuideClient() {
                   <button
                     type="button"
                     onClick={() => go(c.id)}
-                    className={`flex w-full items-baseline gap-2 rounded-md border-l-2 px-3 py-1.5 text-left text-sm transition ${
+                    className={`flex w-full items-baseline gap-2 rounded-field border-l-2 px-3 py-1.5 text-left text-sm transition ${
                       active === c.id
-                        ? "border-sky-400 bg-sky-400/10 text-[var(--app-text)]"
-                        : "border-transparent text-[var(--app-text-muted)] hover:text-[var(--app-text-muted)]"
+                        ? "border-primary bg-primary/10 text-ink"
+                        : "border-transparent text-ink-muted hover:text-ink"
                     }`}
                   >
-                    <span className="font-mono text-xs text-sky-400/80">{c.num}</span>
+                    <span className="font-mono text-xs text-primary/80">{c.num}</span>
                     <span>{c.title[locale]}</span>
                   </button>
                 </li>

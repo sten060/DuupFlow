@@ -1,59 +1,104 @@
-// tailwind.config.ts
-import type { Config } from "tailwindcss";
+// tailwind.config.js — DuupFlow design system
+// ─────────────────────────────────────────────────────────────────────────
+// Ce fichier REMPLACE (et n'étend pas) les palettes, arrondis, ombres, tailles
+// et graisses par défaut de Tailwind : seules les valeurs du design system
+// existent. Une classe hors système (ex. bg-indigo-500, rounded-3xl brut,
+// font-extrabold) ne génère donc aucun style — c'est voulu.
+//
+// Valeurs : src/styles/tokens.css   ·   Doc : docs/design-system.md
+// ─────────────────────────────────────────────────────────────────────────
 
-const config: Config = {
+/** Couleur branchée sur un token RGB → accepte les opacités (bg-primary/10). */
+const token = (name) => `rgb(var(--ds-${name}-rgb) / <alpha-value>)`;
+
+const config = {
   content: [
     "./src/app/**/*.{ts,tsx,mdx}",
     "./src/components/**/*.{ts,tsx,mdx}",
     "./src/lib/**/*.{ts,tsx,mdx}",
   ],
   theme: {
+    // ── Couleurs : palette fixe ──────────────────────────────────────────
+    colors: {
+      transparent: "transparent",
+      current: "currentColor",
+      inherit: "inherit",
+      // Blanc / noir purs : texte sur fond coloré, voiles de modale, overlays vidéo.
+      white: "#ffffff",
+      black: "#000000",
+      // Neutres
+      canvas: token("bg"),
+      subtle: token("subtle"),
+      surface: token("surface"),
+      line: { DEFAULT: token("line"), strong: token("line-strong") },
+      ink: { DEFAULT: token("ink"), muted: token("ink-muted") },
+      // Marque
+      primary: { DEFAULT: token("primary"), hover: token("primary-hover") },
+      accent: token("accent"),
+      // États
+      success: token("success"),
+      warning: token("warning"),
+      danger: token("danger"),
+    },
+    // ── Arrondis : field 8 · control 12 · card 16 · pill ─────────────────
+    // Les alias Tailwind historiques sont rabattus sur l'échelle.
+    borderRadius: {
+      none: "0",
+      sm: "var(--ds-radius-field)",
+      DEFAULT: "var(--ds-radius-field)",
+      md: "var(--ds-radius-field)",
+      lg: "var(--ds-radius-control)",
+      xl: "var(--ds-radius-control)",
+      "2xl": "var(--ds-radius-card)",
+      "3xl": "var(--ds-radius-card)",
+      field: "var(--ds-radius-field)",
+      control: "var(--ds-radius-control)",
+      card: "var(--ds-radius-card)",
+      full: "var(--ds-radius-pill)",
+      pill: "var(--ds-radius-pill)",
+    },
+    // ── Ombres : 2 niveaux ───────────────────────────────────────────────
+    boxShadow: {
+      none: "none",
+      sm: "var(--ds-shadow-1)",
+      DEFAULT: "var(--ds-shadow-1)",
+      md: "var(--ds-shadow-1)",
+      lg: "var(--ds-shadow-2)",
+      xl: "var(--ds-shadow-2)",
+      "2xl": "var(--ds-shadow-2)",
+      1: "var(--ds-shadow-1)",
+      2: "var(--ds-shadow-2)",
+    },
+    // ── Typo : une famille, 4 graisses, 8 tailles ───────────────────────
+    fontFamily: {
+      sans: "var(--ds-font)",
+      mono: "var(--ds-font-mono)",
+    },
+    fontWeight: {
+      normal: "400",
+      medium: "500",
+      semibold: "600",
+      bold: "700",
+    },
+    fontSize: {
+      xs: ["12px", { lineHeight: "16px" }],   // légendes, pastilles
+      sm: ["14px", { lineHeight: "20px" }],   // texte d'interface, boutons
+      base: ["16px", { lineHeight: "24px" }], // texte courant
+      lg: ["18px", { lineHeight: "28px" }],   // chapô, intro de section
+      xl: ["20px", { lineHeight: "28px" }],   // titre de carte (H4)
+      "2xl": ["24px", { lineHeight: "32px" }], // H3
+      "3xl": ["clamp(28px, 3.4vw, 40px)", { lineHeight: "1.15", letterSpacing: "-0.02em" }], // H2
+      "4xl": ["clamp(36px, 5.2vw, 60px)", { lineHeight: "1.05", letterSpacing: "-0.03em" }], // H1
+      "5xl": ["clamp(44px, 7vw, 88px)", { lineHeight: "1.02", letterSpacing: "-0.035em" }], // titre du hero de la landing UNIQUEMENT
+    },
     extend: {
-      colors: {
-        // Palette "Zeno"
-        zbg: {
-          DEFAULT: "#0B0F1A", // fond
-          soft: "#101429",
-        },
-        zink: {
-          50:  "#F8FAFC",
-          100: "#EEF2F7",
-          200: "#E3E8EF",
-          300: "#CDD5DF",
-          400: "#9AA4B2",
-          500: "#697586",
-          600: "#4B5565",
-          700: "#364152",
-          800: "#202939",
-          900: "#111827",
-        },
-        zaccent: {
-          indigo:  "#5B5BEA",
-          fuchsia: "#FF3FD1",
-          teal:    "#21E6C1",
-          amber:   "#F59E0B",
-        },
-      },
-      boxShadow: {
-        glass: "0 8px 40px rgba(0,0,0,0.35)",
-        glow:  "0 0 50px rgba(91,91,234,.25)",
-      },
-      borderColor: {
-        stroke: "rgba(255,255,255,0.08)",
-      },
-      backgroundColor: {
-        glass: "rgba(255,255,255,0.04)",
-      },
-      backdropBlur: {
-        xs: "2px",
-      },
-      fontWeight: {
-        extra: "900",
+      backgroundImage: {
+        "brand-gradient": "var(--ds-gradient)",
       },
       keyframes: {
         progress: {
-          "0%":   { marginLeft: "-40%", width: "40%" },
-          "50%":  { marginLeft: "30%",  width: "60%" },
+          "0%": { marginLeft: "-40%", width: "40%" },
+          "50%": { marginLeft: "30%", width: "60%" },
           "100%": { marginLeft: "100%", width: "40%" },
         },
       },

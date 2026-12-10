@@ -1,0 +1,96 @@
+/* ══════════════════════════════════════════════════════════════════════
+ * DuupFlow — DESIGN TOKENS (source de vérité unique)
+ * ----------------------------------------------------------------------
+ * Toute couleur, arrondi, ombre ou police de l'UI vient d'ici.
+ * Les composants n'écrivent JAMAIS une valeur en dur : ils passent par les
+ * classes Tailwind branchées sur ces variables (tailwind.config.js) ou, en
+ * style inline, par var(--ds-…).
+ *
+ * Documentation complète : docs/design-system.md
+ *
+ * Format : les couleurs sont stockées en triplets RGB (« 59 108 246 ») pour
+ * que Tailwind puisse appliquer une opacité : bg-primary/10, border-line/60…
+ * La forme prête à l'emploi (rgb(...)) existe aussi : var(--ds-primary).
+ *
+ * Thèmes : clair par défaut (site, blog, doc, dashboard).
+ * Le dashboard propose un mode sombre via <html data-theme="dark">.
+ * ══════════════════════════════════════════════════════════════════════ */
+
+:root,
+:root[data-theme="light"] {
+  /* ── Neutres ─────────────────────────────────────────── */
+  --ds-bg-rgb: 255 255 255;        /* fond de page (site, blog, doc) */
+  --ds-subtle-rgb: 245 246 250;    /* fond discret : sections alternées, fond du dashboard, zones de saisie désactivées */
+  --ds-surface-rgb: 255 255 255;   /* surface des cartes, modales, menus */
+  --ds-line-rgb: 227 230 238;      /* LA bordure standard (cartes, champs, séparateurs) */
+  --ds-line-strong-rgb: 200 205 217; /* bordure au survol uniquement (état, pas un style) */
+  --ds-ink-rgb: 16 18 22;          /* texte principal, titres */
+  --ds-ink-muted-rgb: 91 97 112;   /* texte secondaire : descriptions, légendes, placeholders */
+
+  /* ── Marque ──────────────────────────────────────────── */
+  --ds-primary-rgb: 59 108 246;    /* bleu DuupFlow : actions principales, liens, focus */
+  --ds-primary-hover-rgb: 45 90 224;
+  --ds-accent-rgb: 124 92 255;     /* violet : nouveautés, Pro, mises en avant ponctuelles */
+
+  /* ── États ───────────────────────────────────────────── */
+  --ds-success-rgb: 4 120 87;
+  --ds-warning-rgb: 180 83 9;
+  --ds-danger-rgb: 220 38 38;
+
+  /* ── Ombres : 2 niveaux, pas un de plus ─────────────── */
+  --ds-shadow-1: 0 1px 2px rgba(16, 24, 40, 0.05), 0 4px 14px rgba(20, 40, 90, 0.06);
+  --ds-shadow-2: 0 2px 6px rgba(16, 24, 40, 0.06), 0 18px 44px rgba(20, 40, 90, 0.14);
+}
+
+:root[data-theme="dark"] {
+  --ds-bg-rgb: 7 11 24;
+  --ds-subtle-rgb: 11 15 31;
+  --ds-surface-rgb: 17 22 40;
+  --ds-line-rgb: 39 45 66;
+  --ds-line-strong-rgb: 62 70 96;
+  --ds-ink-rgb: 246 247 251;
+  --ds-ink-muted-rgb: 160 167 188;
+
+  --ds-primary-rgb: 59 108 246;
+  --ds-primary-hover-rgb: 82 128 255;
+  --ds-accent-rgb: 139 112 255;
+
+  --ds-success-rgb: 52 211 153;
+  --ds-warning-rgb: 251 191 36;
+  --ds-danger-rgb: 248 113 113;
+
+  --ds-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.35);
+  --ds-shadow-2: 0 2px 6px rgba(0, 0, 0, 0.45), 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+
+:root {
+  /* Formes prêtes à l'emploi pour le style inline (style={{ color: "var(--ds-ink)" }}) */
+  --ds-bg: rgb(var(--ds-bg-rgb));
+  --ds-subtle: rgb(var(--ds-subtle-rgb));
+  --ds-surface: rgb(var(--ds-surface-rgb));
+  --ds-line: rgb(var(--ds-line-rgb));
+  --ds-line-strong: rgb(var(--ds-line-strong-rgb));
+  --ds-ink: rgb(var(--ds-ink-rgb));
+  --ds-ink-muted: rgb(var(--ds-ink-muted-rgb));
+  --ds-primary: rgb(var(--ds-primary-rgb));
+  --ds-primary-hover: rgb(var(--ds-primary-hover-rgb));
+  --ds-accent: rgb(var(--ds-accent-rgb));
+  --ds-success: rgb(var(--ds-success-rgb));
+  --ds-warning: rgb(var(--ds-warning-rgb));
+  --ds-danger: rgb(var(--ds-danger-rgb));
+
+  /* Dégradé de marque bleu → violet. RÉSERVÉ aux éléments spéciaux :
+     bouton « special », mot-clé d'un titre, wordmark « Flow ». */
+  --ds-gradient: linear-gradient(135deg, rgb(var(--ds-primary-rgb)) 0%, rgb(var(--ds-accent-rgb)) 100%);
+
+  /* ── Arrondis : une seule échelle ───────────────────── */
+  --ds-radius-field: 8px;    /* champs, petits éléments (cases, vignettes, puces) */
+  --ds-radius-control: 12px; /* boutons, onglets, menus */
+  --ds-radius-card: 16px;    /* cartes, blocs, modales */
+  --ds-radius-pill: 9999px;  /* pastilles, avatars */
+
+  /* ── Typographie : une seule famille ────────────────── */
+  --ds-font: "General Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Exception unique : les blocs de CODE (doc API). Police système, rien à charger. */
+  --ds-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}

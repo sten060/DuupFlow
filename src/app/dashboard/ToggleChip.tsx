@@ -14,8 +14,8 @@ type ToggleChipProps = {
 };
 
 const accentStyles = {
-  indigo: "peer-checked:border-indigo-400/30 peer-checked:bg-indigo-500/10",
-  pink: "peer-checked:border-fuchsia-400/30 peer-checked:bg-fuchsia-500/10",
+  indigo: "peer-checked:border-primary peer-checked:bg-primary/10",
+  pink: "peer-checked:border-accent peer-checked:bg-accent/10",
 };
 
 export default function ToggleChip({
@@ -35,9 +35,9 @@ export default function ToggleChip({
         defaultChecked={defaultChecked}
         className="peer sr-only"
       />
-      <div className={`select-none rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-3 transition-all ${accentStyles[accent]}`}>
-        <div className="font-medium text-sm text-[var(--app-text)]">{label}</div>
-        {hint && <div className="text-xs text-[var(--app-text-faint)] mt-0.5">{hint}</div>}
+      <div className={`select-none rounded-control border border-line bg-surface px-4 py-3 transition-all hover:border-line-strong peer-focus-visible:ring-4 peer-focus-visible:ring-primary/15 ${accentStyles[accent]}`}>
+        <div className="font-medium text-sm text-ink">{label}</div>
+        {hint && <div className="text-xs text-ink-muted mt-0.5">{hint}</div>}
       </div>
     </label>
   );

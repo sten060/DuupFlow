@@ -12,6 +12,7 @@ import DriveSaveButton from "../components/DriveSaveButton";
 import { ModuleHelp } from "../components/ModuleHelp";
 import { usePlanGate } from "../components/PlanGate";
 import { useCreatorSwitch } from "../components/WorkspaceSwitcher";
+import { Badge, Button, buttonClasses } from "@/components/ui";
 
 // Batch limits (30 files, 10 GB) — re-checked server-side by /api/compress-sse.
 const MAX_FILES = COMPRESS_MAX_FILES;
@@ -609,8 +610,8 @@ export default function CompressClient({ initialFiles }: { initialFiles: Compres
     <div className="space-y-6">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">{t("compress.title")}</h1>
-          <p className="text-sm text-[var(--app-text-muted)] mt-1">{t("compress.subtitle")}</p>
+          <h1 className="text-3xl font-bold tracking-tight">{t("compress.title")}</h1>
+          <p className="text-sm text-ink-muted mt-1">{t("compress.subtitle")}</p>
         </div>
         <ModuleHelp slug="compresseur" />
       </header>
@@ -621,7 +622,7 @@ export default function CompressClient({ initialFiles }: { initialFiles: Compres
 
         {/* Interrupted chunked uploads → re-select the same file to resume. */}
         {interrupted.length > 0 && !processing && (
-          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-600 space-y-1">
+          <div className="rounded-card border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning space-y-1">
             <p className="font-semibold">{t("compress.interruptedTitle")}</p>
             {interrupted.map((u) => (
               <p key={u.name}>{t("compress.interruptedItem", { name: u.name, done: String(u.done), total: String(u.total) })}</p>
@@ -635,15 +636,14 @@ export default function CompressClient({ initialFiles }: { initialFiles: Compres
           onDrop={onDrop}
           onDragOver={(e) => e.preventDefault()}
           onClick={() => !processing && inputRef.current?.click()}
-          className="group relative rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-4 transition
-                     hover:border-emerald-500/30 cursor-pointer"
+          className="duup-glass group relative p-4 cursor-pointer"
         >
           <div className="pointer-events-none select-none text-center py-4">
-            <svg viewBox="0 0 24 24" className="mx-auto h-8 w-8 text-emerald-400/70 mb-2" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <svg viewBox="0 0 24 24" className="mx-auto h-8 w-8 text-primary mb-2" fill="none" stroke="currentColor" strokeWidth="1.6">
               <path d="M12 16V4m0 0l-4 4m4-4l4 4" />
               <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
             </svg>
-            <p className="text-sm text-[var(--app-text-muted)]">{t("compress.dropzone", { max: String(MAX_FILES) })}</p>
+            <p className="text-sm text-ink-muted">{t("compress.dropzone", { max: String(MAX_FILES) })}</p>
           </div>
 
           <input
@@ -660,7 +660,7 @@ export default function CompressClient({ initialFiles }: { initialFiles: Compres
               {files.map((f, i) => {
                 const { isVid, url } = previews[i] ?? { isVid: false, url: null };
                 return (
-                  <div key={`${f.name}-${i}`} className="relative rounded-lg overflow-hidden border border-[var(--app-border)] bg-[var(--app-surface)]">
+                  <div key={`${f.name}-${i}`} className="relative rounded-field overflow-hidden border border-line bg-surface">
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); removeAt(i); }}
@@ -674,19 +674,19 @@ export default function CompressClient({ initialFiles }: { initialFiles: Compres
                     ) : url && isVid ? (
                       <video src={url} className="aspect-video w-full object-cover" muted />
                     ) : (
-                      <div className="aspect-video w-full flex items-center justify-center bg-emerald-500/5 text-emerald-300/70 text-[10px] uppercase tracking-wider font-semibold">
+                      <div className="aspect-video w-full flex items-center justify-center bg-subtle text-ink-muted text-xs uppercase tracking-wider font-semibold">
                         {f.name.split(".").pop()}
                       </div>
                     )}
-                    <div className="px-2 py-1 text-[11px] text-[var(--app-text)] truncate">{f.name}</div>
-                    <div className="px-2 pb-1 text-[10px] text-[var(--app-text-faint)]">{fmtBytes(f.size)}</div>
+                    <div className="px-2 py-1 text-xs text-ink truncate">{f.name}</div>
+                    <div className="px-2 pb-1 text-xs text-ink-muted">{fmtBytes(f.size)}</div>
                   </div>
                 );
               })}
             </div>
           )}
 
-          <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[var(--app-text-muted)]">
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-ink-muted">
             <span>{t("compress.filesCount", { count: String(files.length) })}</span>
           </div>
         </div>
@@ -694,26 +694,26 @@ export default function CompressClient({ initialFiles }: { initialFiles: Compres
         {/* Live weight gauge — fills as files are added, capped at MAX_TOTAL_BYTES. */}
         {(() => {
           const pct = Math.min(100, (totalSize / MAX_TOTAL_BYTES) * 100);
-          const bar = pct >= 100 ? "bg-red-500" : pct >= 80 ? "bg-amber-500" : "bg-gradient-to-r from-emerald-500 to-teal-500";
+          const bar = pct >= 100 ? "bg-danger" : pct >= 80 ? "bg-warning" : "bg-primary";
           return (
             <div className="-mt-3 space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[var(--app-text-muted)]">{t("compress.gaugeLabel")}</span>
-                <span className="font-semibold tabular-nums text-[var(--app-text)]">
+                <span className="text-ink-muted">{t("compress.gaugeLabel")}</span>
+                <span className="font-semibold tabular-nums text-ink">
                   {formatBytes(totalSize, locale)} / {formatBytes(MAX_TOTAL_BYTES, locale)}
                 </span>
               </div>
-              <div className="w-full h-2 rounded-full bg-[var(--app-surface-2)] overflow-hidden">
+              <div className="w-full h-2 rounded-full bg-subtle overflow-hidden">
                 <div className={`h-2 rounded-full transition-all duration-300 ${bar}`} style={{ width: `${pct}%` }} />
               </div>
-              {limitMsg && <p className="text-xs text-red-500">{limitMsg}</p>}
+              {limitMsg && <p className="text-xs text-danger">{limitMsg}</p>}
             </div>
           );
         })()}
 
         {/* Level selector */}
         <div>
-          <label className="block text-sm font-medium text-[var(--app-text-muted)] mb-2">{t("compress.levelLabel")}</label>
+          <label className="block text-sm font-medium text-ink-muted mb-2">{t("compress.levelLabel")}</label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {LEVELS.map((lv) => {
               const active = level === lv.key;
@@ -723,68 +723,59 @@ export default function CompressClient({ initialFiles }: { initialFiles: Compres
                   type="button"
                   onClick={() => setLevel(lv.key)}
                   className={[
-                    "text-left rounded-xl px-3.5 py-3 border transition-all",
+                    "text-left rounded-control px-3.5 py-3 border transition-all",
                     active
-                      ? "border-emerald-400/40 bg-emerald-500/[0.07] shadow-[0_0_20px_rgba(16,185,129,.12)]"
-                      : "border-[var(--app-border)] bg-[var(--app-surface)] hover:border-[var(--app-border-strong)]",
+                      ? "duup-choix--on"
+                      : "border-line bg-surface hover:border-line-strong",
                   ].join(" ")}
                 >
                   <div className="flex items-center gap-2">
-                    <span className={["h-2 w-2 rounded-full", active ? "bg-emerald-400" : "bg-[var(--app-text-faint)]"].join(" ")} />
-                    <span className={["text-sm font-semibold", active ? "text-[var(--app-text)]" : "text-[var(--app-text)]"].join(" ")}>{lv.label}</span>
+                    <span className={["h-2 w-2 rounded-full", active ? "bg-primary" : "bg-ink-muted"].join(" ")} />
+                    <span className="text-sm font-semibold text-ink">{lv.label}</span>
                   </div>
-                  <p className="text-xs text-[var(--app-text-faint)] mt-1">{lv.hint}</p>
+                  <p className="text-xs text-ink-muted mt-1">{lv.hint}</p>
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="h-px bg-[var(--app-surface-2)]" />
+        <div className="h-px bg-line" />
 
         {/* Submit + Stop */}
         <div className="flex items-center gap-3">
-          <button
+          <Button
             type="submit"
             disabled={processing || files.length === 0}
-            className={[
-              "inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold transition-all",
-              processing || files.length === 0
-                ? "bg-[var(--app-surface-2)] text-[var(--app-text-muted)] cursor-not-allowed"
-                : "bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:shadow-[0_4px_20px_rgba(16,185,129,.35)]",
-            ].join(" ")}
+            loading={processing}
           >
             {processing ? t("compress.compressing") : t("compress.compressButton")}
-          </button>
+          </Button>
 
           {processing && (
-            <button
-              type="button"
-              onClick={handleStop}
-              className="rounded-xl px-4 py-2.5 text-sm font-semibold bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/15 transition"
-            >
+            <Button variant="secondary" onClick={handleStop}>
               {t("compress.stopButton")}
-            </button>
+            </Button>
           )}
         </div>
 
         {/* Progress */}
         {processing && (
           <div className="space-y-1">
-            <div className="w-full bg-[var(--app-surface-2)] rounded-full h-1.5 overflow-hidden">
-              <div className="h-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-300" style={{ width: `${progress}%` }} />
+            <div className="w-full bg-subtle rounded-full h-1.5 overflow-hidden">
+              <div className="h-1.5 rounded-full bg-primary transition-all duration-300" style={{ width: `${progress}%` }} />
             </div>
-            <p className="text-xs text-[var(--app-text-muted)]">{progressLabel}</p>
+            <p className="text-xs text-ink-muted">{progressLabel}</p>
             {uploading ? (
-              <p className="text-xs font-medium text-amber-600">{t("compress.keepOpenHint")}</p>
+              <p className="text-xs font-medium text-warning">{t("compress.keepOpenHint")}</p>
             ) : progress >= 20 && progress < 100 && (
-              <p className="text-xs text-emerald-300/80">{t("compress.backgroundHint")}</p>
+              <p className="text-xs text-success">{t("compress.backgroundHint")}</p>
             )}
           </div>
         )}
 
         {(errorMsg || fileErrors.length > 0) && (
-          <div className="text-sm rounded-lg px-4 py-2 border border-red-500/30 bg-red-500/10 text-red-500 font-medium space-y-1">
+          <div className="text-sm rounded-card px-4 py-2 border border-danger/30 bg-danger/10 text-danger font-medium space-y-1">
             {fileErrors.map((m) => <p key={m}>{m}</p>)}
             {errorMsg && <p>{errorMsg}</p>}
           </div>
@@ -796,7 +787,7 @@ export default function CompressClient({ initialFiles }: { initialFiles: Compres
       {persistedFiles.length > 0 && (
         <div className="space-y-3 lg:mr-28 xl:mr-32">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-sm font-semibold text-[var(--app-text)] mr-auto">
+            <p className="text-sm font-semibold text-ink mr-auto">
               {t("compress.readyToDownload", { count: String(persistedFiles.length) })}
             </p>
             <ClearCompressedButton onCleared={() => { setPersistedFiles([]); setSelectedUrls(new Set()); }} />
@@ -805,28 +796,25 @@ export default function CompressClient({ initialFiles }: { initialFiles: Compres
               disabled={processing}
             />
             {selectedUrls.size > 0 && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 onClick={() => downloadFiles(persistedFiles.filter((f) => selectedUrls.has(f.url)), "DuupFlow_compressed_selection.zip")}
-                className="rounded-lg px-3 py-1.5 text-xs font-semibold bg-emerald-700 hover:bg-emerald-600 text-white transition"
               >
                 {t("common.downloadSelection", { count: String(selectedUrls.size) })}
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
               onClick={() => downloadFiles(persistedFiles, "DuupFlow_compressed.zip")}
-              className="rounded-lg px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition"
             >
               {t("compress.downloadAll")}
-            </button>
+            </Button>
           </div>
 
-          {downloadMsg && <p className="text-xs text-emerald-300/80">{downloadMsg}</p>}
+          {downloadMsg && <p className="text-xs text-success">{downloadMsg}</p>}
 
-          <div className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] divide-y divide-[var(--app-border)] max-h-96 overflow-y-auto">
-            <label className="flex items-center gap-3 px-4 py-2 text-xs text-[var(--app-text-muted)] hover:bg-[var(--app-surface)] cursor-pointer">
-              <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} className="h-3.5 w-3.5 accent-emerald-500" />
+          <div className="rounded-card border border-line bg-surface shadow-1 divide-y divide-line max-h-96 overflow-y-auto">
+            <label className="flex items-center gap-3 px-4 py-2 text-xs text-ink-muted hover:bg-subtle cursor-pointer">
+              <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} className="h-3.5 w-3.5 accent-primary" />
               <span>{allSelected ? t("common.deselectAll") : t("common.selectAll")}</span>
             </label>
             {persistedFiles.map((f, i) => (
@@ -835,27 +823,22 @@ export default function CompressClient({ initialFiles }: { initialFiles: Compres
                   type="checkbox"
                   checked={selectedUrls.has(f.url)}
                   onChange={() => toggleSelected(f.url)}
-                  className="h-3.5 w-3.5 accent-emerald-500 shrink-0"
+                  className="h-3.5 w-3.5 accent-primary shrink-0"
                   aria-label={f.name}
                 />
-                <span className="text-xs text-[var(--app-text-muted)] truncate flex-1">{f.name}</span>
+                <span className="text-xs text-ink-muted truncate flex-1">{f.name}</span>
                 {typeof f.savedPercent === "number" && (
-                  <span
-                    className={[
-                      "shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded",
-                      f.savedPercent > 0
-                        ? "bg-emerald-500/10 text-emerald-300 border border-emerald-500/25"
-                        : "bg-[var(--app-surface-2)] text-[var(--app-text-muted)] border border-[var(--app-border-strong)]",
-                    ].join(" ")}
+                  <Badge
+                    variant={f.savedPercent > 0 ? "success" : "neutral"}
                     title={f.srcBytes ? `${fmtBytes(f.srcBytes)} → ${fmtBytes(f.outBytes)}` : undefined}
                   >
                     {f.savedPercent > 0 ? t("compress.savedBadge", { percent: String(f.savedPercent) }) : t("compress.alreadyOptimal")}
-                  </span>
+                  </Badge>
                 )}
                 <a
                   href={f.url}
                   download={f.name}
-                  className="shrink-0 rounded-md px-3 py-1 text-xs font-medium bg-[var(--app-surface-2)] hover:bg-[var(--app-surface-2)] text-[var(--app-text)] transition"
+                  className={buttonClasses({ variant: "secondary", className: "shrink-0" })}
                 >
                   {t("compress.downloadSingle")}
                 </a>

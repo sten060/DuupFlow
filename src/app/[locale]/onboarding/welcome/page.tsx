@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/context";
 import { createClient } from "@/lib/supabase/client";
 import { isPaidPlan } from "@/lib/plans";
+import { Button } from "@/components/ui";
 
 function WelcomeInner() {
   const router = useRouter();
@@ -65,10 +66,7 @@ function WelcomeInner() {
 
   return (
     <div
-      className="min-h-screen flex flex-col items-center justify-center px-4 text-center"
-      style={{
-        background: "linear-gradient(150deg, #4f7bff 0%, #6a68ff 48%, #8a5cff 100%)",
-      }}
+      className="min-h-screen flex flex-col items-center justify-center bg-primary px-4 text-center"
     >
       {/* Grid */}
       <div
@@ -85,12 +83,7 @@ function WelcomeInner() {
       >
         {/* Glow dot */}
         <div
-          className="mx-auto mb-8 h-16 w-16 rounded-full flex items-center justify-center"
-          style={{
-            background: "rgba(255,255,255,0.18)",
-            border: "1px solid rgba(255,255,255,0.40)",
-            boxShadow: "0 0 40px rgba(255,255,255,0.25), 0 0 80px rgba(255,255,255,0.12)",
-          }}
+          className="mx-auto mb-8 flex h-16 w-16 items-center justify-center rounded-full border border-white/40 bg-white/20 shadow-2"
         >
           <svg viewBox="0 0 24 24" className="h-7 w-7 text-white" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -101,12 +94,12 @@ function WelcomeInner() {
           {t("onboarding.welcomeBadge")}
         </p>
 
-        <h1 className="text-4xl md:text-5xl font-bold text-white tracking-tight mb-4">
+        <h1 className="text-4xl font-bold text-white tracking-tight mb-4">
           {t("onboarding.welcomeTitle")}
           {firstName && (
             <>
               {" "}
-              <span className="bg-gradient-to-r from-white to-[#d9e6ff] bg-clip-text text-transparent">
+              <span className="text-white">
                 {firstName}
               </span>
             </>
@@ -122,15 +115,11 @@ function WelcomeInner() {
             : t("onboarding.welcomeSubtitle")}
         </p>
 
-        <button
-          onClick={() => router.push(destination)}
-          className="inline-flex items-center gap-2 rounded-xl px-7 py-3 text-sm font-semibold text-[#4f7bff] transition hover:opacity-90"
-          style={{ background: "#ffffff" }}
-        >
+        <Button variant="secondary" onClick={() => router.push(destination)}>
           {destination.startsWith("/checkout")
             ? (cancelled ? (locale === "en" ? "Resume payment" : "Reprendre le paiement") : t("onboarding.chooseOffer"))
             : t("onboarding.goToDashboard")}
-        </button>
+        </Button>
 
         {!cancelled && <p className="mt-4 text-xs text-white/60">{t("onboarding.autoRedirect")}</p>}
       </div>

@@ -21,10 +21,10 @@ export function Callout({
 }) {
   const cls =
     tone === "warn"
-      ? "border-amber-400/30 bg-amber-400/[0.06]"
-      : "border-sky-400/30 bg-sky-400/[0.06]";
+      ? "border-warning/30 bg-warning/[0.06]"
+      : "border-primary/30 bg-primary/[0.06]";
   return (
-    <div className={`my-5 rounded-xl border ${cls} p-4 text-[15px] leading-relaxed text-[var(--app-text)]`}>
+    <div className={`my-5 rounded-card border ${cls} p-4 text-base leading-relaxed text-ink`}>
       {children}
     </div>
   );

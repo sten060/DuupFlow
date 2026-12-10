@@ -45,10 +45,10 @@ export default function DevLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#0B0F1A] px-4">
+    <div className="min-h-screen flex items-center justify-center bg-ink px-4">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm space-y-4 rounded-2xl border border-white/10 bg-white/[0.02] p-6"
+        className="w-full max-w-sm space-y-4 rounded-card border border-white/10 bg-white/[0.02] p-6"
       >
         <div>
           <h1 className="text-xl font-bold text-white">Dev login</h1>
@@ -65,20 +65,20 @@ export default function DevLoginPage() {
             onChange={(e) => setEmail(e.target.value)}
             required
             placeholder="you@example.com"
-            className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white"
+            className="w-full rounded-control border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white"
           />
         </label>
 
         <button
           type="submit"
           disabled={loading || !email}
-          className="w-full rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-400 disabled:opacity-50"
+          className="w-full rounded-control bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary disabled:opacity-50"
         >
           {loading ? "Signing in…" : "Sign in"}
         </button>
 
         {error && (
-          <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+          <p className="rounded-field border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
             {error}
           </p>
         )}

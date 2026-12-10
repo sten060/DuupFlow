@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/context";
+import { Button, Textarea } from "@/components/ui";
 
 const MAX_CHARS = 3000;
 
@@ -48,44 +49,47 @@ export default function FeatureRequestModal({ open, onClose }: { open: boolean; 
 
   return createPortal(
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-2xl">
-        <button
-          onClick={onClose}
-          aria-label={t("dashboard.featureRequest.close")}
-          className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full text-lg leading-none text-[var(--app-text-muted)] transition hover:bg-[var(--app-bg-2)] hover:text-[var(--app-text)]"
-        >
-          ✕
-        </button>
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-card border border-line bg-surface shadow-2">
+        <div className="absolute right-4 top-4">
+          <Button
+            variant="secondary"
+            iconOnly
+            onClick={onClose}
+            aria-label={t("dashboard.featureRequest.close")}
+          >
+            ✕
+          </Button>
+        </div>
 
         {state === "sent" ? (
           <div className="flex flex-col items-center px-6 py-14 text-center sm:px-12">
-            <span className="text-5xl">🙌</span>
-            <h2 className="mt-5 text-2xl font-extrabold tracking-tight text-[var(--app-text)]">{t("dashboard.featureRequest.sentTitle")}</h2>
-            <p className="mt-2 max-w-md text-[15px] leading-relaxed text-[var(--app-text-muted)]">{t("dashboard.featureRequest.sentLead")}</p>
+            <span className="text-4xl">🙌</span>
+            <h2 className="mt-5 text-2xl font-bold tracking-tight text-ink">{t("dashboard.featureRequest.sentTitle")}</h2>
+            <p className="mt-2 max-w-md text-base leading-relaxed text-ink-muted">{t("dashboard.featureRequest.sentLead")}</p>
             <div className="mt-8 flex gap-3">
-              <button onClick={() => setState("idle")} className="rounded-xl border border-[var(--app-border)] px-5 py-2.5 text-sm font-semibold text-[var(--app-text-muted)] transition hover:bg-[var(--app-bg-2)]">
+              <Button variant="secondary" onClick={() => setState("idle")}>
                 {t("dashboard.featureRequest.another")}
-              </button>
-              <button onClick={onClose} className="rounded-xl bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110">
+              </Button>
+              <Button onClick={onClose}>
                 {t("dashboard.featureRequest.close")}
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
           <div className="px-6 pb-8 pt-10 sm:px-10">
             <span className="text-3xl">💡</span>
-            <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-[var(--app-text)] sm:text-[28px]">{t("dashboard.featureRequest.title")}</h2>
-            <p className="mt-2 text-[15px] leading-relaxed text-[var(--app-text-muted)]">{t("dashboard.featureRequest.lead")}</p>
+            <h2 className="mt-3 text-2xl font-bold tracking-tight text-ink sm:text-3xl">{t("dashboard.featureRequest.title")}</h2>
+            <p className="mt-2 text-base leading-relaxed text-ink-muted">{t("dashboard.featureRequest.lead")}</p>
 
-            <textarea
+            <Textarea
               ref={inputRef}
               value={text}
               onChange={(e) => { setText(e.target.value.slice(0, MAX_CHARS)); if (state === "error") setState("idle"); }}
               onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void submit(); }}
               rows={6}
               placeholder={t("dashboard.featureRequest.placeholder")}
-              className="mt-6 w-full resize-y rounded-2xl border border-[var(--app-border)] bg-[var(--app-bg-2)] px-4 py-3.5 text-[14.5px] leading-relaxed text-[var(--app-text)] outline-none transition placeholder:text-[var(--app-text-faint)] focus:border-indigo-400"
+              className="mt-6 resize-y"
             />
 
             <div className="mt-3 flex flex-wrap gap-2">
@@ -94,7 +98,7 @@ export default function FeatureRequestModal({ open, onClose }: { open: boolean; 
                   key={k}
                   type="button"
                   onClick={() => { setText(t(`dashboard.featureRequest.${k}`)); inputRef.current?.focus(); }}
-                  className="rounded-full border border-[var(--app-border)] px-3 py-1.5 text-[12.5px] text-[var(--app-text-muted)] transition hover:bg-[var(--app-bg-2)] hover:text-[var(--app-text)]"
+                  className="rounded-control border border-line bg-surface px-3 py-1.5 text-xs text-ink-muted transition hover:border-line-strong hover:bg-subtle hover:text-ink"
                 >
                   {t(`dashboard.featureRequest.${k}`)}
                 </button>
@@ -102,18 +106,19 @@ export default function FeatureRequestModal({ open, onClose }: { open: boolean; 
             </div>
 
             {state === "error" && (
-              <p className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-[13px] text-red-500">{t("dashboard.featureRequest.error")}</p>
+              <p className="mt-4 rounded-control border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{t("dashboard.featureRequest.error")}</p>
             )}
 
             <div className="mt-7 flex items-center justify-between gap-4">
-              <span className="text-[12px] text-[var(--app-text-faint)]">{t("dashboard.featureRequest.hint")}</span>
-              <button
+              <span className="text-xs text-ink-muted">{t("dashboard.featureRequest.hint")}</span>
+              <Button
                 onClick={() => void submit()}
-                disabled={text.trim().length < 3 || state === "sending"}
-                className="shrink-0 rounded-xl bg-indigo-500 px-6 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-40"
+                disabled={text.trim().length < 3}
+                loading={state === "sending"}
+                className="shrink-0"
               >
                 {state === "sending" ? t("dashboard.featureRequest.sending") : t("dashboard.featureRequest.send")}
-              </button>
+              </Button>
             </div>
           </div>
         )}

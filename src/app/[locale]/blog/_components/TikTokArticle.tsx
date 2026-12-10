@@ -456,7 +456,7 @@ function jsonLd(lang: Lang) {
 
 /* ─────────────────────────── Page ─────────────────────────── */
 
-const H2 = "pt-6 text-2xl md:text-3xl font-bold tracking-tight text-[#1a1a1a]";
+const H2 = "pt-6 text-2xl md:text-3xl font-bold tracking-tight text-ink";
 
 function Html({ html }: { html: string }) {
   return <span dangerouslySetInnerHTML={{ __html: html }} />;
@@ -477,16 +477,16 @@ export default function TikTokArticle({ lang }: { lang: Lang }) {
       case "h2":
         return <h2 key={i} id={b.id} className={H2}>{b.text}</h2>;
       case "h3":
-        return <h3 key={i} className="pt-2 text-xl font-bold tracking-tight text-[#1a1a1a]">{b.text}</h3>;
+        return <h3 key={i} className="pt-2 text-xl font-bold tracking-tight text-ink">{b.text}</h3>;
       case "ul":
         return (
-          <ul key={i} className="list-disc list-outside space-y-2 pl-6 marker:text-[#4f7bff]/70">
+          <ul key={i} className="list-disc list-outside space-y-2 pl-6 marker:text-primary/70">
             {b.items.map((li, j) => <li key={j}><Html html={li} /></li>)}
           </ul>
         );
       case "ol":
         return (
-          <ol key={i} className="list-decimal list-outside space-y-2 pl-6 marker:font-semibold marker:text-[#4f7bff]">
+          <ol key={i} className="list-decimal list-outside space-y-2 pl-6 marker:font-semibold marker:text-primary">
             {b.items.map((li, j) => <li key={j}><Html html={li} /></li>)}
           </ol>
         );
@@ -495,7 +495,7 @@ export default function TikTokArticle({ lang }: { lang: Lang }) {
       case "video":
         return (
           <div key={i} className="my-8">
-            <p className="mb-3 text-sm font-medium text-[#3f4453]">{c.videoIntro}</p>
+            <p className="mb-3 text-sm font-medium text-ink-muted">{c.videoIntro}</p>
             <YouTubeLazy videoId={VIDEO_ID} title={c.videoTitle} alt={c.videoAlt} />
           </div>
         );
@@ -508,9 +508,9 @@ export default function TikTokArticle({ lang }: { lang: Lang }) {
               width={804}
               height={546}
               loading="lazy"
-              className="w-full h-auto rounded-xl border border-black/10"
+              className="w-full h-auto rounded-card border border-line"
             />
-            <figcaption className="mt-2 text-xs text-[#8a8a8a] text-center">{c.imgCaption}</figcaption>
+            <figcaption className="mt-2 text-xs text-ink-muted text-center">{c.imgCaption}</figcaption>
           </figure>
         );
       case "links":
@@ -518,8 +518,8 @@ export default function TikTokArticle({ lang }: { lang: Lang }) {
           <ul key={i} className="space-y-2.5">
             {b.items.map((l, j) => (
               <li key={j} className="flex gap-2">
-                <span aria-hidden className="text-[#4f7bff]">→</span>
-                <Link href={l.href} className="font-medium text-[#4f7bff] underline-offset-2 hover:underline">{l.text}</Link>
+                <span aria-hidden className="text-primary">→</span>
+                <Link href={l.href} className="font-medium text-primary underline-offset-2 hover:underline">{l.text}</Link>
               </li>
             ))}
           </ul>
@@ -534,42 +534,42 @@ export default function TikTokArticle({ lang }: { lang: Lang }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(videoLd) }} />
 
       <main className="px-6 py-12 md:py-16">
-        <div className="max-w-6xl mx-auto grid grid-cols-12 gap-y-10 lg:gap-x-14">
+        <div className="max-w-7xl mx-auto grid grid-cols-12 gap-y-10 lg:gap-x-20 xl:gap-x-24">
           <article className="col-span-12 lg:col-span-8 [&_h2]:scroll-mt-28 [&_h3]:scroll-mt-28 [&_strong]:font-semibold">
             {/* Breadcrumb */}
-            <nav className="text-xs text-[#8a8a8a] mb-6" aria-label={lang === "fr" ? "Fil d'Ariane" : "Breadcrumb"}>
-              <Link href="/blog" className="hover:text-[#3f4453] transition">Blog</Link>
-              <span className="mx-2 text-[#8a8a8a]">/</span>
-              <span className="text-[#3f4453]">{c.breadcrumb}</span>
+            <nav className="text-xs text-ink-muted mb-6" aria-label={lang === "fr" ? "Fil d'Ariane" : "Breadcrumb"}>
+              <Link href="/blog" className="hover:text-ink transition">Blog</Link>
+              <span className="mx-2 text-ink-muted">/</span>
+              <span className="text-ink-muted">{c.breadcrumb}</span>
             </nav>
 
             {/* Header */}
             <header className="mb-10">
-              <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight">{c.h1}</h1>
-              <p className="mt-5 text-sm font-medium text-[#3f4453]">
+              <h1 className="text-3xl md:text-4xl font-bold tracking-tight leading-tight">{c.h1}</h1>
+              <p className="mt-5 text-sm font-medium text-ink-muted">
                 <time dateTime={UPDATED_AT}>{c.updated}</time>
               </p>
-              <div className="mt-2 flex items-center gap-3 text-xs uppercase tracking-wider text-[#8a8a8a]">
+              <div className="mt-2 flex items-center gap-3 text-xs uppercase tracking-wider text-ink-muted">
                 <span>{READING_MIN} {c.readLabel}</span>
                 <span>•</span>
                 <span>{c.metaTag}</span>
               </div>
             </header>
 
-            <div className="space-y-6 text-[15px] md:text-base leading-relaxed text-[#1a1a1a] [&>p:first-child]:text-lg [&>p:first-child]:md:text-xl">
+            <div className="space-y-6 text-base md:text-base leading-relaxed text-ink [&>p:first-child]:text-lg [&>p:first-child]:md:text-xl">
               {c.body.map(renderBlock)}
             </div>
 
             {/* FAQ */}
-            <section className="mt-16 pt-10 border-t border-black/10">
-              <h2 id="faq" className="scroll-mt-28 text-2xl md:text-3xl font-bold tracking-tight text-[#1a1a1a] mb-6">
+            <section className="mt-16 pt-10 border-t border-line">
+              <h2 id="faq" className="scroll-mt-28 text-2xl md:text-3xl font-bold tracking-tight text-ink mb-6">
                 {c.faqTitle}
               </h2>
               <div className="space-y-6">
                 {c.faq.map((item, i) => (
                   <div key={i}>
-                    <h3 className="text-base md:text-lg font-semibold text-[#1a1a1a] mb-2">{item.q}</h3>
-                    <p className="text-sm md:text-[15px] text-[#3f4453] leading-relaxed">{item.a}</p>
+                    <h3 className="text-base md:text-lg font-semibold text-ink mb-2">{item.q}</h3>
+                    <p className="text-sm md:text-base text-ink-muted leading-relaxed">{item.a}</p>
                   </div>
                 ))}
               </div>
@@ -577,14 +577,14 @@ export default function TikTokArticle({ lang }: { lang: Lang }) {
             </section>
 
             {/* Back to index */}
-            <div className="mt-12 pt-6 border-t border-black/10">
-              <Link href="/blog" className="text-sm text-[#3f4453] hover:text-[#1a1a1a] transition">{c.back}</Link>
+            <div className="mt-12 pt-6 border-t border-line">
+              <Link href="/blog" className="text-sm text-ink-muted hover:text-ink transition">{c.back}</Link>
             </div>
           </article>
 
           {/* Sticky TOC */}
-          <aside className="hidden lg:block lg:col-span-4">
-            <div className="sticky top-28">
+          <aside className="hidden lg:col-span-4 lg:flex lg:justify-end">
+            <div className="sticky top-28 h-fit w-64 xl:w-72">
               <ArticleTOC sections={toc} />
             </div>
           </aside>

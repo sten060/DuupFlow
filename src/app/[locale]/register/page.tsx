@@ -8,6 +8,7 @@ import { useTranslation } from "@/lib/i18n/context";
 import AuthBrandPanel from "@/components/AuthBrandPanel";
 import { Brand } from "@/components/landing/shell";
 import LanguageSwitch from "@/components/LanguageSwitch";
+import { Button, Input } from "@/components/ui";
 import { isPaidPlan } from "@/lib/plans";
 
 function GoogleIcon() {
@@ -95,18 +96,18 @@ export default function RegisterPage() {
 
   // Render an empty shell until the plan is resolved (no flash).
   if (allowed !== true) {
-    return <div className="min-h-screen bg-white" />;
+    return <div className="min-h-screen bg-canvas" />;
   }
 
   return (
-    <div className="lunera min-h-screen flex bg-white text-[#1a1a1a]">
+    <div className="lunera min-h-screen flex bg-canvas text-ink">
       {/* ── LEFT — Form ── */}
       <div className="flex-1 flex flex-col justify-between px-8 py-10 max-w-xl">
         {/* Logo — mark + wordmark */}
         <div className="flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5">
             <Image src="/logo-mark.png" alt="DuupFlow" width={64} height={64} priority className="h-8 w-8 object-contain" />
-            <Brand className="text-xl font-bold tracking-tight text-[#1a1a1a]" />
+            <Brand className="text-xl font-bold tracking-tight text-ink" />
           </Link>
           <LanguageSwitch variant="light" />
         </div>
@@ -115,26 +116,23 @@ export default function RegisterPage() {
         <div className="w-full max-w-sm mx-auto">
           {sent ? (
             <div className="text-center space-y-5">
-              <div
-                className="mx-auto h-16 w-16 rounded-2xl flex items-center justify-center"
-                style={{ background: "rgba(79,123,255,0.10)", border: "1px solid rgba(79,123,255,0.22)" }}
-              >
-                <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="#4f7bff" strokeWidth="1.8">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-card border border-primary/20 bg-primary/10">
+                <svg viewBox="0 0 24 24" className="h-7 w-7 text-primary" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
                   <polyline points="22,6 12,13 2,6" />
                 </svg>
               </div>
               <div>
-                <h2 className="text-xl font-bold text-[#1a1a1a] mb-1">{t("register.checkEmail")}</h2>
-                <p className="text-[#605f5f] text-sm">
+                <h2 className="text-xl font-bold text-ink mb-1">{t("register.checkEmail")}</h2>
+                <p className="text-ink-muted text-sm">
                   {t("register.linkSent")}{" "}
-                  <span className="text-[#1a1a1a] font-medium">{email}</span>
+                  <span className="text-ink font-medium">{email}</span>
                 </p>
               </div>
-              <p className="text-[#9aa2b2] text-xs">{t("register.expiresIn")}</p>
+              <p className="text-ink-muted text-xs">{t("register.expiresIn")}</p>
               <button
                 onClick={() => { setSent(false); setEmail(""); }}
-                className="text-sm text-[#605f5f] hover:text-[#1a1a1a] transition"
+                className="text-sm text-primary hover:underline"
               >
                 {t("register.useOtherAddress")}
               </button>
@@ -142,67 +140,63 @@ export default function RegisterPage() {
           ) : (
             <>
               <div className="mb-8">
-                <h1 className="text-2xl font-bold text-[#1a1a1a] mb-1.5">{t("register.title")}</h1>
-                <p className="text-[#605f5f] text-sm">{t("register.subtitle")}</p>
+                <h1 className="text-2xl font-bold text-ink mb-1.5">{t("register.title")}</h1>
+                <p className="text-ink-muted text-sm">{t("register.subtitle")}</p>
               </div>
 
               {/* Google */}
-              <button
+              <Button
+                variant="secondary"
+                fullWidth
                 onClick={handleGoogle}
-                className="w-full flex items-center justify-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-[#1a1a1a] transition border border-black/10 hover:bg-black/[0.03] mb-5"
+                leftIcon={<GoogleIcon />}
+                className="mb-5"
               >
-                <GoogleIcon />
                 {t("register.googleButton")}
-              </button>
+              </Button>
 
               {/* OR divider */}
               <div className="flex items-center gap-3 mb-5">
-                <div className="flex-1 h-px bg-black/10" />
-                <span className="text-xs text-[#9aa2b2] uppercase tracking-wider">{t("register.or")}</span>
-                <div className="flex-1 h-px bg-black/10" />
+                <div className="flex-1 h-px bg-line" />
+                <span className="text-xs text-ink-muted uppercase tracking-wider">{t("register.or")}</span>
+                <div className="flex-1 h-px bg-line" />
               </div>
 
               {/* Email form */}
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#1a1a1a] mb-1.5">{t("register.emailLabel")}</label>
-                  <input
+                  <label className="block text-xs font-medium text-ink mb-1.5">{t("register.emailLabel")}</label>
+                  <Input
                     type="email"
                     required
                     autoFocus
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t("register.emailPlaceholder")}
-                    className="w-full rounded-xl px-4 py-3 text-sm text-[#1a1a1a] placeholder-[#9aa2b2] outline-none transition bg-[#f6f7f9] border border-black/10 focus:border-[#4f7bff]/50 focus:ring-2 focus:ring-[#4f7bff]/15"
                   />
                 </div>
 
                 {error && (
-                  <div className="rounded-lg px-4 py-2.5 text-xs bg-red-50 border border-red-200 text-red-600">
+                  <div className="rounded-field px-4 py-2.5 text-xs bg-danger/10 border border-danger/25 text-danger">
                     {error}
                   </div>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full rounded-full py-3 text-sm font-medium text-white shadow-[0_10px_28px_rgba(90,90,240,0.35)] transition-opacity disabled:opacity-60"
-                  style={{ background: "linear-gradient(135deg,#4f7bff 0%,#7c5cff 100%)" }}
-                >
+                <Button type="submit" variant="special" fullWidth loading={loading}>
                   {loading ? t("register.submitting") : t("register.submitButton")}
-                </button>
+                </Button>
 
-                <p className="text-xs text-[#9aa2b2] text-center">
+                <p className="text-xs text-ink-muted text-center">
                   {t("register.termsText")}{" "}
-                  <Link href="/legal/terms" className="text-[#605f5f] hover:text-[#1a1a1a] transition">{t("register.cgu")}</Link>
+                  <Link href="/legal/terms" className="text-primary hover:underline">{t("register.cgu")}</Link>
                   {" "}{t("register.and")}{" "}
-                  <Link href="/legal/privacy" className="text-[#605f5f] hover:text-[#1a1a1a] transition">{t("register.privacy")}</Link>
+                  <Link href="/legal/privacy" className="text-primary hover:underline">{t("register.privacy")}</Link>
                 </p>
               </form>
 
-              <p className="text-center text-sm text-[#605f5f] mt-6">
+              <p className="text-center text-sm text-ink-muted mt-6">
                 {t("register.hasAccount")}{" "}
-                <Link href="/login" className="font-medium text-[#4f7bff] hover:opacity-80 transition">
+                <Link href="/login" className="font-medium text-primary hover:underline">
                   {t("register.login")}
                 </Link>
               </p>
@@ -211,14 +205,14 @@ export default function RegisterPage() {
         </div>
 
         {/* Footer */}
-        <div className="flex gap-4 text-xs text-[#9aa2b2]">
-          <Link href="/legal" className="hover:text-[#1a1a1a] transition">{t("common.mentionsLegales")}</Link>
+        <div className="flex gap-4 text-xs text-ink-muted">
+          <Link href="/legal" className="hover:text-ink transition">{t("common.mentionsLegales")}</Link>
           <span>·</span>
-          <Link href="/legal/privacy" className="hover:text-[#1a1a1a] transition">{t("common.confidentialite")}</Link>
+          <Link href="/legal/privacy" className="hover:text-ink transition">{t("common.confidentialite")}</Link>
         </div>
       </div>
 
-      {/* ── RIGHT — Brand panel (rounded, shared with onboarding) ── */}
+      {/* ── RIGHT — Brand panel (rounded-field, shared with onboarding) ── */}
       <AuthBrandPanel />
     </div>
   );

@@ -1,13 +1,28 @@
 "use client";
 
 // Shared right-hand branding panel used by the register + onboarding screens
-// so both stay visually identical. Slightly rounded/bordered "floating" card
+// so both stay visually identical. Slightly rounded-field/bordered "floating" card
 // (hidden below lg).
 
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
 
-export default function AuthBrandPanel() {
+/* collapsed : le panneau glisse hors de l'écran par la droite (écran d'analyse
+   de l'onboarding) puis revient.
+   Le contenu reste dans le flux normal (il fait grandir la page sur les petits
+   écrans, rien n'est coupé). Pendant le glissement seulement, sa largeur est
+   figée à sa valeur mesurée, pour que le texte ne se recompose pas pendant que
+   la colonne se referme ; elle se libère à la fin du retour. */
+export default function AuthBrandPanel({ collapsed = false }: { collapsed?: boolean }) {
   const { t } = useTranslation();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [frozenWidth, setFrozenWidth] = useState<number | null>(null);
+
+  // Au moment où le panneau commence à se refermer, la colonne a encore sa
+  // largeur d'origine : on la mesure avant que l'animation ne la réduise.
+  useLayoutEffect(() => {
+    if (collapsed && cardRef.current) setFrozenWidth(cardRef.current.offsetWidth);
+  }, [collapsed]);
 
   const FEATURES = [
     { icon: "∞", title: t("register.feature1Title"), desc: t("register.feature1Desc") },
@@ -17,10 +32,17 @@ export default function AuthBrandPanel() {
 
   return (
     <div
-      className="hidden lg:flex flex-col justify-between flex-1 p-12 relative overflow-hidden lg:m-4 rounded-3xl border border-white/[0.14]"
-      style={{
-        background: "linear-gradient(150deg, #4f7bff 0%, #6a68ff 48%, #8a5cff 100%)",
+      aria-hidden={collapsed || undefined}
+      onTransitionEnd={(e) => {
+        // Fin du retour : la largeur redevient libre (suit la fenêtre).
+        if (e.target === e.currentTarget && e.propertyName === "max-width" && !collapsed) setFrozenWidth(null);
       }}
+      className={`relative hidden flex-1 justify-end overflow-hidden transition-[max-width,opacity] duration-700 ease-in-out lg:flex ${collapsed ? "max-w-0 opacity-0" : "max-w-[100vw] opacity-100"}`}
+    >
+    <div
+      ref={cardRef}
+      style={frozenWidth != null ? { width: frozenWidth, flex: "none" } : undefined}
+      className={`relative m-4 flex min-w-0 flex-1 flex-col justify-between overflow-hidden rounded-card border border-line bg-primary p-12 shadow-1 transition-transform duration-700 ease-in-out ${collapsed ? "translate-x-[110%]" : "translate-x-0"}`}
     >
       {/* Grid texture */}
       <div
@@ -38,7 +60,7 @@ export default function AuthBrandPanel() {
       />
       <div
         className="absolute bottom-0 left-0 w-[400px] h-[300px] pointer-events-none"
-        style={{ background: "radial-gradient(ellipse at bottom left, rgba(147,201,255,0.22) 0%, transparent 70%)" }}
+        style={{ background: "radial-gradient(ellipse at bottom left, rgb(var(--ds-accent-rgb) / 0.45) 0%, transparent 70%)" }}
       />
 
       {/* Content */}
@@ -46,7 +68,7 @@ export default function AuthBrandPanel() {
         <h2 className="text-4xl font-bold text-white leading-[1.1] mb-4">
           {t("register.panelTitle")}<br />{t("register.panelTitleLine2")}
         </h2>
-        <p className="text-white/50 text-base max-w-sm">
+        <p className="text-white/70 text-base max-w-sm">
           {t("register.panelSubtitle")}
         </p>
       </div>
@@ -55,22 +77,16 @@ export default function AuthBrandPanel() {
         {FEATURES.map((f) => (
           <div
             key={f.title}
-            className="flex items-start gap-4 rounded-2xl p-4"
-            style={{
-              background: "rgba(255,255,255,0.05)",
-              border: "1px solid rgba(255,255,255,0.08)",
-              backdropFilter: "blur(8px)",
-            }}
+            className="flex items-start gap-4 rounded-card border border-white/10 bg-white/5 p-4 backdrop-blur-sm"
           >
             <div
-              className="h-10 w-10 rounded-xl flex items-center justify-center text-lg shrink-0"
-              style={{ background: "rgba(255,255,255,0.18)", border: "1px solid rgba(255,255,255,0.28)" }}
+              className="h-10 w-10 rounded-control flex items-center justify-center text-lg shrink-0 border border-white/30 bg-white/20"
             >
               {f.icon}
             </div>
             <div>
               <p className="text-sm font-semibold text-white mb-0.5">{f.title}</p>
-              <p className="text-xs text-white/45 leading-relaxed">{f.desc}</p>
+              <p className="text-xs text-white/70 leading-relaxed">{f.desc}</p>
             </div>
           </div>
         ))}
@@ -86,14 +102,15 @@ export default function AuthBrandPanel() {
               key={n}
               src={`/avatars/user-${n}.jpg`}
               alt=""
-              className="h-8 w-8 rounded-full border-2 border-[#5f6bff] object-cover"
+              className="h-8 w-8 rounded-full border-2 border-primary object-cover"
             />
           ))}
         </div>
-        <p className="text-xs text-white/45">
+        <p className="text-xs text-white/70">
           {t("register.socialProof")}
         </p>
       </div>
+    </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { teamSeatsForPlan } from "@/lib/plans";
 
 /**
- * Team guest limit per host = seats of the host's plan: Pro 3, Agence 10.
+ * Team guest limit per host = seats of the host's plan: Pro 3, Agence 7.
  *
  * The env var `TEAM_INVITE_BONUS_EMAILS` (comma-separated host emails) grants
  * one extra guest slot to the listed accounts — same pattern as

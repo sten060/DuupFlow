@@ -1,5 +1,7 @@
 import "@/app/globals.css";
 import RootShell, { appMetadata } from "@/app/RootShell";
+import { cookies } from "next/headers";
+import { LanguageProvider } from "@/lib/i18n/context";
 import Sidebar from "./sidebar";
 import GlobalVideoProgress from "./videos/GlobalVideoProgress";
 import ChatBot from "./components/ChatBot";
@@ -246,9 +248,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
     redirect(`/${loc}/onboarding?paywall=cancelled&plan=${gateToCheckout}`);
   }
 
+  // Langue du dashboard connue côté serveur (cookie miroir de localStorage) :
+  // le premier rendu est directement dans la bonne langue, sans flash anglais.
+  const uiLang = (await cookies()).get("duupflow_ui_lang")?.value;
+  const storageHint = uiLang === "fr" || uiLang === "en" ? uiLang : undefined;
+
   // Layout racine de l'app (voir src/app/RootShell.tsx).
   return (
     <RootShell lang="en">
+    <LanguageProvider storageHint={storageHint}>
     <OnboardingProvider
       enabled={onboarding?.enabled ?? false}
       initialProgress={onboarding?.progress ?? { grandfathered: true }}
@@ -264,8 +272,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         en FR/EN : on ne la laisse pas traduire. */}
     <div
       translate="no"
-      className="app-shell notranslate flex h-screen overflow-hidden"
-      style={{ background: "var(--app-bg)", color: "var(--app-text)" }}
+      className="app-shell notranslate flex h-screen overflow-hidden bg-subtle text-ink"
     >
       {/* Sidebar — owns its own collapse state, brand & width animation */}
       <Sidebar />
@@ -342,6 +349,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     </div>
     </PlanGateProvider>
     </OnboardingProvider>
+    </LanguageProvider>
     </RootShell>
   );
 }

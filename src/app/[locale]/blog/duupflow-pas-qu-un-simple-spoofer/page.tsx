@@ -8,6 +8,7 @@ import type { Metadata } from "next";
 import { ogImageFor } from "@/lib/i18n/seo";
 import { publicPath } from "@/lib/i18n/routes";
 import Link from "@/components/LocaleLink";
+import { Button } from "@/components/ui";
 import ArticleTOC, { type TocSection } from "../_components/ArticleTOC";
 
 const SLUG = "duupflow-pas-qu-un-simple-spoofer";
@@ -87,7 +88,7 @@ const FAQ = {
     { q: "L'éditeur IA est-il inclus ?", a: "Oui, dans tous les plans." },
     { q: "Faut-il installer un logiciel ?", a: "Non, DuupFlow est une application web." },
     { q: "Peut-on l'automatiser ?", a: "Oui, via l'API (Make, n8n, Claude Code) à partir du plan Pro, ou en pilotant DuupFlow depuis Claude avec le connecteur MCP." },
-    { q: "Combien coûte DuupFlow ?", a: "De 39 € à 249 € par mois selon le plan, ou de 28 € à 176 € par mois en annuel." },
+    { q: "Combien coûte DuupFlow ?", a: "De 39 € à 199 € par mois selon le plan, ou de 28 € à 141 € par mois en annuel." },
   ],
   en: [
     { q: "Is DuupFlow a spoofer?", a: "Yes, its duplicator does the job of a video and photo spoofer. But DuupFlow adds an AI editor that creates the content, plus team tools for agencies." },
@@ -98,7 +99,7 @@ const FAQ = {
     { q: "Is the AI editor included?", a: "Yes, in every plan." },
     { q: "Do I need to install anything?", a: "No, DuupFlow is a web app." },
     { q: "Can it be automated?", a: "Yes, through the API (Make, n8n, Claude Code) from the Pro plan, or by driving DuupFlow from Claude with the MCP connector." },
-    { q: "How much does DuupFlow cost?", a: "From €39 to €249 per month depending on the plan, or €28 to €176 per month billed yearly." },
+    { q: "How much does DuupFlow cost?", a: "From €39 to €199 per month depending on the plan, or €28 to €141 per month billed yearly." },
   ],
 };
 
@@ -112,7 +113,7 @@ type Block =
   | { t: "table"; head: string[]; rows: string[][] }
   | { t: "cta"; href: string; html: string };
 
-const LINK = 'class="text-[#4f7bff] hover:text-[#4f7bff] underline underline-offset-2"';
+const LINK = 'class="text-primary hover:underline underline-offset-2"';
 
 const BODY: Record<"fr" | "en", Block[]> = {
   fr: [
@@ -180,7 +181,7 @@ const BODY: Record<"fr" | "en", Block[]> = {
       rows: [
         ["Solo", "39 €", "28 €", "Créateur indépendant", "300 duplications vidéo et 400 duplications image par mois, éditeur IA, export 4K, Google Drive"],
         ["Pro", "99 €", "70 €", "Créateurs et petites agences", "Duplications illimitées, 3 membres, 2 espaces créatrices, rôles VA, API"],
-        ["Agence", "249 €", "176 €", "Agences multi-créatrices", "Tout le plan Pro, 10 membres, 15 espaces créatrices, appel d'onboarding"],
+        ["Agence", "199 €", "141 €", "Agences multi-créatrices", "Tout le plan Pro, 7 sièges, 15 espaces créatrices, appel d'onboarding"],
       ],
     },
     { t: "p", html: `Le détail complet est sur la <a href="/fr/pricing" ${LINK}>page tarifs</a>.` },
@@ -260,7 +261,7 @@ const BODY: Record<"fr" | "en", Block[]> = {
       rows: [
         ["Solo", "€39", "€28", "Independent creator", "300 video and 400 image duplications per month, AI editor, 4K export, Google Drive"],
         ["Pro", "€99", "€70", "Creators and small agencies", "Unlimited duplications, 3 members, 2 creator workspaces, VA roles, API"],
-        ["Agency", "€249", "€176", "Multi-creator agencies", "Everything in Pro, 10 members, 15 creator workspaces, onboarding call"],
+        ["Agency", "€199", "€141", "Multi-creator agencies", "Everything in Pro, 7 seats, 15 creator workspaces, onboarding call"],
       ],
     },
     { t: "p", html: `Full details are on the <a href="/pricing" ${LINK}>pricing page</a>.` },
@@ -280,34 +281,34 @@ const BODY: Record<"fr" | "en", Block[]> = {
 function renderBlock(b: Block, i: number) {
   switch (b.t) {
     case "lead":
-      return <p key={i} className="text-lg md:text-xl text-[#1a1a1a] leading-relaxed" dangerouslySetInnerHTML={{ __html: b.html }} />;
+      return <p key={i} className="text-lg md:text-xl text-ink leading-relaxed" dangerouslySetInnerHTML={{ __html: b.html }} />;
     case "p":
       return <p key={i} dangerouslySetInnerHTML={{ __html: b.html }} />;
     case "h2":
-      return <h2 key={i} id={b.id} className="pt-6 text-2xl md:text-3xl font-bold tracking-tight text-[#1a1a1a]" dangerouslySetInnerHTML={{ __html: b.html }} />;
+      return <h2 key={i} id={b.id} className="pt-6 text-2xl md:text-3xl font-bold tracking-tight text-ink" dangerouslySetInnerHTML={{ __html: b.html }} />;
     case "h3":
-      return <h3 key={i} className="pt-4 text-xl md:text-2xl font-semibold tracking-tight text-[#1a1a1a]" dangerouslySetInnerHTML={{ __html: b.html }} />;
+      return <h3 key={i} className="pt-4 text-xl md:text-2xl font-semibold tracking-tight text-ink" dangerouslySetInnerHTML={{ __html: b.html }} />;
     case "ul":
-      return <ul key={i} className="list-disc list-outside space-y-2 pl-6 marker:text-[#4f7bff]/70">{b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: it }} />)}</ul>;
+      return <ul key={i} className="list-disc list-outside space-y-2 pl-6 marker:text-primary/70">{b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: it }} />)}</ul>;
     case "ol":
-      return <ol key={i} className="list-decimal list-outside space-y-2 pl-6 marker:text-[#4f7bff]/70 marker:font-semibold">{b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: it }} />)}</ol>;
+      return <ol key={i} className="list-decimal list-outside space-y-2 pl-6 marker:text-primary/70 marker:font-semibold">{b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: it }} />)}</ol>;
     case "table":
       // Tables textuelles : tout aligné à gauche (cellules longues).
       return (
-        <div key={i} className="my-2 overflow-x-auto rounded-2xl ring-1 ring-black/[0.08]">
+        <div key={i} className="my-2 overflow-x-auto rounded-card border border-line bg-surface shadow-1">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="bg-[#f5f6fb]">
+              <tr className="bg-subtle">
                 {b.head.map((h, j) => (
-                  <th key={j} className="px-4 py-3 font-semibold text-[#1a1a1a]">{h}</th>
+                  <th key={j} className="px-4 py-3 font-semibold text-ink">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {b.rows.map((row, ri) => (
-                <tr key={ri} className="border-t border-black/[0.06] align-top">
+                <tr key={ri} className="border-t border-line align-top">
                   {row.map((cell, ci) => (
-                    <td key={ci} className={`px-4 py-3 ${ci === 0 ? "font-medium text-[#1a1a1a]" : "text-[#3f4453]"}`}>{cell}</td>
+                    <td key={ci} className={`px-4 py-3 ${ci === 0 ? "font-medium text-ink" : "text-ink-muted"}`}>{cell}</td>
                   ))}
                 </tr>
               ))}
@@ -318,9 +319,9 @@ function renderBlock(b: Block, i: number) {
     case "cta":
       return (
         <div key={i} className="pt-6">
-          <Link href={b.href} className="btn-glow inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-[#1a1a1a]">
-            <span dangerouslySetInnerHTML={{ __html: b.html }} /><span aria-hidden>→</span>
-          </Link>
+          <Button href={b.href}>
+            <span dangerouslySetInnerHTML={{ __html: b.html }} />
+          </Button>
         </div>
       );
   }
@@ -357,50 +358,50 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
 
       <main className="px-6 py-12 md:py-16">
-        <div className="max-w-6xl mx-auto grid grid-cols-12 gap-y-10 lg:gap-x-14">
+        <div className="max-w-7xl mx-auto grid grid-cols-12 gap-y-10 lg:gap-x-20 xl:gap-x-24">
           <article className="col-span-12 lg:col-span-8 [&_h2]:scroll-mt-28 [&_h3]:scroll-mt-28">
-            <nav className="text-xs text-[#8a8a8a] mb-6" aria-label="Breadcrumb">
-              <Link href="/blog" className="hover:text-[#3f4453] transition">Blog</Link>
-              <span className="mx-2 text-[#8a8a8a]">/</span>
-              <span className="text-[#3f4453]">{crumb}</span>
+            <nav className="text-xs text-ink-muted mb-6" aria-label="Breadcrumb">
+              <Link href="/blog" className="hover:text-ink transition">Blog</Link>
+              <span className="mx-2 text-ink-muted">/</span>
+              <span className="text-ink-muted">{crumb}</span>
             </nav>
 
             <header className="mb-10">
-              <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight">{META[lang].h1}</h1>
-              <div className="mt-5 flex flex-wrap items-center gap-3 text-xs uppercase tracking-wider text-[#8a8a8a]">
+              <h1 className="text-3xl md:text-4xl font-bold tracking-tight leading-tight">{META[lang].h1}</h1>
+              <div className="mt-5 flex flex-wrap items-center gap-3 text-xs uppercase tracking-wider text-ink-muted">
                 <time dateTime={PUBLISHED_AT}>{dateLabel}</time>
-                <span className="text-[#8a8a8a]">•</span>
+                <span className="text-ink-muted">•</span>
                 <span className="normal-case tracking-normal">{AUTHOR}</span>
-                <span className="text-[#8a8a8a]">•</span>
+                <span className="text-ink-muted">•</span>
                 <span>{READING[lang]} {read}</span>
-                <span className="text-[#8a8a8a]">•</span>
+                <span className="text-ink-muted">•</span>
                 <span>{tag}</span>
               </div>
             </header>
 
-            <div className="space-y-6 text-[15px] md:text-base leading-relaxed text-[#1a1a1a]">
+            <div className="space-y-6 text-base md:text-base leading-relaxed text-ink">
               {BODY[lang].map(renderBlock)}
             </div>
 
-            <section className="mt-16 pt-10 border-t border-black/10">
-              <h2 id="faq" className="scroll-mt-28 text-2xl md:text-3xl font-bold tracking-tight text-[#1a1a1a] mb-6">{faqTitle}</h2>
+            <section className="mt-16 pt-10 border-t border-line">
+              <h2 id="faq" className="scroll-mt-28 text-2xl md:text-3xl font-bold tracking-tight text-ink mb-6">{faqTitle}</h2>
               <div className="space-y-6">
                 {FAQ[lang].map((item, i) => (
                   <div key={i}>
-                    <h3 className="text-base md:text-lg font-semibold text-[#1a1a1a] mb-2">{item.q}</h3>
-                    <p className="text-sm md:text-[15px] text-[#3f4453] leading-relaxed">{item.a}</p>
+                    <h3 className="text-base md:text-lg font-semibold text-ink mb-2">{item.q}</h3>
+                    <p className="text-sm md:text-base text-ink-muted leading-relaxed">{item.a}</p>
                   </div>
                 ))}
               </div>
             </section>
 
-            <div className="mt-12 pt-6 border-t border-black/10">
-              <Link href="/blog" className="text-sm text-[#3f4453] hover:text-[#1a1a1a] transition">{back}</Link>
+            <div className="mt-12 pt-6 border-t border-line">
+              <Link href="/blog" className="text-sm text-ink-muted hover:text-ink transition">{back}</Link>
             </div>
           </article>
 
-          <aside className="hidden lg:block lg:col-span-4">
-            <div className="sticky top-28">
+          <aside className="hidden lg:col-span-4 lg:flex lg:justify-end">
+            <div className="sticky top-28 h-fit w-64 xl:w-72">
               <ArticleTOC sections={SECTIONS[lang]} />
             </div>
           </aside>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
+import { Button } from "@/components/ui";
 
 /**
  * Bandeau « paiement en retard » de la page Abonnement.
@@ -59,33 +60,29 @@ export default function PayOverdueBanner({
     : null;
 
   return (
-    <div
-      className="mb-6 rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3"
-      style={{ background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.30)" }}
-    >
+    <div className="mb-6 rounded-card border border-danger/30 bg-danger/5 px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-red-500">
+        <p className="text-sm font-semibold text-danger">
           {paidOk ? t("dashboard.paymentOverdue.paidOk") : t("dashboard.paymentOverdue.bannerTitle")}
         </p>
         {!paidOk && (
-          <p className="text-xs text-[var(--app-text-muted)] mt-0.5">
+          <p className="text-xs text-ink-muted mt-0.5">
             {planLabel
               ? t("dashboard.paymentOverdue.bannerBodyWithPlan", { plan: planLabel })
               : t("dashboard.paymentOverdue.bannerBody")}
             {sinceLabel && ` · ${t("dashboard.paymentOverdue.since", { date: sinceLabel })}`}
           </p>
         )}
-        {err && <p className="text-xs text-red-500 mt-1">{err}</p>}
+        {err && <p className="text-xs text-danger mt-1">{err}</p>}
       </div>
-      <button
-        type="button"
+      <Button
         onClick={payNow}
         disabled={paying || paidOk}
-        className="shrink-0 rounded-xl px-4 py-2 text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-50"
-        style={{ background: "linear-gradient(135deg,#EF4444,#F97316)" }}
+        loading={paying}
+        className="shrink-0"
       >
         {paying ? t("dashboard.paymentOverdue.paying") : t("dashboard.paymentOverdue.payNow")}
-      </button>
+      </Button>
     </div>
   );
 }

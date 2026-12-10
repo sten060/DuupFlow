@@ -9,6 +9,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
+import { Button } from "@/components/ui";
 
 type Access = { available: boolean; max: number };
 let accessPromise: Promise<Access> | null = null;
@@ -76,29 +77,29 @@ export default function SendToEditorButton({ files, isSelection, disabled }: Pro
     }
   }
 
-  const toneClass = msg?.tone === "ok" ? "text-emerald-500" : msg?.tone === "err" ? "text-red-500" : "text-amber-500";
+  const toneClass = msg?.tone === "ok" ? "text-success" : msg?.tone === "err" ? "text-danger" : "text-warning";
 
   return (
     <div className="inline-flex items-center gap-2 flex-wrap">
-      <button
-        type="button"
+      <Button
         onClick={send}
-        disabled={busy || disabled || files.length === 0}
-        className="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold text-white transition disabled:opacity-50"
-        style={{ background: "linear-gradient(180deg,#8B5CF6,#7C3AED 60%,#6D28D9)", boxShadow: "0 6px 16px -8px rgba(124,58,237,0.85), inset 0 1px 0 rgba(255,255,255,0.3)" }}
+        disabled={disabled || files.length === 0}
+        loading={busy}
+        leftIcon={
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12h14" /><path d="m13 6 6 6-6 6" />
+          </svg>
+        }
       >
-        <svg viewBox="0 0 24 24" className={busy ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          {busy ? <path d="M21 12a9 9 0 1 1-6.2-8.56" /> : <><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></>}
-        </svg>
         {busy
           ? t("sendToEditor.sending", { count: String(files.length) })
           : isSelection ? t("sendToEditor.sendSelection", { count: String(files.length) }) : t("sendToEditor.send")}
-      </button>
+      </Button>
       {msg && (
         <span className={`text-xs font-medium ${toneClass}`}>
           {msg.text}
           {msg.open && (
-            <> · <Link href="/dashboard/ai-editor?from=duplicates" className="underline font-semibold text-[var(--app-text)]">{t("sendToEditor.open")}</Link></>
+            <> · <Link href="/dashboard/ai-editor?from=duplicates" className="font-semibold text-primary hover:underline">{t("sendToEditor.open")}</Link></>
           )}
         </span>
       )}

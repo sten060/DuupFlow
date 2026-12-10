@@ -19,12 +19,12 @@ import { cleanFileName } from "@/lib/ai-editor/file-name";
 import { getCurrentWorkspaceId, wsParam } from "../components/WorkspaceSwitcher";
 
 import { ModuleHelp } from "../components/ModuleHelp";
-const BRAND = "linear-gradient(135deg,#6366F1,#38BDF8)";
+import { Badge, Button, Card, Input, Textarea, buttonClasses, cardClasses } from "@/components/ui";
 
 // Rend une chaîne i18n contenant des segments **gras** en <b> (le t() ne renvoie
 // que du texte) → préserve la mise en forme des paragraphes traduits.
 function Rich({ text }: { text: string }) {
-  return <>{text.split("**").map((p, i) => (i % 2 === 1 ? <b key={i} className="text-[var(--app-text)]">{p}</b> : p))}</>;
+  return <>{text.split("**").map((p, i) => (i % 2 === 1 ? <b key={i} className="text-ink">{p}</b> : p))}</>;
 }
 
 /* ============ petits helpers UI ============ */
@@ -33,23 +33,19 @@ function StepPill({ n, label, state, onClick }: { n: number; label: string; stat
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-2.5 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition hover:brightness-110"
-      style={{
-        borderColor: state === "active" ? "rgba(99,102,241,.5)" : "var(--app-border)",
-        background: "var(--app-surface)",
-        color: state === "todo" ? "var(--app-text-faint)" : "var(--app-text)",
-      }}
-    >
+      className={`inline-flex items-center gap-2.5 rounded-full border bg-surface px-3.5 py-2 text-sm font-semibold transition hover:border-line-strong ${
+        state === "active" ? "border-primary/50 text-ink" : state === "done" ? "border-line text-ink" : "border-line text-ink-muted"
+      }`}
+   >
       <span
-        className="grid h-5 w-5 place-items-center rounded-full text-[12px]"
-        style={
+        className={`grid h-5 w-5 place-items-center rounded-full text-xs ${
           state === "done"
-            ? { background: "rgba(16,185,129,.18)", color: "#10b981" }
+            ? "bg-success/15 text-success"
             : state === "active"
-            ? { background: "#6366F1", color: "#fff" }
-            : { background: "var(--app-surface-2)", color: "var(--app-text-muted)" }
-        }
-      >
+            ? "bg-primary text-white"
+            : "bg-subtle text-ink-muted"
+        }`}
+     >
         {state === "done" ? "✓" : n}
       </span>
       {label}
@@ -59,26 +55,16 @@ function StepPill({ n, label, state, onClick }: { n: number; label: string; stat
 
 function PrimaryBtn({ children, onClick, disabled, full }: { children: React.ReactNode; onClick?: () => void; disabled?: boolean; full?: boolean }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={`rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition ${full ? "w-full" : ""} ${disabled ? "opacity-45 cursor-not-allowed" : "hover:brightness-110"}`}
-      style={{ background: BRAND }}
-    >
+    <Button onClick={onClick} disabled={disabled} fullWidth={full}>
       {children}
-    </button>
+    </Button>
   );
 }
 function GhostBtn({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-lg border border-[var(--app-border-strong)] px-4 py-2.5 text-sm font-medium text-[var(--app-text)] transition hover:bg-[var(--app-surface-2)]"
-    >
+    <Button variant="secondary" onClick={onClick}>
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -124,14 +110,14 @@ function BarreProgression({ pct, phase, label }: { pct: number; phase: Progressi
   const p = Math.min(100, Math.max(0, Math.round(pct)));
   return (
     <div className="mt-2.5">
-      <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-[var(--app-text-faint)]">
+      <div className="mb-1 flex items-center justify-between text-xs font-medium text-ink-muted">
         <span>{label}</span>
         <span className="tabular-nums">{p}%</span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ background: "var(--app-surface-2)" }}>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-subtle">
         <div
-          className="h-full rounded-full transition-[width] duration-300 ease-out"
-          style={{ width: `${p}%`, background: phase === "envoi" ? "linear-gradient(90deg,#6366F1,#38BDF8)" : "linear-gradient(90deg,#D97757,#6366F1)" }}
+          className={`h-full rounded-full transition-[width] duration-300 ease-out ${phase === "envoi" ? "bg-primary" : "bg-accent"}`}
+          style={{ width: `${p}%` }}
         />
       </div>
     </div>
@@ -611,9 +597,9 @@ export default function AiEditorClient() {
       {/* Header */}
       {step !== "editor" && (
         <header className="shrink-0 px-6 pt-6">
-          <div className="text-[12px] font-semibold uppercase tracking-[.14em] text-indigo-400">{t("dashboard.aiEditor.eyebrow")}</div>
+          <Badge variant="primary">{t("dashboard.aiEditor.eyebrow")}</Badge>
           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-3xl font-extrabold tracking-tight text-[var(--app-text)]">{t("dashboard.aiEditor.title")}</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-ink">{t("dashboard.aiEditor.title")}</h1>
             <div className="flex items-center gap-2">
               <TutorialVideoButton src="/tutorials/tuto-editeur-ia-fr.mp4" poster="/tutorials/tuto-editeur-ia-fr.jpg" srcEn="/tutorials/tuto-editeur-ia-us.mp4" posterEn="/tutorials/tuto-editeur-ia-us.jpg" title={t("dashboard.aiEditor.title")} />
               <ModuleHelp slug="editeur-ia" />
@@ -632,10 +618,10 @@ export default function AiEditorClient() {
           suite. Mon propre Claude → la page reste là et déroule, en dessous,
           l'adresse du connecteur + les 3 étapes pour le brancher. */}
       {step === "connect" && (
-        <section className="mx-3 mb-3 mt-5 flex-1 overflow-y-auto rounded-2xl border border-[var(--app-border)] px-6 py-10 sm:px-10" style={{ background: "rgba(217,119,87,0.04)" }}>
+        <section className="mx-3 mb-3 mt-5 flex-1 overflow-y-auto rounded-card border border-line bg-subtle px-6 py-10 sm:px-10">
           <div className="mx-auto max-w-5xl">
-            <h2 className="text-center text-xl font-extrabold tracking-tight text-[var(--app-text)]">{t("dashboard.aiEditor.connect.chooseTitle")}</h2>
-            <p className="mt-1.5 text-center text-[13.5px] text-[var(--app-text-muted)]">{t("dashboard.aiEditor.connect.chooseLead")}</p>
+            <h2 className="text-center text-xl font-bold tracking-tight text-ink">{t("dashboard.aiEditor.connect.chooseTitle")}</h2>
+            <p className="mt-1.5 text-center text-sm text-ink-muted">{t("dashboard.aiEditor.connect.chooseLead")}</p>
 
             <div className="mt-8 grid gap-5 md:grid-cols-2">
               {/* Claude intégré */}
@@ -643,18 +629,18 @@ export default function AiEditorClient() {
                 type="button"
                 onClick={useBuiltin}
                 data-tour-id="ai-builtin-card"
-                className="group flex flex-col rounded-2xl border border-[var(--app-border-strong)] bg-[var(--app-surface)] p-6 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#D97757] hover:shadow-md"
-              >
+                className={cardClasses({ interactive: true, className: "group flex flex-col text-left hover:-translate-y-0.5 hover:!border-primary" })}
+             >
                 <div className="flex items-center justify-between gap-3">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-white shadow-sm">
+                  <span className="grid h-11 w-11 place-items-center rounded-control bg-white shadow-1">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src="/claude-color.svg" alt="" className="h-6 w-6" />
                   </span>
-                  <span className="rounded-full px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wider text-white" style={{ background: "#D97757" }}>{t("dashboard.aiEditor.connect.builtinEyebrow")}</span>
+                  <Badge variant="accent">{t("dashboard.aiEditor.connect.builtinEyebrow")}</Badge>
                 </div>
-                <div className="mt-4 text-[18px] font-extrabold tracking-tight text-[var(--app-text)]">{t("dashboard.aiEditor.connect.builtinHeading")}</div>
-                <p className="mt-1.5 line-clamp-2 flex-1 text-[13px] leading-snug text-[var(--app-text-muted)]">{t("dashboard.aiEditor.connect.builtinLead")}</p>
-                <span className="mt-5 inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-[13.5px] font-semibold text-white transition group-hover:brightness-110" style={{ background: BRAND }}>
+                <div className="mt-4 text-lg font-bold tracking-tight text-ink">{t("dashboard.aiEditor.connect.builtinHeading")}</div>
+                <p className="mt-1.5 line-clamp-2 flex-1 text-sm leading-snug text-ink-muted">{t("dashboard.aiEditor.connect.builtinLead")}</p>
+                <span className={buttonClasses({ variant: "primary", className: "mt-5 group-hover:bg-primary-hover" })}>
                   {t("dashboard.aiEditor.connect.builtinCta")}
                 </span>
               </button>
@@ -664,17 +650,17 @@ export default function AiEditorClient() {
                 type="button"
                 onClick={() => setMcpPicked(true)}
                 aria-expanded={mcpPicked}
-                className={`group flex flex-col rounded-2xl border bg-[var(--app-surface)] p-6 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${mcpPicked ? "border-indigo-500 ring-2 ring-indigo-500/40" : "border-[var(--app-border-strong)] hover:border-indigo-400"}`}
-              >
+                className={cardClasses({ interactive: true, className: `group flex flex-col text-left hover:-translate-y-0.5 ${mcpPicked ? "!border-primary ring-2 ring-primary/40" : "hover:!border-primary"}` })}
+             >
                 <div className="flex items-center justify-between gap-3">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-[var(--app-bg-2)] text-[var(--app-text)] shadow-sm">
+                  <span className="grid h-11 w-11 place-items-center rounded-control bg-canvas text-ink shadow-1">
                     <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7ZM12 16v5" /></svg>
                   </span>
-                  <span className="rounded-full border border-[var(--app-border-strong)] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wider text-[var(--app-text-faint)]">{t("dashboard.aiEditor.connect.ownEyebrow")}</span>
+                  <Badge variant="neutral">{t("dashboard.aiEditor.connect.ownEyebrow")}</Badge>
                 </div>
-                <div className="mt-4 text-[18px] font-extrabold tracking-tight text-[var(--app-text)]">{t("dashboard.aiEditor.connect.ownHeading")}</div>
-                <p className="mt-1.5 line-clamp-2 flex-1 text-[13px] leading-snug text-[var(--app-text-muted)]">{t("dashboard.aiEditor.connect.ownLead")}</p>
-                <span className={`mt-5 inline-flex items-center justify-center rounded-xl border px-4 py-2.5 text-[13.5px] font-semibold transition ${mcpPicked ? "border-indigo-500 text-indigo-500" : "border-[var(--app-border-strong)] text-[var(--app-text)] group-hover:border-indigo-400"}`}>
+                <div className="mt-4 text-lg font-bold tracking-tight text-ink">{t("dashboard.aiEditor.connect.ownHeading")}</div>
+                <p className="mt-1.5 line-clamp-2 flex-1 text-sm leading-snug text-ink-muted">{t("dashboard.aiEditor.connect.ownLead")}</p>
+                <span className={buttonClasses({ variant: "secondary", className: `mt-5 ${mcpPicked ? "!border-primary !text-primary" : "group-hover:!border-primary"}` })}>
                   {mcpPicked ? t("dashboard.aiEditor.connect.ownPicked") : t("dashboard.aiEditor.connect.ownCta")}
                 </span>
               </button>
@@ -682,37 +668,37 @@ export default function AiEditorClient() {
 
             {/* Déroulé MCP : adresse + 3 étapes, sur la même page */}
             {mcpPicked && (
-              <div className="mt-6 grid gap-8 rounded-2xl border border-[var(--app-border-strong)] bg-[var(--app-surface)] p-6 shadow-sm sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+              <Card className="mt-6 grid gap-8 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
                 <div className="flex flex-col">
-                  <p className="text-[13.5px] leading-relaxed text-[var(--app-text-muted)]"><Rich text={t("dashboard.aiEditor.connect.intro")} /></p>
-                  <div className="mb-1.5 mt-6 text-[11px] font-bold uppercase tracking-wider text-[var(--app-text-faint)]">{t("dashboard.aiEditor.connect.connectorLabel")}</div>
-                  <div className="flex items-center gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-bg-2)] py-2 pl-3 pr-2">
-                    <span className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-[var(--app-text)]">{mcpUrl}</span>
+                  <p className="text-sm leading-relaxed text-ink-muted"><Rich text={t("dashboard.aiEditor.connect.intro")} /></p>
+                  <div className="mb-1.5 mt-6 text-xs font-bold uppercase tracking-wider text-ink-muted">{t("dashboard.aiEditor.connect.connectorLabel")}</div>
+                  <div className="flex items-center gap-2 rounded-field border border-line bg-subtle py-2 pl-3 pr-2">
+                    <span className="min-w-0 flex-1 truncate font-mono text-xs text-ink">{mcpUrl}</span>
                     <CopyBtn text={mcpUrl} />
                   </div>
                   <div className="mt-6"><PrimaryBtn full onClick={markConnected}>{t("dashboard.aiEditor.connect.cta")}</PrimaryBtn></div>
-                  <button onClick={() => { chooseMode("mcp"); setStep("ref"); }} className="mt-3 self-start text-[12px] text-[var(--app-text-faint)] underline hover:text-[var(--app-text-muted)]">
+                  <button onClick={() => { chooseMode("mcp"); setStep("ref"); }} className="mt-3 self-start text-xs text-ink-muted underline hover:text-ink">
                     {t("dashboard.aiEditor.connect.later")}
                   </button>
-                  <p className="mt-4 text-[12px] leading-relaxed text-[var(--app-text-faint)]">{t("dashboard.aiEditor.connect.worksNote")}</p>
+                  <p className="mt-4 text-xs leading-relaxed text-ink-muted">{t("dashboard.aiEditor.connect.worksNote")}</p>
                 </div>
-                <div className="flex flex-col gap-5 lg:border-l lg:border-[var(--app-border)] lg:pl-8">
-                  <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "#D97757" }}>{t("dashboard.aiEditor.connect.guideTitle")}</div>
+                <div className="flex flex-col gap-5 lg:border-l lg:border-line lg:pl-8">
+                  <Badge variant="accent" className="self-start">{t("dashboard.aiEditor.connect.guideTitle")}</Badge>
                   {[
                     { t: t("dashboard.aiEditor.connect.g1t"), d: t("dashboard.aiEditor.connect.g1d") },
                     { t: t("dashboard.aiEditor.connect.g2t"), d: t("dashboard.aiEditor.connect.g2d") },
                     { t: t("dashboard.aiEditor.connect.g3t"), d: t("dashboard.aiEditor.connect.g3d") },
                   ].map((g, i) => (
                     <div key={i} className="flex items-start gap-3.5">
-                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[13px] font-bold text-white" style={{ background: "#D97757" }}>{i + 1}</span>
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-control bg-accent text-sm font-bold text-white">{i + 1}</span>
                       <div>
-                        <div className="text-[14.5px] font-bold text-[var(--app-text)]">{g.t}</div>
-                        <p className="mt-1 text-[13px] leading-relaxed text-[var(--app-text-muted)]"><Rich text={g.d} /></p>
+                        <div className="text-sm font-bold text-ink">{g.t}</div>
+                        <p className="mt-1 text-sm leading-relaxed text-ink-muted"><Rich text={g.d} /></p>
                       </div>
                     </div>
                   ))}
                 </div>
-              </div>
+              </Card>
             )}
           </div>
         </section>
@@ -720,13 +706,13 @@ export default function AiEditorClient() {
 
       {/* ============ ÉTAPE 1 · RÉFÉRENCE — split plein écran, bords collés ============ */}
       {step === "ref" && (
-        <section className="mx-3 mb-3 mt-5 grid min-h-0 flex-1 overflow-y-auto rounded-2xl border border-[var(--app-border)] lg:grid-cols-[minmax(340px,480px)_1fr] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+        <section className="mx-3 mb-3 mt-5 grid min-h-0 flex-1 overflow-y-auto rounded-card border border-line lg:grid-cols-[minmax(340px,480px)_1fr] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
           {/* ── Zone upload (gauche, bord collé) ── */}
           <div
-            className="flex flex-col border-b border-[var(--app-border)] p-8 [justify-content:safe_center] sm:p-10 lg:min-h-0 lg:overflow-y-auto lg:border-b-0 lg:border-r"
-            style={{ background: "rgba(99,102,241,0.045)" }}
-          >
-            <p className="mb-9 text-sm leading-relaxed text-[var(--app-text-muted)]">
+            className="flex flex-col border-b border-line p-8 [justify-content:safe_center] sm:p-10 lg:min-h-0 lg:overflow-y-auto lg:border-b-0 lg:border-r"
+            style={{ background: "rgb(var(--ds-primary-rgb) / 0.045)" }}
+         >
+            <p className="mb-9 text-sm leading-relaxed text-ink-muted">
               <Rich text={t("dashboard.aiEditor.ref.intro")} />
             </p>
 
@@ -740,37 +726,36 @@ export default function AiEditorClient() {
                   onDragOver={(e) => { e.preventDefault(); if (!refDragOver) setRefDragOver(true); }}
                   onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setRefDragOver(false); }}
                   onDrop={(e) => { e.preventDefault(); setRefDragOver(false); addRef(e.dataTransfer.files?.[0]); }}
-                  className={`duup-glass group relative cursor-pointer overflow-hidden rounded-2xl px-6 py-12 text-center ${refDragOver ? "duup-glass--actif" : ""}`}
-                >
-                  <span aria-hidden className="pointer-events-none absolute -left-16 -top-24 h-52 w-52 rounded-full opacity-60 blur-3xl transition group-hover:opacity-90" style={{ background: "radial-gradient(circle, rgba(99,102,241,0.35), transparent 70%)" }} />
-                  <span aria-hidden className="pointer-events-none absolute -bottom-28 -right-20 h-56 w-56 rounded-full opacity-50 blur-3xl transition group-hover:opacity-80" style={{ background: "radial-gradient(circle, rgba(56,189,248,0.30), transparent 70%)" }} />
-                  <div className="relative text-[15.5px] font-semibold text-[var(--app-text)]">{refDragOver ? t("dashboard.aiEditor.ref.dropActive") : t("dashboard.aiEditor.ref.dropTitle")}</div>
-                  <div className="relative mt-1.5 text-[12.5px] text-[var(--app-text-faint)]">{t("dashboard.aiEditor.ref.dropHint")}</div>
+                  className={`duup-glass group relative cursor-pointer overflow-hidden rounded-card px-6 py-12 text-center ${refDragOver ? "duup-glass--actif" : ""}`}
+               >
+                  <span aria-hidden className="pointer-events-none absolute -left-16 -top-24 h-52 w-52 rounded-full opacity-60 blur-3xl transition group-hover:opacity-90" style={{ background: "radial-gradient(circle, rgb(var(--ds-primary-rgb) / 0.35), transparent 70%)" }} />
+                  <span aria-hidden className="pointer-events-none absolute -bottom-28 -right-20 h-56 w-56 rounded-full opacity-50 blur-3xl transition group-hover:opacity-80" style={{ background: "radial-gradient(circle, rgb(var(--ds-accent-rgb) / 0.30), transparent 70%)" }} />
+                  <div className="relative text-base font-semibold text-ink">{refDragOver ? t("dashboard.aiEditor.ref.dropActive") : t("dashboard.aiEditor.ref.dropTitle")}</div>
+                  <div className="relative mt-1.5 text-xs text-ink-muted">{t("dashboard.aiEditor.ref.dropHint")}</div>
                 </div>
-                <div className="my-6 text-center text-[12px] tracking-wider text-[var(--app-text-faint)]">{t("dashboard.aiEditor.ref.or")}</div>
+                <div className="my-6 text-center text-xs tracking-wider text-ink-muted">{t("dashboard.aiEditor.ref.or")}</div>
                 <div className="flex gap-2.5">
-                  <input
+                  <Input
                     value={refUrl}
                     onChange={(e) => setRefUrl(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") analyzeUrl(); }}
                     placeholder={t("dashboard.aiEditor.ref.urlPlaceholder")}
-                    className="min-w-0 flex-1 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3.5 py-2.5 text-sm text-[var(--app-text)] placeholder:text-[var(--app-text-faint)]"
+                    className="min-w-0 flex-1"
                   />
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
                     onClick={analyzeUrl}
                     disabled={refUrl.trim().length < 7}
-                    className={`shrink-0 rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition ${refUrl.trim().length < 7 ? "opacity-45 cursor-not-allowed" : "hover:brightness-110"}`}
-                    style={{ background: BRAND }}
-                  >
+                    className="shrink-0"
+                 >
                     {t("dashboard.aiEditor.ref.analyze")}
-                  </button>
+                  </Button>
                 </div>
-                <p className="mt-3 text-[12px] leading-relaxed text-[var(--app-text-faint)]">{t("dashboard.aiEditor.ref.publicNote")}</p>
+                <p className="mt-3 text-xs leading-relaxed text-ink-muted">{t("dashboard.aiEditor.ref.publicNote")}</p>
               </>
             ) : (
-              <div className="duup-glass duup-glass--carte flex gap-4 rounded-2xl p-3.5">
-                <div className="h-[104px] w-[76px] shrink-0 overflow-hidden rounded-xl" style={{ background: "linear-gradient(160deg,#2a2340,#123040)" }}>
+              <div className="duup-glass duup-glass--carte flex gap-4 rounded-card p-3.5">
+                <div className="h-[104px] w-[76px] shrink-0 overflow-hidden rounded-field bg-black">
                   {analysis?.keyframes?.[0] ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={analysis.keyframes[0].dataUri} alt="cover" className="h-full w-full object-cover" />
@@ -779,30 +764,30 @@ export default function AiEditorClient() {
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-[var(--app-text)]">
+                  <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-ink">
                     <span className="max-w-[220px] truncate">{refSource?.type === "url" ? "🔗 " : ""}{refSource?.label}</span>
                     {analyzing ? (
-                      <span className="rounded-full bg-indigo-400/15 px-2 py-0.5 text-[11px] font-bold text-indigo-300">{t("dashboard.aiEditor.ref.analyzing")}</span>
+                      <Badge variant="primary">{t("dashboard.aiEditor.ref.analyzing")}</Badge>
                     ) : analysis ? (
-                      <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[11px] font-bold text-emerald-400">{t("dashboard.aiEditor.ref.analyzed")}</span>
+                      <Badge variant="success">{t("dashboard.aiEditor.ref.analyzed")}</Badge>
                     ) : analyzeErr ? (
-                      <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] font-bold text-amber-400">{t("dashboard.aiEditor.ref.redo")}</span>
+                      <Badge variant="warning">{t("dashboard.aiEditor.ref.redo")}</Badge>
                     ) : null}
                   </div>
                   {analyzing && (
-                    <div className="mt-1.5 text-[12.5px] text-[var(--app-text-muted)]">{t("dashboard.aiEditor.ref.extracting")}</div>
+                    <div className="mt-1.5 text-xs text-ink-muted">{t("dashboard.aiEditor.ref.extracting")}</div>
                   )}
                   {/* Ni hook, ni durée, ni nombre de coupes : ces mesures sont
                       le carburant de l'analyse, pas une information utile au
                       user. La carte se limite à « ta vidéo est là, elle est
                       analysée ». */}
                   {analyzeErr && !analyzing && (
-                    <div className="mt-1.5 text-[12.5px] text-amber-400/90">{analyzeErr}</div>
+                    <div className="mt-1.5 text-xs text-warning/90">{analyzeErr}</div>
                   )}
                   <div className="mt-2 flex gap-3">
-                    <button onClick={resetRef} className="text-[12px] text-[var(--app-text-faint)] underline hover:text-[var(--app-text-muted)]">{t("dashboard.aiEditor.ref.change")}</button>
+                    <button onClick={resetRef} className="text-xs text-ink-muted underline hover:text-ink">{t("dashboard.aiEditor.ref.change")}</button>
                     {analyzeErr && !analyzing && (
-                      <button onClick={retryRef} className="text-[12px] text-indigo-400 underline">{t("dashboard.aiEditor.ref.retry")}</button>
+                      <button onClick={retryRef} className="text-xs text-primary hover:underline">{t("dashboard.aiEditor.ref.retry")}</button>
                     )}
                   </div>
                 </div>
@@ -812,41 +797,41 @@ export default function AiEditorClient() {
             <div className="mt-9 flex items-center gap-4">
               <PrimaryBtn onClick={() => setStep("material")} disabled={!refReady}>{t("dashboard.aiEditor.ref.continue")}</PrimaryBtn>
               {!refReady && (
-                <button onClick={() => void skipRef()} className="text-[13px] font-medium text-[var(--app-text-faint)] underline underline-offset-2 hover:text-[var(--app-text-muted)]">
+                <button onClick={() => void skipRef()} className="text-sm font-medium text-ink-muted underline underline-offset-2 hover:text-ink">
                   {t("dashboard.aiEditor.ref.skip")}
                 </button>
               )}
             </div>
-            {skipErr && <p className="mt-3 text-[12.5px] text-amber-400/90">{skipErr}</p>}
+            {skipErr && <p className="mt-3 text-xs text-warning/90">{skipErr}</p>}
           </div>
 
           {/* ── Guide (droite) — prend tout l&apos;espace, plat, bords collés ── */}
           <aside className="flex flex-col gap-11 p-8 [justify-content:safe_center] sm:p-14 lg:min-h-0 lg:overflow-y-auto">
-            <div className="text-[12px] font-bold uppercase tracking-wider text-indigo-400">{t("dashboard.aiEditor.ref.guideHeading")}</div>
+            <Badge variant="primary" className="self-start">{t("dashboard.aiEditor.ref.guideHeading")}</Badge>
 
             <div className="flex items-start gap-4">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[15px] font-bold text-white" style={{ background: BRAND }}>1</span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-control bg-primary text-base font-bold text-white">1</span>
               <div>
-                <div className="text-[18px] font-bold text-[var(--app-text)]">{t("dashboard.aiEditor.ref.way1t")}</div>
-                <p className="mt-3 max-w-2xl text-[15px] leading-loose text-[var(--app-text-muted)]">
+                <div className="text-lg font-bold text-ink">{t("dashboard.aiEditor.ref.way1t")}</div>
+                <p className="mt-3 max-w-2xl text-base leading-loose text-ink-muted">
                   <Rich text={t("dashboard.aiEditor.ref.way1d")} />
                 </p>
               </div>
             </div>
 
-            <div className="h-px bg-[var(--app-border)]" />
+            <div className="h-px bg-line" />
 
             <div className="flex items-start gap-4">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[15px] font-bold text-white" style={{ background: "linear-gradient(135deg,#38BDF8,#6366F1)" }}>2</span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-control bg-primary text-base font-bold text-white">2</span>
               <div>
-                <div className="text-[18px] font-bold text-[var(--app-text)]">{t("dashboard.aiEditor.ref.way2t")}</div>
-                <p className="mt-3 max-w-2xl text-[15px] leading-loose text-[var(--app-text-muted)]">
+                <div className="text-lg font-bold text-ink">{t("dashboard.aiEditor.ref.way2t")}</div>
+                <p className="mt-3 max-w-2xl text-base leading-loose text-ink-muted">
                   <Rich text={t("dashboard.aiEditor.ref.way2d")} />
                 </p>
               </div>
             </div>
 
-            <p className="text-[13px] text-[var(--app-text-faint)]">{t("dashboard.aiEditor.ref.bothNote")}</p>
+            <p className="text-sm text-ink-muted">{t("dashboard.aiEditor.ref.bothNote")}</p>
           </aside>
         </section>
       )}
@@ -858,29 +843,29 @@ export default function AiEditorClient() {
              fichiers sans scroll possible. Grand écran : chaque colonne défile
              seule (grid-rows minmax(0,1fr) borne la ligne à la hauteur dispo).
              Mobile (une colonne) : c'est la section entière qui défile. */
-          className="mx-3 mb-3 mt-5 grid min-h-0 flex-1 overflow-y-auto rounded-2xl border border-[var(--app-border)] lg:grid-cols-[minmax(340px,520px)_1fr] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden"
+          className="mx-3 mb-3 mt-5 grid min-h-0 flex-1 overflow-y-auto rounded-card border border-line lg:grid-cols-[minmax(340px,520px)_1fr] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden"
           onDragOver={(e) => { e.preventDefault(); if (!matDragOver) setMatDragOver(true); }}
           onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setMatDragOver(false); }}
           onDrop={(e) => { e.preventDefault(); setMatDragOver(false); if (e.dataTransfer.files?.length) addMaterials(e.dataTransfer.files); }}
-        >
+       >
           {/* ── Zone upload (gauche, bord collé) ── */}
           <div
-            className="flex flex-col border-b border-[var(--app-border)] p-8 sm:p-10 lg:min-h-0 lg:overflow-y-auto lg:border-b-0 lg:border-r"
-            style={{ background: "rgba(99,102,241,0.045)" }}
-          >
+            className="flex flex-col border-b border-line p-8 sm:p-10 lg:min-h-0 lg:overflow-y-auto lg:border-b-0 lg:border-r"
+            style={{ background: "rgb(var(--ds-primary-rgb) / 0.045)" }}
+         >
           {/* « Ouvrir l'éditeur » aussi en haut : dès 3-4 fichiers, le bouton du
               bas passait sous la ligne de flottaison et il fallait scroller
               pour continuer. Celui du bas reste, en fin de liste. */}
           <div className="flex items-center justify-between gap-4">
-            <p className="text-[17px] font-bold text-[var(--app-text)]">{t("dashboard.aiEditor.material.introLead")}</p>
+            <p className="text-lg font-bold text-ink">{t("dashboard.aiEditor.material.introLead")}</p>
             {materials.length > 0 && (
               <div className="shrink-0">
                 <PrimaryBtn onClick={goEditor}>{t("dashboard.aiEditor.material.open")}</PrimaryBtn>
               </div>
             )}
           </div>
-          <p className="mt-2 max-w-[46ch] text-[13.5px] leading-relaxed text-[var(--app-text-muted)]">{t("dashboard.aiEditor.material.introSub")}</p>
-          <p className="mb-7 mt-1.5 max-w-[46ch] text-[13px] leading-relaxed text-[var(--app-text-faint)]">{t("dashboard.aiEditor.material.introHint")}</p>
+          <p className="mt-2 max-w-[46ch] text-sm leading-relaxed text-ink-muted">{t("dashboard.aiEditor.material.introSub")}</p>
+          <p className="mb-7 mt-1.5 max-w-[46ch] text-sm leading-relaxed text-ink-muted">{t("dashboard.aiEditor.material.introHint")}</p>
 
           {/* Bande de dépôt : pleine largeur, en verre dépoli. Elle était une
               case de la grille — donc un carré perdu au milieu des fichiers,
@@ -888,25 +873,25 @@ export default function AiEditorClient() {
               endroit quel que soit le nombre de fichiers. */}
           <button
             onClick={() => matInput.current?.click()}
-            className={`duup-glass group relative w-full overflow-hidden rounded-2xl px-6 py-12 text-center ${matDragOver ? "duup-glass--actif" : ""}`}
-          >
+            className={`duup-glass group relative w-full overflow-hidden rounded-card px-6 py-12 text-center ${matDragOver ? "duup-glass--actif" : ""}`}
+         >
             {/* Halos très diffus : ils donnent au verre quelque chose à filtrer.
                 Sans rien derrière, un panneau translucide ne se voit pas. */}
-            <span aria-hidden className="pointer-events-none absolute -left-16 -top-24 h-52 w-52 rounded-full opacity-60 blur-3xl transition group-hover:opacity-90" style={{ background: "radial-gradient(circle, rgba(99,102,241,0.35), transparent 70%)" }} />
-            <span aria-hidden className="pointer-events-none absolute -bottom-28 -right-20 h-56 w-56 rounded-full opacity-50 blur-3xl transition group-hover:opacity-80" style={{ background: "radial-gradient(circle, rgba(56,189,248,0.30), transparent 70%)" }} />
-            <span className="relative block text-[15.5px] font-semibold text-[var(--app-text)]">
+            <span aria-hidden className="pointer-events-none absolute -left-16 -top-24 h-52 w-52 rounded-full opacity-60 blur-3xl transition group-hover:opacity-90" style={{ background: "radial-gradient(circle, rgb(var(--ds-primary-rgb) / 0.35), transparent 70%)" }} />
+            <span aria-hidden className="pointer-events-none absolute -bottom-28 -right-20 h-56 w-56 rounded-full opacity-50 blur-3xl transition group-hover:opacity-80" style={{ background: "radial-gradient(circle, rgb(var(--ds-accent-rgb) / 0.30), transparent 70%)" }} />
+            <span className="relative block text-base font-semibold text-ink">
               {matDragOver ? t("dashboard.aiEditor.material.dropHere") : t("dashboard.aiEditor.material.dropTitle")}
             </span>
-            <span className="relative mt-1.5 block text-[12.5px] text-[var(--app-text-faint)]">
+            <span className="relative mt-1.5 block text-xs text-ink-muted">
               {t("dashboard.aiEditor.material.dropSub")}
             </span>
           </button>
 
           <div className="mt-3.5 grid gap-3.5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))" }}>
             {materials.map((m) => (
-              <div key={m.id} className="duup-glass duup-glass--carte rounded-2xl p-3">
+              <div key={m.id} className="duup-glass duup-glass--carte rounded-card p-3">
                 <div className="flex gap-3">
-                  <div className="relative h-[104px] w-[74px] shrink-0 overflow-hidden rounded-xl" style={{ background: "linear-gradient(160deg,#2a2340,#123040)" }}>
+                  <div className="relative h-[104px] w-[74px] shrink-0 overflow-hidden rounded-field bg-black">
                     {m.thumb ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={m.thumb} alt={m.name} className="h-full w-full object-cover" />
@@ -916,27 +901,27 @@ export default function AiEditorClient() {
                     ) : m.url ? (
                       <video src={m.url} muted className="h-full w-full object-cover" />
                     ) : (
-                      <div className="grid h-full w-full place-items-center text-[13px] text-white/70">{m.kind === "image" ? "🖼️" : m.kind === "audio" ? "🎵" : "🎬"}</div>
+                      <div className="grid h-full w-full place-items-center text-sm text-white/70">{m.kind === "image" ? "🖼️" : m.kind === "audio" ? "🎵" : "🎬"}</div>
                     )}
-                    {m.uploading && <div className="absolute inset-0 grid place-items-center bg-black/45 text-[10px] font-semibold text-white">⏳</div>}
+                    {m.uploading && <div className="absolute inset-0 grid place-items-center bg-black/45 text-xs font-semibold text-white">⏳</div>}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13px] font-semibold text-[var(--app-text)]">{m.name}</div>
-                    <div className="mt-0.5 text-[11px] text-[var(--app-text-faint)]">
-                      {m.err ? <span className="text-amber-400">{m.err}</span> : m.uploading ? t("dashboard.aiEditor.material.uploading") : m.serverId ? t("dashboard.aiEditor.material.saved") : m.kind === "image" ? t("dashboard.aiEditor.material.kindImage") : m.kind === "audio" ? t("dashboard.aiEditor.material.kindAudio") : t("dashboard.aiEditor.material.kindVideo")}
+                    <div className="truncate text-sm font-semibold text-ink">{m.name}</div>
+                    <div className="mt-0.5 text-xs text-ink-muted">
+                      {m.err ? <span className="text-warning">{m.err}</span> : m.uploading ? t("dashboard.aiEditor.material.uploading") : m.serverId ? t("dashboard.aiEditor.material.saved") : m.kind === "image" ? t("dashboard.aiEditor.material.kindImage") : m.kind === "audio" ? t("dashboard.aiEditor.material.kindAudio") : t("dashboard.aiEditor.material.kindVideo")}
                     </div>
-                    <button onClick={() => removeMat(m.id)} className="mt-1 text-[11px] text-[var(--app-text-faint)] underline hover:text-red-400/80">{t("dashboard.aiEditor.material.remove")}</button>
+                    <button onClick={() => removeMat(m.id)} className="mt-1 text-xs text-ink-muted underline hover:text-danger">{t("dashboard.aiEditor.material.remove")}</button>
                   </div>
                 </div>
                 {/* Champ volontairement bas : la vignette doit rester la partie
                     la plus visible de la carte. Il s'étend si on écrit plus. */}
-                <textarea
+                <Textarea
                   value={m.desc}
                   onChange={(e) => setDesc(m.id, e.target.value)}
                   onBlur={() => saveDesc(m)}
                   placeholder={t("dashboard.aiEditor.material.descPlaceholder")}
                   rows={1}
-                  className="mt-2.5 min-h-[34px] w-full resize-none rounded-lg border border-[var(--app-border)] bg-[var(--app-bg-2)] px-2.5 py-1.5 text-[12.5px] leading-snug text-[var(--app-text)] placeholder:text-[var(--app-text-faint)]"
+                  className="mt-2.5 resize-none"
                 />
               </div>
             ))}
@@ -953,37 +938,37 @@ export default function AiEditorClient() {
               bien plus bas que « Ajoute tes fichiers ». On aligne les deux
               colonnes par le haut, avec le même retrait. */}
           <aside className="flex flex-col justify-start gap-10 p-8 sm:p-10 sm:pr-14 lg:min-h-0 lg:overflow-y-auto">
-            <div className="mt-1 text-[12px] font-bold uppercase tracking-wider text-indigo-400">{t("dashboard.aiEditor.material.guideHeading")}</div>
+            <Badge variant="primary" className="mt-1 self-start">{t("dashboard.aiEditor.material.guideHeading")}</Badge>
 
             <div className="flex items-start gap-4">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[15px] font-bold text-white" style={{ background: BRAND }}>1</span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-control bg-primary text-base font-bold text-white">1</span>
               <div>
-                <div className="text-[18px] font-bold text-[var(--app-text)]">{t("dashboard.aiEditor.material.g1t")}</div>
-                <p className="mt-2.5 max-w-2xl text-[15px] leading-loose text-[var(--app-text-muted)]"><Rich text={t("dashboard.aiEditor.material.g1d")} /></p>
+                <div className="text-lg font-bold text-ink">{t("dashboard.aiEditor.material.g1t")}</div>
+                <p className="mt-2.5 max-w-2xl text-base leading-loose text-ink-muted"><Rich text={t("dashboard.aiEditor.material.g1d")} /></p>
               </div>
             </div>
 
-            <div className="h-px bg-[var(--app-border)]" />
+            <div className="h-px bg-line" />
 
             <div className="flex items-start gap-4">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[15px] font-bold text-white" style={{ background: "linear-gradient(135deg,#38BDF8,#6366F1)" }}>2</span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-control bg-primary text-base font-bold text-white">2</span>
               <div>
-                <div className="text-[18px] font-bold text-[var(--app-text)]">{t("dashboard.aiEditor.material.g2t")}</div>
-                <p className="mt-2.5 max-w-2xl text-[15px] leading-loose text-[var(--app-text-muted)]"><Rich text={t("dashboard.aiEditor.material.g2d")} /></p>
+                <div className="text-lg font-bold text-ink">{t("dashboard.aiEditor.material.g2t")}</div>
+                <p className="mt-2.5 max-w-2xl text-base leading-loose text-ink-muted"><Rich text={t("dashboard.aiEditor.material.g2d")} /></p>
               </div>
             </div>
 
-            <div className="h-px bg-[var(--app-border)]" />
+            <div className="h-px bg-line" />
 
             <div className="flex items-start gap-4">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[15px] font-bold text-white" style={{ background: BRAND }}>3</span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-control bg-primary text-base font-bold text-white">3</span>
               <div>
-                <div className="text-[18px] font-bold text-[var(--app-text)]">{t("dashboard.aiEditor.material.g3t")}</div>
-                <p className="mt-2.5 max-w-2xl text-[15px] leading-loose text-[var(--app-text-muted)]"><Rich text={t("dashboard.aiEditor.material.g3d")} /></p>
+                <div className="text-lg font-bold text-ink">{t("dashboard.aiEditor.material.g3t")}</div>
+                <p className="mt-2.5 max-w-2xl text-base leading-loose text-ink-muted"><Rich text={t("dashboard.aiEditor.material.g3d")} /></p>
               </div>
             </div>
 
-            <p className="rounded-xl border border-[var(--app-border)] bg-[var(--app-bg-2)] px-4 py-3 text-[13.5px] leading-relaxed text-[var(--app-text-muted)]">
+            <p className="rounded-card border border-line bg-subtle px-4 py-3 text-sm leading-relaxed text-ink-muted">
               <Rich text={t("dashboard.aiEditor.material.guideTip")} />
             </p>
           </aside>
@@ -994,53 +979,53 @@ export default function AiEditorClient() {
       {step === "editor" && (
         <>
         {narrow && (
-          <div className="mx-3 mt-2 flex shrink-0 gap-1 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-1">
+          <div className="mx-3 mt-2 flex shrink-0 gap-1 rounded-control border border-line bg-subtle p-1">
             {(mode === "builtin" ? (["chat", "variants", "rail"] as const) : (["variants", "rail"] as const)).map((p) => (
               <button
                 key={p}
                 type="button"
                 onClick={() => setPane(p)}
-                className={`flex-1 rounded-lg px-2 py-1.5 text-[12.5px] font-semibold transition ${shownPane === p ? "bg-indigo-500 text-white" : "text-[var(--app-text-muted)]"}`}
-              >
+                className={`flex-1 rounded-control px-2 py-1.5 text-xs font-semibold transition ${shownPane === p ? "bg-surface text-ink shadow-1" : "text-ink-muted hover:text-ink"}`}
+             >
                 {p === "chat" ? "Claude" : p === "variants" ? t("dashboard.aiEditor.ws.variants") : t("dashboard.aiEditor.ws.paneMaterial")}
               </button>
             ))}
           </div>
         )}
-        <section className="mx-3 mb-3 mt-2 grid min-h-0 flex-1 gap-0 overflow-hidden rounded-2xl border border-[var(--app-border)]" style={{ gridTemplateColumns: narrow ? "minmax(0, 1fr)" : mode === "builtin" ? "252px 1fr minmax(320px, 400px)" : "252px 1fr", gridTemplateRows: "minmax(0, 1fr)" }}>
+        <section className="mx-3 mb-3 mt-2 grid min-h-0 flex-1 gap-0 overflow-hidden rounded-card border border-line" style={{ gridTemplateColumns: narrow ? "minmax(0, 1fr)" : mode === "builtin" ? "252px 1fr minmax(320px, 400px)" : "252px 1fr", gridTemplateRows: "minmax(0, 1fr)" }}>
           {/* Rail contexte */}
-          <aside className={`flex min-h-0 flex-col border-r border-[var(--app-border)] bg-[var(--app-surface)] ${paneCls("rail")}`}>
-            <div className="shrink-0 border-b border-[var(--app-border)] px-4 py-4">
-              <div className="flex items-center gap-2.5 text-[14px] font-bold text-[var(--app-text)]">
-                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-white shadow-sm">
+          <aside className={`flex min-h-0 flex-col border-r border-line bg-surface ${paneCls("rail")}`}>
+            <div className="shrink-0 border-b border-line px-4 py-4">
+              <div className="flex items-center gap-2.5 text-sm font-bold text-ink">
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-field bg-white shadow-1">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/claude-color.svg" alt="Claude" className="h-4 w-4" />
                 </span>
                 {mode === "builtin" ? t("dashboard.aiEditor.ws.pilotedByBuiltin") : t("dashboard.aiEditor.ws.pilotedBy")}
               </div>
-              <div className="mt-0.5 pl-[30px] text-[11.5px] text-[var(--app-text-faint)]">{t("dashboard.aiEditor.ws.ready")}</div>
+              <div className="mt-0.5 pl-[30px] text-xs text-ink-muted">{t("dashboard.aiEditor.ws.ready")}</div>
             </div>
-            <div className="shrink-0 border-b border-[var(--app-border)] px-4 py-4">
+            <div className="shrink-0 border-b border-line px-4 py-4">
               <div className="mb-2.5 flex items-center justify-between gap-2">
-                <div className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--app-text-faint)]">{t("dashboard.aiEditor.ws.refReceived")}</div>
+                <div className="text-xs font-bold uppercase tracking-wider text-ink-muted">{t("dashboard.aiEditor.ws.refReceived")}</div>
                 <div className="flex items-center gap-1.5">
-                  <button
+                  <Button
+                    variant="secondary"
                     onClick={() => refChangeInput.current?.click()}
                     disabled={analyzing}
                     title={t("dashboard.aiEditor.ws.changeTitle")}
-                    className={`duup-btn rounded-lg px-2.5 py-1 text-[11px] font-semibold ${analyzing ? "cursor-wait text-[var(--app-text-faint)]" : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]"}`}
-                  >
+                 >
                     {analyzing ? t("dashboard.aiEditor.ws.analyzing") : t("dashboard.aiEditor.ws.change")}
-                  </button>
+                  </Button>
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <div className={`group relative shrink-0 overflow-hidden rounded-lg ${refSource ? "h-[60px] w-[44px]" : "h-[44px] w-[34px]"}`} style={{ background: "linear-gradient(160deg,#2a2340,#123040)" }}>
+                <div className={`group relative shrink-0 overflow-hidden rounded-field bg-black ${refSource ? "h-[60px] w-[44px]" : "h-[44px] w-[34px]"}`}>
                   {analysis?.keyframes?.[0] ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={analysis.keyframes[0].dataUri} alt="ref" className="h-full w-full object-cover" />
                   ) : (
-                    <div className="grid h-full w-full place-items-center text-[13px] text-white/80">▶</div>
+                    <div className="grid h-full w-full place-items-center text-sm text-white/80">▶</div>
                   )}
                   {refSource && !analyzing && (
                     <button
@@ -1048,17 +1033,17 @@ export default function AiEditorClient() {
                       onClick={removeRef}
                       title={t("dashboard.aiEditor.ws.removeRef")}
                       aria-label={t("dashboard.aiEditor.ws.removeRef")}
-                      className="absolute right-1 top-1 grid h-[18px] w-[18px] place-items-center rounded-full bg-black/70 text-white opacity-0 shadow transition hover:bg-black/90 focus-visible:opacity-100 group-hover:opacity-100"
-                    >
+                      className="absolute right-1 top-1 grid h-[18px] w-[18px] place-items-center rounded-full bg-black/70 text-white opacity-0 shadow-1 transition hover:bg-black/90 focus-visible:opacity-100 group-hover:opacity-100"
+                   >
                       <svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M2 2l6 6M8 2l-6 6" /></svg>
                     </button>
                   )}
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate text-[13px] font-semibold text-[var(--app-text)]">{refSource?.label ?? t("dashboard.aiEditor.ws.noRefTitle")}</div>
+                  <div className="truncate text-sm font-semibold text-ink">{refSource?.label ?? t("dashboard.aiEditor.ws.noRefTitle")}</div>
                   {/* Images clés, coupes, transcription : des mesures internes,
                       pas une information pour le user. Seul l'état compte. */}
-                  {refSource && <div className="mt-0.5 text-[11.5px] text-[var(--app-text-faint)]">{t("dashboard.aiEditor.ref.analyzed")}</div>}
+                  {refSource && <div className="mt-0.5 text-xs text-ink-muted">{t("dashboard.aiEditor.ref.analyzed")}</div>}
                 </div>
               </div>
               {/* Tant qu'elle est là, la référence n'est PAS exploitable par Claude. */}
@@ -1072,14 +1057,14 @@ export default function AiEditorClient() {
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
               <div className="mb-2 flex items-center justify-between">
-                <div className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--app-text-faint)]">{t("dashboard.aiEditor.ws.material", { n: materials.length, s: materials.length > 1 ? "s" : "" })}</div>
-                <button
+                <div className="text-xs font-bold uppercase tracking-wider text-ink-muted">{t("dashboard.aiEditor.ws.material", { n: materials.length, s: materials.length > 1 ? "s" : "" })}</div>
+                <Button
+                  variant="secondary"
                   onClick={() => matInput.current?.click()}
                   title={t("dashboard.aiEditor.ws.addTitle")}
-                  className="duup-btn rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[var(--app-text-muted)] hover:text-[var(--app-text)]"
-                >
+               >
                   {t("dashboard.aiEditor.ws.add")}
-                </button>
+                </Button>
               </div>
               {/* Une seule barre pour tout ce qui monte : la moyenne des
                   imports en cours. Trois fichiers déposés d'un coup, c'est une
@@ -1098,48 +1083,54 @@ export default function AiEditorClient() {
               })()}
               {materials.map((m) => (
                 <div key={m.id} className="group py-1.5">
-                  <div className="flex items-center gap-2.5 text-[12.5px] text-[var(--app-text-muted)]">
-                    <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-md text-[12px]" style={{ background: "var(--app-surface-2)" }}>{m.kind === "image" ? "🖼️" : m.kind === "audio" ? "🎵" : "🎬"}</span>
+                  <div className="flex items-center gap-2.5 text-xs text-ink-muted">
+                    <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-field bg-subtle text-xs">{m.kind === "image" ? "🖼️" : m.kind === "audio" ? "🎵" : "🎬"}</span>
                     <span className="flex-1 truncate">{m.name}</span>
-                    <button onClick={() => setEditCtx(editCtx === m.id ? null : m.id)} title={t("dashboard.aiEditor.ws.editCtxTitle")} className={`shrink-0 transition ${editCtx === m.id ? "text-indigo-400" : "text-[var(--app-text-faint)] opacity-0 hover:text-[var(--app-text)] group-hover:opacity-100"}`}>✎</button>
-                    <button onClick={() => removeMat(m.id)} title={t("dashboard.aiEditor.ws.removeTitle")} className="shrink-0 text-[var(--app-text-faint)] opacity-0 transition hover:text-red-400/80 group-hover:opacity-100">✕</button>
+                    <button onClick={() => setEditCtx(editCtx === m.id ? null : m.id)} title={t("dashboard.aiEditor.ws.editCtxTitle")} className={`shrink-0 transition ${editCtx === m.id ? "text-primary" : "text-ink-muted opacity-0 hover:text-ink group-hover:opacity-100"}`}>✎</button>
+                    <button onClick={() => removeMat(m.id)} title={t("dashboard.aiEditor.ws.removeTitle")} className="shrink-0 text-ink-muted opacity-0 transition hover:text-danger group-hover:opacity-100">✕</button>
                   </div>
                   {editCtx === m.id ? (
-                    <textarea
+                    <Textarea
                       autoFocus
                       value={m.desc}
                       onChange={(e) => setDesc(m.id, e.target.value)}
                       onBlur={() => { saveDesc(m); setEditCtx(null); }}
                       placeholder={t("dashboard.aiEditor.ws.ctxPlaceholder")}
                       rows={2}
-                      className="ml-[34px] mt-1.5 block w-[calc(100%-34px)] resize-none rounded-lg border border-[var(--app-border)] bg-[var(--app-bg-2)] px-2 py-1.5 text-[11.5px] text-[var(--app-text)] placeholder:text-[var(--app-text-faint)]"
+                      className="ml-[34px] mt-1.5 block !w-[calc(100%-34px)] resize-none"
                     />
                   ) : m.desc?.trim() ? (
-                    <button onClick={() => setEditCtx(m.id)} title={t("dashboard.aiEditor.ws.editCtx")} className="ml-[34px] mt-0.5 block max-w-[calc(100%-34px)] truncate text-left text-[11px] text-[var(--app-text-faint)] hover:text-[var(--app-text-muted)]">« {m.desc.trim()} »</button>
+                    <button onClick={() => setEditCtx(m.id)} title={t("dashboard.aiEditor.ws.editCtx")} className="ml-[34px] mt-0.5 block max-w-[calc(100%-34px)] truncate text-left text-xs text-ink-muted hover:text-ink">« {m.desc.trim()} »</button>
                   ) : (
-                    <button onClick={() => setEditCtx(m.id)} title={t("dashboard.aiEditor.ws.addCtxTitle")} className="ml-[34px] mt-0.5 block text-left text-[11px] italic text-[var(--app-text-faint)] opacity-0 transition hover:text-[var(--app-text-muted)] group-hover:opacity-100">{t("dashboard.aiEditor.ws.addCtx")}</button>
+                    <button onClick={() => setEditCtx(m.id)} title={t("dashboard.aiEditor.ws.addCtxTitle")} className="ml-[34px] mt-0.5 block text-left text-xs italic text-ink-muted opacity-0 transition hover:text-ink group-hover:opacity-100">{t("dashboard.aiEditor.ws.addCtx")}</button>
                   )}
                 </div>
               ))}
               {materials.length === 0 && (
-                <p className="py-1 text-[12px] text-[var(--app-text-faint)]">{t("dashboard.aiEditor.ws.noFiles")}</p>
+                <p className="py-1 text-xs text-ink-muted">{t("dashboard.aiEditor.ws.noFiles")}</p>
               )}
             </div>
             <div className="mx-3.5 mb-4 mt-auto flex shrink-0 flex-col items-start gap-2">
               {mode === "builtin" ? (
-                <button onClick={() => { chooseMode("mcp"); setMcpPicked(true); setStep("connect"); }} className="duup-btn inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[12.5px] font-semibold text-[var(--app-text)]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/claude-color.svg" alt="" className="h-4 w-4 shrink-0" />
+                <Button
+                  variant="secondary"
+                  onClick={() => { chooseMode("mcp"); setMcpPicked(true); setStep("connect"); }}
+                  // eslint-disable-next-line @next/next/no-img-element
+                  leftIcon={<img src="/claude-color.svg" alt="" className="h-4 w-4 shrink-0" />}
+               >
                   {t("dashboard.aiEditor.ws.useOwn")}
-                </button>
+                </Button>
               ) : (
                 <>
-                  <button onClick={() => chooseMode("builtin")} className="duup-btn inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[12.5px] font-semibold text-[var(--app-text)]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src="/claude-color.svg" alt="" className="h-4 w-4 shrink-0" />
+                  <Button
+                    variant="secondary"
+                    onClick={() => chooseMode("builtin")}
+                    // eslint-disable-next-line @next/next/no-img-element
+                    leftIcon={<img src="/claude-color.svg" alt="" className="h-4 w-4 shrink-0" />}
+                 >
                     {t("dashboard.aiEditor.ws.useBuiltin")}
-                  </button>
-                  <button onClick={() => setStep("connect")} className="px-1 text-[12px] text-[var(--app-text-faint)] underline hover:text-[var(--app-text-muted)]">
+                  </Button>
+                  <button onClick={() => setStep("connect")} className="px-1 text-xs text-ink-muted underline hover:text-ink">
                     {t("dashboard.aiEditor.ws.reconnect")}
                   </button>
                 </>
@@ -1148,11 +1139,11 @@ export default function AiEditorClient() {
           </aside>
 
           {/* Workspace résultats */}
-          <div data-tour-id="ai-variants" className={`flex min-h-0 flex-col bg-[var(--app-bg-2)] ${paneCls("variants")}`}>
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--app-border)] px-6 py-4">
+          <div data-tour-id="ai-variants" className={`flex min-h-0 flex-col bg-canvas ${paneCls("variants")}`}>
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-6 py-4">
               <div>
-                <div className="flex flex-wrap items-center gap-2 text-[15px] font-bold text-[var(--app-text)]"><span>{t("dashboard.aiEditor.ws.variants")}{variants.length > 0 && <span className="text-[var(--app-text-faint)]"> · {variants.length}</span>}</span><TrialCreditsPill /></div>
-                <div className="text-[12.5px] text-[var(--app-text-faint)]">{t("dashboard.aiEditor.ws.createdLive")}</div>
+                <div className="flex flex-wrap items-center gap-2 text-base font-bold text-ink"><span>{t("dashboard.aiEditor.ws.variants")}{variants.length > 0 && <span className="text-ink-muted"> · {variants.length}</span>}</span><TrialCreditsPill /></div>
+                <div className="text-xs text-ink-muted">{t("dashboard.aiEditor.ws.createdLive")}</div>
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 {/* Curseur de taille des vignettes — à gauche les petites, à
@@ -1167,8 +1158,7 @@ export default function AiEditorClient() {
                     onChange={(e) => majTuile(Number(e.target.value))}
                     aria-label={t("dashboard.aiEditor.ws.tileSize")}
                     title={t("dashboard.aiEditor.ws.tileSize")}
-                    className="hidden h-1.5 w-32 cursor-pointer appearance-none rounded-full accent-indigo-500 sm:block"
-                    style={{ background: "var(--app-border-strong)" }}
+                    className="hidden h-1.5 w-32 cursor-pointer appearance-none rounded-full bg-line-strong accent-primary sm:block"
                   />
                 )}
               </div>
@@ -1176,21 +1166,21 @@ export default function AiEditorClient() {
 
             {/* Barre de sélection groupée : tout sélectionner + télécharger (zip) / Drive */}
             {variants.length > 0 && (
-              <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--app-border)] px-6 py-2.5">
-                <label className="flex cursor-pointer select-none items-center gap-2 text-[12.5px] font-medium text-[var(--app-text-muted)]">
-                  <input type="checkbox" checked={selIds.length === variants.length && variants.length > 0} onChange={toggleAll} className="h-4 w-4 cursor-pointer rounded-md accent-indigo-500" />
+              <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-6 py-2.5">
+                <label className="flex cursor-pointer select-none items-center gap-2 text-xs font-medium text-ink-muted">
+                  <input type="checkbox" checked={selIds.length === variants.length && variants.length > 0} onChange={toggleAll} className="h-4 w-4 cursor-pointer rounded-field accent-primary" />
                   {selIds.length > 0 ? t("dashboard.aiEditor.ws.nSelected", { n: selIds.length }) : t("dashboard.aiEditor.ws.selectAll")}
                 </label>
                 {selIds.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <button onClick={downloadSelectedZip} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-110" style={{ background: BRAND }}>
+                    <Button onClick={downloadSelectedZip}>
                       ⬇ {t("dashboard.aiEditor.ws.downloadSelected", { n: selIds.length })}
-                    </button>
+                    </Button>
                     <DriveSaveButton files={variants.filter((v) => selected.has(v.id)).map((v, i) => ({ url: variantUrl(v.id, true), name: `${cleanFileName(v.label || "") || `variante-${i + 1}`}.mp4` }))} />
-                    <button onClick={removeSelected} className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-red-400 transition hover:bg-red-500/10">
+                    <Button variant="danger" onClick={removeSelected}>
                       🗑 {t("dashboard.aiEditor.ws.deleteTitle")} ({selIds.length})
-                    </button>
-                    <button onClick={() => setSelected(new Set())} className="text-[12px] text-[var(--app-text-faint)] underline hover:text-[var(--app-text-muted)]">{t("dashboard.aiEditor.ws.clearSel")}</button>
+                    </Button>
+                    <button onClick={() => setSelected(new Set())} className="text-xs text-ink-muted underline hover:text-ink">{t("dashboard.aiEditor.ws.clearSel")}</button>
                   </div>
                 )}
               </div>
@@ -1200,60 +1190,60 @@ export default function AiEditorClient() {
             {variants.length === 0 && mode === "builtin" ? (
               // Claude intégré : le chat est juste à droite — pas de « ton Claude »,
               // pas de connexion, pas de prompt à copier.
-              <div className="rounded-2xl border border-dashed border-[var(--app-border-strong)] bg-[var(--app-surface)] p-10 text-center">
-                <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-white shadow-sm">
+              <div className="rounded-card border border-dashed border-line-strong bg-surface p-10 text-center shadow-1">
+                <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-card bg-white shadow-1">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/claude-color.svg" alt="Claude" className="h-8 w-8" />
                 </span>
-                <div className="text-[15px] font-bold text-[var(--app-text)]">{t("dashboard.aiEditor.ws.builtinEmptyTitle")}</div>
-                <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[var(--app-text-muted)]">
+                <div className="text-base font-bold text-ink">{t("dashboard.aiEditor.ws.builtinEmptyTitle")}</div>
+                <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-muted">
                   <Rich text={t("dashboard.aiEditor.ws.builtinEmptyDesc")} />
                 </p>
                 <ol className="mx-auto mt-6 max-w-md space-y-2.5 text-left">
                   {[t("dashboard.aiEditor.ws.builtinStep1"), t("dashboard.aiEditor.ws.builtinStep2"), t("dashboard.aiEditor.ws.builtinStep3")].map((s, i) => (
-                    <li key={i} className="flex items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-bg-2)] px-3.5 py-2.5">
-                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold text-white" style={{ background: "#D97757" }}>{i + 1}</span>
-                      <span className="text-[13px] text-[var(--app-text)]">{s}</span>
-                      {i === 1 && <span aria-hidden className="ml-auto text-[var(--app-text-faint)]">→</span>}
+                    <li key={i} className="flex items-center gap-3 rounded-card border border-line bg-subtle px-3.5 py-2.5">
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-white">{i + 1}</span>
+                      <span className="text-sm text-ink">{s}</span>
+                      {i === 1 && <span aria-hidden className="ml-auto text-ink-muted">→</span>}
                     </li>
                   ))}
                 </ol>
               </div>
             ) : variants.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[var(--app-border-strong)] bg-[var(--app-surface)] p-10 text-center">
-                <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-white shadow-sm">
+              <div className="rounded-card border border-dashed border-line-strong bg-surface p-10 text-center shadow-1">
+                <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-card bg-white shadow-1">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/claude-color.svg" alt="Claude" className="h-8 w-8" />
                 </span>
-                <div className="text-[15px] font-bold text-[var(--app-text)]">{t("dashboard.aiEditor.ws.emptyTitle")}</div>
-                <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[var(--app-text-muted)]">
+                <div className="text-base font-bold text-ink">{t("dashboard.aiEditor.ws.emptyTitle")}</div>
+                <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-muted">
                   <Rich text={t("dashboard.aiEditor.ws.emptyDesc")} />
                 </p>
 
                 {/* Que faire maintenant ? — 3 étapes */}
                 <div className="mx-auto mt-6 max-w-md text-left">
-                  <div className="mb-3 text-center text-[13px] font-bold text-[var(--app-text)]">{t("dashboard.aiEditor.ws.stepsTitle")}</div>
+                  <div className="mb-3 text-center text-sm font-bold text-ink">{t("dashboard.aiEditor.ws.stepsTitle")}</div>
                   <ol className="space-y-2.5">
                     {[t("dashboard.aiEditor.ws.step1"), t("dashboard.aiEditor.ws.step2"), t("dashboard.aiEditor.ws.step3")].map((s, i) => (
-                      <li key={i} className="flex items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-bg-2)] px-3.5 py-2.5">
-                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold text-white" style={{ background: BRAND }}>{i + 1}</span>
-                        <span className="text-[13px] text-[var(--app-text)]">{s}</span>
+                      <li key={i} className="flex items-center gap-3 rounded-card border border-line bg-subtle px-3.5 py-2.5">
+                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-white">{i + 1}</span>
+                        <span className="text-sm text-ink">{s}</span>
                       </li>
                     ))}
                   </ol>
                 </div>
 
-                <button onClick={() => setStep("connect")} className="mt-5 text-[12px] text-[var(--app-text-faint)] underline hover:text-[var(--app-text-muted)]">
+                <button onClick={() => setStep("connect")} className="mt-5 text-xs text-ink-muted underline hover:text-ink">
                   {t("dashboard.aiEditor.ws.notConnected")}
                 </button>
 
                 {/* Prompt prêt-à-copier pour démarrer la conversation avec Claude
                     (le texte n'est pas affiché — juste le bouton de copie). */}
-                <div className="mx-auto mt-5 flex max-w-md flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-bg-2)] px-4 py-3">
-                  <span className="text-[12.5px] font-semibold text-[var(--app-text)]">{t("dashboard.aiEditor.ws.promptHelp")}</span>
-                  <button onClick={copyStarterPrompt} className="shrink-0 rounded-lg px-3 py-1.5 text-[11.5px] font-semibold text-white transition hover:brightness-110" style={{ background: BRAND }}>
+                <div className="mx-auto mt-5 flex max-w-md flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-card border border-line bg-subtle px-4 py-3">
+                  <span className="text-xs font-semibold text-ink">{t("dashboard.aiEditor.ws.promptHelp")}</span>
+                  <Button onClick={copyStarterPrompt} className="shrink-0">
                     {promptCopied ? t("dashboard.aiEditor.ws.promptCopied") : t("dashboard.aiEditor.ws.promptCopy")}
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -1263,14 +1253,14 @@ export default function AiEditorClient() {
                     key={v.id}
                     onMouseEnter={() => setSurvol(v.id)}
                     onMouseLeave={() => setSurvol((s) => (s === v.id ? null : s))}
-                    className={`group relative overflow-hidden rounded-lg border bg-[var(--app-surface)] transition hover:shadow-lg ${selected.has(v.id) ? "border-indigo-500 ring-2 ring-indigo-500/60" : "border-[var(--app-border)] hover:border-indigo-400/50"}`}
-                  >
+                    className={`group relative overflow-hidden rounded-control border bg-surface transition hover:shadow-2 ${selected.has(v.id) ? "border-primary ring-2 ring-primary/60" : "border-line hover:border-primary/50"}`}
+                 >
                     <button onClick={() => setDrawer({ open: true, variantId: v.id, label: v.label })} className="relative block aspect-[9/16] w-full">
                       {v.poster ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={v.poster} alt={v.label || `variante ${i + 1}`} className="h-full w-full object-cover" />
                       ) : (
-                        <div className="grid h-full w-full place-items-center text-[12px] text-[var(--app-text-faint)]" style={{ background: "linear-gradient(160deg,#241f3a,#123040)" }}>🎬</div>
+                        <div className="grid h-full w-full place-items-center bg-black text-xs text-white/70">🎬</div>
                       )}
                       {/* La lecture démarre à l'instant du survol et tourne en
                           boucle ; en sortant, le <video> est DÉMONTÉ — ce qui
@@ -1303,13 +1293,13 @@ export default function AiEditorClient() {
                       aria-pressed={selected.has(v.id)}
                       title={t("dashboard.aiEditor.ws.select")}
                       onClick={(e) => { e.stopPropagation(); toggleSelect(v.id); }}
-                      className={`absolute left-2 top-2 z-20 grid h-7 w-7 place-items-center rounded-lg border-2 transition ${
+                      className={`absolute left-2 top-2 z-20 grid h-7 w-7 place-items-center rounded-control border-2 transition ${
                         selected.has(v.id)
-                          ? "border-white bg-indigo-500 text-white opacity-100"
+                          ? "border-white bg-primary text-white opacity-100"
                           : "border-white/85 bg-black/25 text-transparent opacity-0 group-hover:opacity-100"
                       }`}
                       style={{ backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}
-                    >
+                   >
                       <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M20 6 9 17l-5-5" />
                       </svg>
@@ -1323,9 +1313,9 @@ export default function AiEditorClient() {
                         onClick={(e) => e.stopPropagation()}
                         title={t("dashboard.aiEditor.ws.downloadTitle")}
                         aria-label={t("dashboard.aiEditor.ws.downloadTitle")}
-                        className="grid h-9 w-9 place-items-center rounded-full text-white transition hover:bg-black/70"
-                        style={{ background: "rgba(0,0,0,0.45)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
-                      >
+                        className="grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white transition hover:bg-black/70"
+                        style={{ backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
+                     >
                         <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
                         </svg>
@@ -1335,9 +1325,9 @@ export default function AiEditorClient() {
                         onClick={(e) => { e.stopPropagation(); removeVariant(v.id); }}
                         title={t("dashboard.aiEditor.ws.deleteTitle")}
                         aria-label={t("dashboard.aiEditor.ws.deleteTitle")}
-                        className="grid h-9 w-9 place-items-center rounded-full text-white transition hover:bg-red-500/80"
-                        style={{ background: "rgba(0,0,0,0.45)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
-                      >
+                        className="grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white transition hover:bg-danger/80"
+                        style={{ backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
+                     >
                         <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M4 7h16" /><path d="M10 11v6M14 11v6" /><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13" /><path d="M9 7V4h6v3" />
                         </svg>
@@ -1348,9 +1338,9 @@ export default function AiEditorClient() {
                         pastilles : noir translucide flouté, texte blanc. */}
                     <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 opacity-0 transition group-hover:opacity-100">
                       <span
-                        className="block truncate rounded-lg px-2.5 py-1.5 text-[12px] font-semibold text-white"
-                        style={{ background: "rgba(0,0,0,0.45)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
-                      >
+                        className="block truncate rounded-control bg-black/45 px-2.5 py-1.5 text-xs font-semibold text-white"
+                        style={{ backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
+                     >
                         {v.label || t("dashboard.aiEditor.ws.variantFallback", { n: i + 1 })}
                       </span>
                     </div>
@@ -1360,7 +1350,7 @@ export default function AiEditorClient() {
             )}
 
             {variants.length > 0 && (
-              <div className="mt-6 space-y-1.5 text-center text-[12px] text-[var(--app-text-faint)]">
+              <div className="mt-6 space-y-1.5 text-center text-xs text-ink-muted">
                 <p className="flex items-center justify-center gap-1.5">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/claude-color.svg" alt="" className="h-3.5 w-3.5" />
@@ -1395,15 +1385,15 @@ export default function AiEditorClient() {
       {drawer.open && (
         <>
           <div className="fixed inset-0 z-[80] bg-black/50 backdrop-blur-sm" onClick={() => setDrawer((d) => ({ ...d, open: false }))} />
-          <aside className="fixed right-0 top-0 z-[85] flex h-full w-[440px] max-w-[92%] flex-col border-l border-[var(--app-border)] bg-[var(--app-surface)] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[var(--app-border)] px-4 py-4">
-              <div className="truncate text-[14.5px] font-bold text-[var(--app-text)]">{drawer.label || t("dashboard.aiEditor.drawer.variantFallback")}</div>
-              <button onClick={() => setDrawer({ open: false })} className="text-xl leading-none text-[var(--app-text-muted)] hover:text-[var(--app-text)]">✕</button>
+          <aside className="fixed right-0 top-0 z-[85] flex h-full w-[440px] max-w-[92%] flex-col border-l border-line bg-surface shadow-2">
+            <div className="flex items-center justify-between border-b border-line px-4 py-4">
+              <div className="truncate text-sm font-bold text-ink">{drawer.label || t("dashboard.aiEditor.drawer.variantFallback")}</div>
+              <Button variant="secondary" iconOnly aria-label={t("dashboard.aiEditor.drawer.close")} onClick={() => setDrawer({ open: false })}>✕</Button>
             </div>
             <div className="flex flex-1 flex-col gap-4 overflow-auto px-4 py-4">
               {drawer.variantId && (
                 // eslint-disable-next-line jsx-a11y/media-has-caption
-                <video src={variantUrl(drawer.variantId)} controls playsInline className="mx-auto max-h-[420px] w-auto rounded-xl bg-black" style={{ aspectRatio: "9 / 16" }} />
+                <video src={variantUrl(drawer.variantId)} controls playsInline className="mx-auto max-h-[420px] w-auto rounded-control bg-black" style={{ aspectRatio: "9 / 16" }} />
               )}
               {/* Édition manuelle : ouvre l'éditeur (timeline + retouche) sur cette
                   variante. Les toutes premières variantes n'ont pas de plan stocké
@@ -1412,35 +1402,35 @@ export default function AiEditorClient() {
                 const v = variants.find((x) => x.id === drawer.variantId);
                 const editable = !!v?.plan;
                 return (
-                  <div className="rounded-xl border border-[var(--app-border)] bg-[var(--app-bg-2)] p-3">
-                    <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--app-text-faint)]">{t("dashboard.aiEditor.drawer.manualEdit")}</div>
+                  <Card variant="subtle" padding="none" className="p-3">
+                    <div className="mb-2 text-xs font-bold uppercase tracking-wider text-ink-muted">{t("dashboard.aiEditor.drawer.manualEdit")}</div>
                     <div className="mb-2.5 grid grid-cols-2 gap-2">
                       {[["💬", t("dashboard.aiEditor.drawer.toolCaptions")], ["✂️", t("dashboard.aiEditor.drawer.toolCut")], ["⏩", t("dashboard.aiEditor.drawer.toolSpeed")], ["🎞️", t("dashboard.aiEditor.drawer.toolOrder")]].map(([ic, l]) => (
-                        <div key={l} className="flex items-center gap-2 rounded-lg border border-[var(--app-border)] px-2.5 py-2 text-[12px] text-[var(--app-text)]">
+                        <div key={l} className="flex items-center gap-2 rounded-field border border-line bg-surface px-2.5 py-2 text-xs text-ink">
                           <span>{ic}</span>{l}
                         </div>
                       ))}
                     </div>
-                    <button
+                    <Button
+                      variant="secondary"
+                      fullWidth
                       onClick={() => { if (editable && drawer.variantId) { setManualEdit(drawer.variantId); setDrawer({ open: false }); } }}
                       disabled={!editable}
-                      className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
-                      style={{ background: BRAND }}
-                    >
+                   >
                       ✂️ {t("dashboard.aiEditor.editor.open")}
-                    </button>
-                    {!editable && <p className="mt-2 text-[11px] text-[var(--app-text-faint)]">{t("dashboard.aiEditor.editor.noPlan")}</p>}
-                  </div>
+                    </Button>
+                    {!editable && <p className="mt-2 text-xs text-ink-muted">{t("dashboard.aiEditor.editor.noPlan")}</p>}
+                  </Card>
                 );
               })()}
             </div>
-            <div className="mt-auto flex gap-2.5 border-t border-[var(--app-border)] px-4 py-3.5">
+            <div className="mt-auto flex gap-2.5 border-t border-line px-4 py-3.5">
               {drawer.variantId && (
-                <button onClick={() => removeVariant(drawer.variantId!)} title={t("dashboard.aiEditor.drawer.deleteTitle")} className="shrink-0 rounded-lg border border-red-500/40 px-3.5 py-2.5 text-sm font-medium text-red-400 transition hover:bg-red-500/10">🗑</button>
+                <Button variant="danger" iconOnly onClick={() => removeVariant(drawer.variantId!)} title={t("dashboard.aiEditor.drawer.deleteTitle")} aria-label={t("dashboard.aiEditor.drawer.deleteTitle")} className="shrink-0">🗑</Button>
               )}
-              <button onClick={() => setDrawer({ open: false })} className="flex-1 rounded-lg border border-[var(--app-border-strong)] px-4 py-2.5 text-sm font-medium text-[var(--app-text)] hover:bg-[var(--app-surface-2)]">{t("dashboard.aiEditor.drawer.close")}</button>
+              <Button variant="secondary" onClick={() => setDrawer({ open: false })} className="flex-1">{t("dashboard.aiEditor.drawer.close")}</Button>
               {drawer.variantId && (
-                <a href={variantUrl(drawer.variantId, true)} className="flex-1 rounded-lg px-4 py-2.5 text-center text-sm font-semibold text-white hover:brightness-110" style={{ background: BRAND }}>{t("dashboard.aiEditor.drawer.download")}</a>
+                <a href={variantUrl(drawer.variantId, true)} className={buttonClasses({ variant: "primary", className: "flex-1" })}>{t("dashboard.aiEditor.drawer.download")}</a>
               )}
             </div>
           </aside>
@@ -1460,11 +1450,8 @@ function CopyBtn({ text }: { text?: string }) {
     setTimeout(() => setDone(false), 1600);
   };
   return (
-    <button
-      onClick={copy}
-      className="shrink-0 rounded-lg border border-[var(--app-border-strong)] px-3 py-2 text-[13px] font-medium text-[var(--app-text)] hover:bg-[var(--app-surface-2)]"
-    >
+    <Button variant="secondary" onClick={copy} className="shrink-0">
       {done ? t("dashboard.aiEditor.copied") : t("dashboard.aiEditor.copy")}
-    </button>
+    </Button>
   );
 }

@@ -91,41 +91,15 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   const isCheckout = normalized.startsWith("/checkout");
   // Les pages "Lunera" (thème clair) ont leur propre nav (pilule) + footer : pas de header global.
   const isLandingHome = normalized === "/";
-  const isLunera = isLandingHome || normalized.startsWith("/blog") || normalized.startsWith("/capcut-alternative") || normalized.startsWith("/submagic-alternative") || normalized.startsWith("/metaghost-alternative") || normalized.startsWith("/reeep-alternative") || normalized.startsWith("/best-video-spoofer") || normalized.startsWith("/onlyfans-agency-tools") || normalized.startsWith("/demo-request") || normalized.startsWith("/pricing") || normalized.startsWith("/login") || normalized.startsWith("/register") || normalized.startsWith("/onboarding") || normalized.startsWith("/partners") || normalized.startsWith("/docs");
+  const isLunera = isLandingHome || normalized.startsWith("/blog") || normalized.startsWith("/capcut-alternative") || normalized.startsWith("/submagic-alternative") || normalized.startsWith("/metaghost-alternative") || normalized.startsWith("/reeep-alternative") || normalized.startsWith("/best-video-spoofer") || normalized.startsWith("/onlyfans-agency-tools") || normalized.startsWith("/demo-request") || normalized.startsWith("/pricing") || normalized.startsWith("/login") || normalized.startsWith("/register") || normalized.startsWith("/onboarding") || normalized.startsWith("/partners") || normalized.startsWith("/docs") || normalized.startsWith("/legal") || normalized.startsWith("/design-system");
   const showHeader = !isDashboard && !isAuthPage && !isAffiliatePage && !isOnboardingPage && !isCheckout && !isLunera;
 
   return (
     <LanguageProvider initialLocale={urlLocale}>
     <>
-      {/* ── Fixed background ── */}
-
-      {/* La landing "Lunera" est un thème clair : base blanche, aucun fond sombre. */}
-      {isLunera ? (
-        <div className="fixed inset-0 -z-20 pointer-events-none" style={{ background: "#ffffff" }} />
-      ) : (
-        <>
-          {/* Base: noir absolu partout (fixe, ne scrolle pas) */}
-          <div className="fixed inset-0 -z-20 pointer-events-none" style={{ background: "#000000" }} />
-
-          {/* Gradient fixe: noir absolu (haut) → bleu clair (bas), partie basse inchangée */}
-          <div className="fixed inset-0 -z-20 pointer-events-none"
-            style={{ background: "linear-gradient(180deg, #000000 0%, #000000 42%, #0c1c80 68%, #1535c0 80%, #2d6ae8 92%, #70b0f8 100%)" }} />
-
-          {/* Grid overlay — hidden in top 35% */}
-          <div className="fixed inset-0 -z-20 pointer-events-none"
-            style={{
-              backgroundImage: "linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px)",
-              backgroundSize: "46px 46px",
-              mask: "linear-gradient(180deg, transparent 0%, transparent 35%, black 55%)",
-              WebkitMask: "linear-gradient(180deg, transparent 0%, transparent 35%, black 55%)",
-            }} />
-
-          {/* Dark overlay — bottom only */}
-          <div className="fixed inset-0 -z-20 pointer-events-none"
-            style={{ background: "linear-gradient(180deg, transparent 0%, transparent 40%, rgba(0,0,0,0.35) 60%, rgba(0,0,0,0.55) 100%)" }} />
-        </>
-      )}
-
+      {/* ── Fond fixe : token canvas partout (thème clair ; le dashboard
+          passe en sombre via data-theme). L'ancien dégradé noir → bleu est retiré. */}
+      <div className="fixed inset-0 -z-20 pointer-events-none bg-canvas" />
 
       <Suspense fallback={null}>
         <AffiliateRefTracker />

@@ -22,6 +22,7 @@
 // truth (Solo 39€ / Pro 99€).
 
 import Link from "@/components/LocaleLink";
+import { Badge, Button, Card } from "@/components/ui";
 import FeatureTOC, { type TocSection } from "./FeatureTOC";
 
 export type Lang = "fr" | "en";
@@ -399,17 +400,17 @@ function renderBlock(b: Block, i: number) {
   switch (b.t) {
     case "lead":
       return (
-        <p key={i} className="text-lg md:text-xl text-[#1a1a1a] leading-relaxed" dangerouslySetInnerHTML={{ __html: b.html }} />
+        <p key={i} className="text-lg md:text-xl text-ink leading-relaxed" dangerouslySetInnerHTML={{ __html: b.html }} />
       );
     case "p":
       return <p key={i} dangerouslySetInnerHTML={{ __html: b.html }} />;
     case "h2":
       return (
-        <h2 key={i} id={b.id} className="scroll-mt-28 pt-6 text-2xl md:text-3xl font-bold tracking-tight text-[#1a1a1a]" dangerouslySetInnerHTML={{ __html: b.html }} />
+        <h2 key={i} id={b.id} className="scroll-mt-28 pt-6 text-2xl md:text-3xl font-bold tracking-tight text-ink" dangerouslySetInnerHTML={{ __html: b.html }} />
       );
     case "ul":
       return (
-        <ul key={i} className="list-disc list-outside space-y-2 pl-6 marker:text-[#4f7bff]/70">
+        <ul key={i} className="list-disc list-outside space-y-2 pl-6 marker:text-primary/70">
           {b.items.map((it, j) => (
             <li key={j} dangerouslySetInnerHTML={{ __html: it }} />
           ))}
@@ -417,7 +418,7 @@ function renderBlock(b: Block, i: number) {
       );
     case "ol":
       return (
-        <ol key={i} className="list-decimal list-outside space-y-2 pl-6 marker:text-[#4f7bff]/70 marker:font-semibold">
+        <ol key={i} className="list-decimal list-outside space-y-2 pl-6 marker:text-primary/70 marker:font-semibold">
           {b.items.map((it, j) => (
             <li key={j} dangerouslySetInnerHTML={{ __html: it }} />
           ))}
@@ -425,12 +426,12 @@ function renderBlock(b: Block, i: number) {
       );
     case "table":
       return (
-        <div key={i} className="my-2 overflow-x-auto rounded-2xl ring-1 ring-black/[0.08]">
+        <div key={i} className="my-2 overflow-x-auto rounded-card border border-line bg-surface shadow-1">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="bg-[#f5f6fb]">
+              <tr className="bg-subtle">
                 {b.head.map((h, j) => (
-                  <th key={j} className="px-4 py-3 font-semibold text-[#1a1a1a]">
+                  <th key={j} className="px-4 py-3 font-semibold text-ink">
                     {h}
                   </th>
                 ))}
@@ -438,9 +439,9 @@ function renderBlock(b: Block, i: number) {
             </thead>
             <tbody>
               {b.rows.map((row, ri) => (
-                <tr key={ri} className="border-t border-black/[0.06] align-top">
+                <tr key={ri} className="border-t border-line align-top">
                   {row.map((cell, ci) => (
-                    <td key={ci} className={`px-4 py-3 ${ci === 0 ? "font-semibold text-[#1a1a1a]" : "text-[#3f4453]"}`}>
+                    <td key={ci} className={`px-4 py-3 ${ci === 0 ? "font-semibold text-ink" : "text-ink-muted"}`}>
                       {cell}
                     </td>
                   ))}
@@ -506,86 +507,78 @@ export default function AiEditorFeaturePage({ lang }: { lang: Lang }) {
       <main className="px-6 py-12 md:py-16">
         <div className="max-w-6xl mx-auto grid grid-cols-12 gap-y-10 lg:gap-x-14">
           <article className="col-span-12 lg:col-span-8 [&_h2]:scroll-mt-28 [&_h3]:scroll-mt-28">
-            <nav className="text-xs text-[#8a8a8a] mb-6" aria-label="Breadcrumb">
-              <Link href="/blog" className="hover:text-[#3f4453] transition">Blog</Link>
-              <span className="mx-2 text-[#8a8a8a]">/</span>
-              <span className="text-[#3f4453]">{ui.crumb}</span>
+            <nav className="text-xs text-ink-muted mb-6" aria-label="Breadcrumb">
+              <Link href="/blog" className="hover:text-ink transition">Blog</Link>
+              <span className="mx-2 text-ink-muted">/</span>
+              <span className="text-ink-muted">{ui.crumb}</span>
             </nav>
 
             <header className="mb-10">
               {/* Lockup co-brandé DuupFlow × Claude */}
               <div className="mb-5 flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-2.5 rounded-full bg-white px-4 py-2 ring-1 ring-black/[0.08] shadow-[0_8px_24px_rgba(20,40,90,0.06)]">
+                <span className="inline-flex items-center gap-2.5 rounded-pill border border-line bg-surface px-4 py-2 shadow-1">
                   <img src="/logo-mark.png" alt="" className="h-5 w-5 object-contain" />
-                  <span className="text-[13px] font-semibold text-[#1a1a1a]">DuupFlow</span>
-                  <span className="text-[15px] leading-none text-[#c0c4cc]">×</span>
+                  <span className="text-sm font-semibold text-ink">DuupFlow</span>
+                  <span className="text-base leading-none text-line">×</span>
                   <img src="/claude-color.svg" alt="Claude" className="h-5 w-5" />
-                  <span className="text-[13px] font-semibold text-[#1a1a1a]">Claude</span>
+                  <span className="text-sm font-semibold text-ink">Claude</span>
                 </span>
                 {SHOW_NEW_BADGE && (
-                  <span className="rounded-full bg-[#4f7bff]/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#4f7bff]">
+                  <Badge variant="accent">
                     {ui.badge}
-                  </span>
+                  </Badge>
                 )}
               </div>
 
-              <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight">{m.h1}</h1>
+              <h1 className="text-3xl md:text-4xl font-bold tracking-tight leading-tight">{m.h1}</h1>
 
-              <div className="mt-5 flex items-center gap-3 text-xs uppercase tracking-wider text-[#8a8a8a]">
+              <div className="mt-5 flex items-center gap-3 text-xs uppercase tracking-wider text-ink-muted">
                 <span>{ui.tag}</span>
-                <span className="text-[#8a8a8a]">•</span>
+                <span className="text-ink-muted">•</span>
                 <span>{READING[lang]} {ui.read}</span>
               </div>
 
               <div className="mt-6">
-                <Link
-                  href="/register"
-                  className="btn-glow inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-[#1a1a1a]"
-                >
+                <Button href="/register" variant="special">
                   {ui.ctaTop}
-                  <span aria-hidden>→</span>
-                </Link>
+                </Button>
               </div>
             </header>
 
-            <div className="space-y-6 text-[15px] md:text-base leading-relaxed text-[#1a1a1a]">
+            <div className="space-y-6 text-base md:text-base leading-relaxed text-ink">
               {BODY[lang].map(renderBlock)}
             </div>
 
-            <section className="mt-16 pt-10 border-t border-black/10">
-              <h2 id="faq" className="scroll-mt-28 text-2xl md:text-3xl font-bold tracking-tight text-[#1a1a1a] mb-6">
+            <section className="mt-16 pt-10 border-t border-line">
+              <h2 id="faq" className="scroll-mt-28 text-2xl md:text-3xl font-bold tracking-tight text-ink mb-6">
                 {ui.faqTitle}
               </h2>
               <div className="space-y-6">
                 {FAQ[lang].map((item, i) => (
                   <div key={i}>
-                    <h3 className="text-base md:text-lg font-semibold text-[#1a1a1a] mb-2">{item.q}</h3>
-                    <p className="text-sm md:text-[15px] text-[#3f4453] leading-relaxed">{item.a}</p>
+                    <h3 className="text-base md:text-lg font-semibold text-ink mb-2">{item.q}</h3>
+                    <p className="text-sm md:text-base text-ink-muted leading-relaxed">{item.a}</p>
                   </div>
                 ))}
               </div>
             </section>
 
-            <div className="mt-14 rounded-2xl bg-[#f5f6fb] ring-1 ring-black/[0.06] px-6 py-8 text-center">
+            <Card variant="subtle" padding="none" className="mt-14 px-6 py-8 text-center">
               <div className="mb-4 flex items-center justify-center gap-2">
                 <img src="/logo-mark.png" alt="" className="h-6 w-6 object-contain" />
-                <span className="text-[15px] leading-none text-[#c0c4cc]">×</span>
+                <span className="text-base leading-none text-line">×</span>
                 <img src="/claude-color.svg" alt="Claude" className="h-6 w-6" />
               </div>
-              <Link
-                href="/register"
-                className="btn-glow inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-sm font-semibold text-[#1a1a1a]"
-              >
+              <Button href="/register">
                 {ui.ctaBottom}
-                <span aria-hidden>→</span>
-              </Link>
-            </div>
+              </Button>
+            </Card>
 
-            <div className="mt-10 pt-6 border-t border-black/10 flex flex-wrap items-center justify-between gap-3">
-              <Link href="/blog" className="text-sm text-[#3f4453] hover:text-[#1a1a1a] transition">
+            <div className="mt-10 pt-6 border-t border-line flex flex-wrap items-center justify-between gap-3">
+              <Link href="/blog" className="text-sm text-ink-muted hover:text-ink transition">
                 {ui.back}
               </Link>
-              <p className="text-xs text-[#8a8a8a]">
+              <p className="text-xs text-ink-muted">
                 {ui.updated} : <time dateTime={UPDATED_AT}>{updatedLabel}</time>
               </p>
             </div>

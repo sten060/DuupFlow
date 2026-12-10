@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { allProfiles, authUsers, isLivePaying, isOverdue, isPaidWithoutStripe } from "@/lib/admin/data";
-import { PAGE, PageHeader, Card, Badge, PlanBadge, SubStatus, Empty, Table, TD, ago, fmtDate } from "@/app/admin/ui";
+import { PAGE, PageHeader, Card, Badge, PlanBadge, SubStatus, Empty, Table, TD, ago, fmtDate, tabClass } from "@/app/admin/ui";
+import { Button, Input } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -36,15 +37,15 @@ export default async function ClientsPage({ searchParams }: { searchParams: { q?
       <Card>
         <form action="/admin/clients" className="flex flex-col gap-3 sm:flex-row">
           <input type="hidden" name="f" value={f} />
-          <input
+          <Input
             name="q" defaultValue={searchParams.q ?? ""} placeholder="Rechercher un client…" autoFocus
-            className="flex-1 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-2)] px-4 py-2.5 text-sm text-[var(--app-text)] outline-none placeholder:text-[var(--app-text-faint)] focus:border-[var(--app-accent)]"
+            className="flex-1"
           />
-          <button type="submit" className="rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90" style={{ background: "linear-gradient(135deg,#6366F1,#38BDF8)" }}>Rechercher</button>
+          <Button type="submit">Rechercher</Button>
         </form>
         <div className="mt-4 flex flex-wrap gap-2">
           {FILTERS.map((x) => (
-            <Link key={x.k} href={href(x.k)} className="dash-btn" style={f === x.k ? { color: "var(--app-text)", borderColor: "var(--app-accent)" } : {}}>{x.label}</Link>
+            <Link key={x.k} href={href(x.k)} className={tabClass(f === x.k)}>{x.label}</Link>
           ))}
         </div>
       </Card>
@@ -53,11 +54,11 @@ export default async function ClientsPage({ searchParams }: { searchParams: { q?
         {shown.length === 0 ? <Empty>Aucun client ne correspond.</Empty> : (
           <Table head={["Client", "Plan", "Abonnement", "Inscrit", "Dernière connexion"]}>
             {shown.map(({ p, a }) => (
-              <tr key={p.id} className="hover:bg-[var(--app-surface-2)] transition-colors">
+              <tr key={p.id} className="hover:bg-subtle transition-colors">
                 <td className={TD}>
                   <Link href={`/admin/clients/${p.id}`} className="block">
-                    <span className="font-medium text-[var(--app-text)] hover:text-[var(--app-accent)]">{a?.email ?? p.id.slice(0, 8)}</span>
-                    <span className="block text-xs text-[var(--app-text-faint)]">{[p.first_name, p.agency_name].filter(Boolean).join(" · ") || "—"}</span>
+                    <span className="font-medium text-ink hover:text-primary">{a?.email ?? p.id.slice(0, 8)}</span>
+                    <span className="block text-xs text-ink-muted">{[p.first_name, p.agency_name].filter(Boolean).join(" · ") || "—"}</span>
                   </Link>
                 </td>
                 <td className={TD}><div className="flex flex-wrap gap-1"><PlanBadge plan={p.plan} />{p.is_guest && <Badge tone="gray">Invité</Badge>}</div></td>

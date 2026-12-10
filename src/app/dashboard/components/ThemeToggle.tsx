@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
+import { Button } from "@/components/ui";
 
 export default function ThemeToggle({ full = false }: { full?: boolean }) {
   const { locale } = useTranslation();
@@ -39,28 +40,24 @@ export default function ThemeToggle({ full = false }: { full?: boolean }) {
 
   if (full) {
     return (
-      <button
-        type="button"
-        onClick={toggle}
-        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition"
-        style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)", color: "var(--app-text)" }}
-      >
-        <span className="flex h-6 w-6 items-center justify-center">{isDark ? sun : moon}</span>
-        {isDark ? (en ? "Light mode" : "Mode clair") : (en ? "Dark mode" : "Mode sombre")}
-      </button>
+      <Button variant="secondary" fullWidth onClick={toggle}>
+        <span className="flex w-full items-center gap-3">
+          <span className="flex h-6 w-6 items-center justify-center">{isDark ? sun : moon}</span>
+          {isDark ? (en ? "Light mode" : "Mode clair") : (en ? "Dark mode" : "Mode sombre")}
+        </span>
+      </Button>
     );
   }
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="secondary"
+      iconOnly
       onClick={toggle}
       aria-label={isDark ? (en ? "Switch to light mode" : "Passer en mode clair") : (en ? "Switch to dark mode" : "Passer en mode sombre")}
       title={isDark ? (en ? "Light mode" : "Mode clair") : (en ? "Dark mode" : "Mode sombre")}
-      className="flex h-9 w-9 items-center justify-center rounded-full transition hover:opacity-80"
-      style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)", color: "var(--app-text)" }}
     >
       {isDark ? sun : moon}
-    </button>
+    </Button>
   );
 }

@@ -5,17 +5,19 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "@/lib/i18n/context";
 import { planRank, type PaidPlan } from "@/lib/plans";
 import { getFpTid } from "@/lib/firstpromoter";
+import { Badge, Button, Card, Input } from "@/components/ui";
+import { PLAN_PRICES } from "@/lib/pricing-display";
 
 type Interval = "monthly" | "yearly";
 
 /** Prix affichés, en euros PAR MOIS — l'annuel montre son équivalent mensuel
- *  (13/28/70/176 €), comme la page tarifs publique. Les montants réellement
+ *  (13/28/70/141 €), comme la page tarifs publique (source : lib/pricing-display). Les montants réellement
  *  facturés viennent de Stripe, jamais d'ici. */
 const PRIX: Record<PaidPlan, { monthly: number; yearly: number }> = {
   starter: { monthly: 19, yearly: 13 },
-  solo: { monthly: 39, yearly: 28 },
-  pro: { monthly: 99, yearly: 70 },
-  agency: { monthly: 249, yearly: 176 },
+  solo: { monthly: PLAN_PRICES.solo.monthly, yearly: PLAN_PRICES.solo.yearlyPerMonth },
+  pro: { monthly: PLAN_PRICES.pro.monthly, yearly: PLAN_PRICES.pro.yearlyPerMonth },
+  agency: { monthly: PLAN_PRICES.agency.monthly, yearly: PLAN_PRICES.agency.yearlyPerMonth },
 };
 
 /* Les trois briques ci-dessous sont le PENDANT des cartes de la page tarifs
@@ -25,13 +27,17 @@ const PRIX: Record<PaidPlan, { monthly: number; yearly: number }> = {
    achète bien la même chose. Seules les couleurs passent par les variables de
    thème, pour tenir en clair comme en sombre. */
 
-function CheckIcon({ color }: { color: string }) {
+/** Teinte d'un plan, toujours un token du design system. */
+type PlanTone = "primary" | "accent";
+const TONE: Record<PlanTone, string> = {
+  primary: "border-primary/25 bg-primary/10 text-primary",
+  accent: "border-accent/25 bg-accent/10 text-accent",
+};
+
+function CheckIcon({ tone }: { tone: PlanTone }) {
   return (
-    <span
-      className="h-5 w-5 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-      style={{ background: `${color}20`, border: `1px solid ${color}40` }}
-    >
-      <svg className="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="3">
+    <span className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 border ${TONE[tone]}`}>
+      <svg className="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
         <path d="M20 6 9 17l-5-5" />
       </svg>
     </span>
@@ -40,13 +46,10 @@ function CheckIcon({ color }: { color: string }) {
 
 /** Icônes de plan : un anneau (se lancer), deux (l'original et sa copie),
  *  trois (la duplication à l'échelle). */
-function PlanIcon({ plan, color }: { plan: PaidPlan; color: string }) {
+function PlanIcon({ plan, tone }: { plan: PaidPlan; tone: PlanTone }) {
   return (
-    <div
-      className="h-11 w-11 rounded-2xl flex items-center justify-center shrink-0"
-      style={{ background: `${color}1F`, border: `1px solid ${color}3D` }}
-    >
-      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <div className={`h-11 w-11 rounded-card flex items-center justify-center shrink-0 border ${TONE[tone]}`}>
+      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         {plan === "agency" ? (
           <><circle cx="8.5" cy="8.5" r="4" /><circle cx="15.5" cy="8.5" r="4" /><circle cx="8.5" cy="15.5" r="4" /><circle cx="15.5" cy="15.5" r="4" /></>
         ) : plan === "starter" ? (
@@ -137,11 +140,8 @@ export default function UpgradePlanModal({
     name: string;
     desc: string;
     price: string;
-    color: string;
+    tone: PlanTone;
     features: string[];
-    cardBorder: string;
-    btnBg: string;
-    btnShadow: string;
     popular?: boolean;
   }[] = [
     {
@@ -149,7 +149,7 @@ export default function UpgradePlanModal({
       name: t("tarifs.planStarter"),
       desc: t("tarifs.starterDesc"),
       price: `${PRIX.starter[intervalle]} €`,
-      color: "#C4B5FD",
+      tone: "primary",
       features: [
         t("tarifs.starterFeature1"),
         t("tarifs.starterFeature2"),
@@ -157,16 +157,13 @@ export default function UpgradePlanModal({
         t("tarifs.soloFeature8"),
         t("tarifs.featExport1080"),
       ],
-      cardBorder: "1px solid var(--app-border)",
-      btnBg: "linear-gradient(135deg,#9F7AEA,#7C3AED)",
-      btnShadow: "0 16px 30px -12px rgba(139,92,246,0.45), inset 0 1px 0 rgba(255,255,255,0.28)",
     },
     {
       id: "solo",
       name: t("tarifs.planSolo"),
       desc: t("tarifs.soloDesc"),
       price: `${PRIX.solo[intervalle]} €`,
-      color: "#A78BFA",
+      tone: "primary",
       features: [
         t("tarifs.soloFeature1"),
         t("tarifs.soloFeature2"),
@@ -177,16 +174,13 @@ export default function UpgradePlanModal({
         t("tarifs.featDriveExport"),
         t("tarifs.featExport4k"),
       ],
-      cardBorder: "1px solid var(--app-border)",
-      btnBg: "linear-gradient(135deg,#7C3AED,#6366F1)",
-      btnShadow: "0 16px 30px -12px rgba(124,58,237,0.55), inset 0 1px 0 rgba(255,255,255,0.28)",
     },
     {
       id: "pro",
       name: t("tarifs.planPro"),
       desc: t("tarifs.proDesc"),
       price: `${PRIX.pro[intervalle]} €`,
-      color: "#818CF8",
+      tone: "accent",
       // « Tout le plan Solo » + ce qui s'ajoute (pas de redite du Solo).
       features: [
         t("tarifs.proIncludesSolo"),
@@ -203,9 +197,6 @@ export default function UpgradePlanModal({
         t("tarifs.proFeature9"),
         t("tarifs.featExport4k"),
       ],
-      cardBorder: "1.5px solid rgba(99,102,241,0.35)",
-      btnBg: "linear-gradient(135deg,#4f7bff,#7c5cff)",
-      btnShadow: "0 16px 30px -12px rgba(56,189,248,0.45), inset 0 1px 0 rgba(255,255,255,0.28)",
       popular: true,
     },
     {
@@ -213,7 +204,7 @@ export default function UpgradePlanModal({
       name: t("tarifs.planAgency"),
       desc: t("tarifs.agencyDesc"),
       price: `${PRIX.agency[intervalle]} €`,
-      color: "#F59E0B",
+      tone: "primary",
       // « Tout le plan Pro » + ce qui s'ajoute : pas de redite des points du Pro.
       features: [
         t("tarifs.agencyFeature1"),
@@ -222,9 +213,6 @@ export default function UpgradePlanModal({
         t("tarifs.featWorkspacesAgency"),
         t("tarifs.agencyOnboarding"),
       ],
-      cardBorder: "1px solid var(--app-border)",
-      btnBg: "linear-gradient(135deg,#F59E0B,#EA580C)",
-      btnShadow: "0 16px 30px -12px rgba(245,158,11,0.45), inset 0 1px 0 rgba(255,255,255,0.28)",
     },
   ];
   // Starter n'est plus vendu : seul un abonné Starter voit encore sa carte.
@@ -381,103 +369,96 @@ export default function UpgradePlanModal({
     if (!confirmMeta) return null;
     return (
       <div className="space-y-4">
-        <div
-          className="rounded-xl px-4 py-3 flex items-center justify-between"
-          style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)" }}
-        >
+        <Card padding="none" className="px-4 py-3 flex items-center justify-between">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--app-text-faint)]">{confirmMeta.name}</p>
-            <p className="text-sm text-[var(--app-text-muted)] mt-0.5">
+            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">{confirmMeta.name}</p>
+            <p className="text-sm text-ink-muted mt-0.5">
               {intervalle === "yearly" ? t("tarifs.billingYearly") : t("tarifs.billingMonthly")}
             </p>
           </div>
           <div className="flex items-baseline gap-1 shrink-0">
-            <span className="text-2xl font-bold text-[var(--app-text)]">{confirmMeta.price}</span>
-            <span className="text-[var(--app-text-faint)] text-xs">{t("dashboard.plans.perMonth")}</span>
+            <span className="text-2xl font-bold text-ink">{confirmMeta.price}</span>
+            <span className="text-ink-muted text-xs">{t("dashboard.plans.perMonth")}</span>
           </div>
-        </div>
+        </Card>
 
         {/* Le montant réel, tel que Stripe le facturera dans l'instant. */}
-        <div
-          className="rounded-xl px-4 py-3.5"
-          style={{ background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.22)" }}
-        >
+        <div className="rounded-card border border-primary/20 bg-primary/5 px-4 py-3.5">
           {apercuLoading ? (
-            <p className="text-sm text-[var(--app-text-muted)]">{t("dashboard.plans.confirmComputing")}</p>
+            <p className="text-sm text-ink-muted">{t("dashboard.plans.confirmComputing")}</p>
           ) : apercu ? (
             <>
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-sm font-medium text-[var(--app-text)]">{t("dashboard.plans.confirmDueNow")}</span>
-                <span className="text-xl font-bold text-[var(--app-text)]">{euros(apercu.dueNowCents, apercu.currency)}</span>
+                <span className="text-sm font-medium text-ink">{t("dashboard.plans.confirmDueNow")}</span>
+                <span className="text-xl font-bold text-ink">{euros(apercu.dueNowCents, apercu.currency)}</span>
               </div>
-              <p className="mt-1.5 text-xs text-[var(--app-text-muted)]">
+              <p className="mt-1.5 text-xs text-ink-muted">
                 {t("dashboard.plans.confirmThen", {
                   price: euros(apercu.recurringCents, apercu.currency),
                   per: intervalle === "yearly" ? t("dashboard.plans.perYear") : t("dashboard.plans.perMonth"),
                 })}
               </p>
-              <p className="mt-1 text-xs text-[var(--app-text-faint)]">{t("dashboard.plans.confirmProrata")}</p>
+              <p className="mt-1 text-xs text-ink-muted">{t("dashboard.plans.confirmProrata")}</p>
             </>
           ) : (
-            <p className="text-sm text-[var(--app-text-muted)]">{t("dashboard.plans.confirmUnavailable")}</p>
+            <p className="text-sm text-ink-muted">{t("dashboard.plans.confirmUnavailable")}</p>
           )}
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="special"
+          fullWidth
           onClick={() => changePlan(confirmFor!)}
-          disabled={loading !== null || apercuLoading}
-          className="w-full rounded-xl py-3 text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-50"
-          style={{ background: confirmMeta.btnBg }}
+          disabled={apercuLoading}
+          loading={loading !== null}
         >
           {loading !== null ? t("dashboard.plans.upgrading") : t("dashboard.plans.confirmCta")}
-        </button>
+        </Button>
         <button
           type="button"
           onClick={() => { setConfirmFor(null); setApercu(null); }}
           disabled={loading !== null}
-          className="w-full text-center text-xs text-[var(--app-text-faint)] hover:text-[var(--app-text-muted)] transition disabled:opacity-40"
+          className="w-full text-center text-xs text-ink-muted hover:text-ink transition disabled:opacity-40"
         >
           ← {t("dashboard.plans.promoBack")}
         </button>
-        <p className="text-center text-[11px] text-[var(--app-text-faint)]">{t("dashboard.plans.secure")}</p>
+        <p className="text-center text-xs text-ink-muted">{t("dashboard.plans.secure")}</p>
       </div>
     );
   }
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: "rgba(0,0,0,0.7)", backdropFilter: "blur(4px)" }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
       onClick={() => loading === null && onClose()}
     >
       <div
-        className="w-full max-w-6xl max-h-[92vh] overflow-y-auto rounded-2xl p-7 space-y-6"
-        style={{ background: "var(--app-bg)", border: "1px solid var(--app-border)" }}
+        className="w-full max-w-6xl max-h-[92vh] overflow-y-auto rounded-card border border-line bg-surface p-7 space-y-6 shadow-2"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-[var(--app-text)]">{t("dashboard.plans.title")}</h2>
-            <p className="text-sm text-[var(--app-text)] mt-1">
+            <h2 className="text-lg font-semibold text-ink">{t("dashboard.plans.title")}</h2>
+            <p className="text-sm text-ink mt-1">
               {t("dashboard.plans.subtitle")}
             </p>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            iconOnly
             onClick={() => loading === null && onClose()}
             disabled={loading !== null}
-            className="text-[var(--app-text-faint)] hover:text-[var(--app-text-muted)] transition disabled:opacity-30 shrink-0"
+            className="shrink-0"
             aria-label={t("dashboard.plans.closeAria")}
           >
-            <svg viewBox="0 0 16 16" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M4 4l8 8M12 4l-8 8" />
             </svg>
-          </button>
+          </Button>
         </div>
 
         {error && (
-          <div className="rounded-lg border border-red-500/30 bg-red-500/[0.08] px-3 py-2 text-xs text-red-300">
+          <div className="rounded-control border border-danger/30 bg-danger/[0.08] px-3 py-2 text-xs text-danger">
             {error}
           </div>
         )}
@@ -487,21 +468,20 @@ export default function UpgradePlanModal({
         ) : promoFor === null ? (
         <>
         <div className="flex justify-center">
-          <div className="inline-flex items-center gap-1 rounded-full p-1" style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)" }}>
+          <div className="inline-flex items-center gap-1 rounded-control border border-line bg-subtle p-1">
             {([["monthly", t("tarifs.billingMonthly")], ["yearly", t("tarifs.billingYearly")]] as const).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setIntervalle(id as Interval)}
                 disabled={loading !== null}
-                className={`rounded-full px-4 py-1.5 text-[13px] font-semibold transition disabled:opacity-50 ${
-                  intervalle === id ? "text-white" : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]"
+                className={`rounded-field px-4 py-1.5 text-sm font-semibold transition disabled:opacity-50 ${
+                  intervalle === id ? "bg-surface text-ink shadow-1" : "text-ink-muted hover:text-ink"
                 }`}
-                style={intervalle === id ? { background: "linear-gradient(135deg,#6366F1,#38BDF8)" } : undefined}
               >
                 {label}
                 {id === "yearly" && (
-                  <span className={`ml-1.5 text-[11px] font-bold ${intervalle === "yearly" ? "text-white/80" : "text-emerald-400"}`}>
+                  <span className="ml-1.5 text-xs font-bold text-success">
                     {t("tarifs.yearlyBadge")}
                   </span>
                 )}
@@ -512,79 +492,74 @@ export default function UpgradePlanModal({
 
         <div className={`grid grid-cols-1 gap-6 ${PLANS.length > 3 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"}`}>
           {PLANS.map((p) => (
-            <div
+            <Card
               key={p.id}
-              className="relative rounded-3xl flex flex-col"
-              style={{
-                background: "var(--app-surface)",
-                border: p.cardBorder,
-                boxShadow: "0 24px 50px -24px rgba(20,40,90,0.14)",
-              }}
+              variant={p.popular ? "featured" : "default"}
+              padding="none"
+              className="relative flex flex-col"
             >
-              {/* Ruban « le plus populaire » : incliné et débordant du coin,
-                  comme sur la page tarifs. */}
+              {/* Pastille « le plus populaire », posée sur le bord de la carte. */}
               {p.popular && (
-                <div className="absolute -top-3.5 -right-3 z-20 rotate-[10deg]">
-                  <span
-                    className="inline-block rounded-2xl px-3.5 py-1.5 text-[12px] font-bold text-white"
-                    style={{
-                      background: "linear-gradient(135deg,#4f7bff,#7c5cff)",
-                      boxShadow: "0 12px 24px -8px rgba(56,189,248,0.55)",
-                    }}
-                  >
-                    {t("tarifs.mostPopular")}
-                  </span>
+                <div className="absolute -top-3.5 right-5 z-20">
+                  {/* Fond plein (bg-surface) : la pastille de base est translucide,
+                      le trait du bord de la carte se voyait à travers le texte. */}
+                  <Badge variant="accent" className="bg-surface shadow-1 ring-1 ring-accent/30">{t("tarifs.mostPopular")}</Badge>
                 </div>
               )}
 
               <div className="relative z-10 flex flex-1 flex-col p-6">
-                <PlanIcon plan={p.id} color={p.color} />
-                <h3 className="mt-4 text-lg font-bold text-[var(--app-text)]">{p.name}</h3>
-                <p className="mt-1 text-sm text-[var(--app-text-faint)]">{p.desc}</p>
+                <PlanIcon plan={p.id} tone={p.tone} />
+                <h3 className="mt-4 text-lg font-bold text-ink">{p.name}</h3>
+                <p className="mt-1 text-sm text-ink-muted">{p.desc}</p>
 
                 <div className="mb-5 mt-4">
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-4xl font-bold text-[var(--app-text)]">{p.price}</span>
-                    <span className="text-sm text-[var(--app-text-faint)]">{t("dashboard.plans.perMonth")}</span>
+                    <span className="text-4xl font-bold text-ink">{p.price}</span>
+                    <span className="text-sm text-ink-muted">{t("dashboard.plans.perMonth")}</span>
                     {intervalle === "yearly" && (
-                      <span className="text-lg text-[var(--app-text-faint)] line-through">{PRIX[p.id].monthly} €</span>
+                      <span className="text-lg text-ink-muted line-through">{PRIX[p.id].monthly} €</span>
                     )}
                   </div>
                   {/* Hauteur réservée : sans elle, les trois cartes se
                       décalent d'une ligne au passage à l'annuel. */}
-                  <p className="mt-1.5 h-4 text-xs text-[var(--app-text-faint)]">
+                  <p className="mt-1.5 h-4 text-xs text-ink-muted">
                     {intervalle === "yearly" ? t("tarifs.yearlyFreeMonth") : ""}
                   </p>
                 </div>
 
                 {/* Le bouton passe AU-DESSUS de la liste, comme sur la landing :
                     l'action est visible sans avoir à parcourir les points. */}
-                <button
-                  type="button"
+                {/* Un seul « special » dans la modale : la carte mise en avant.
+                    Plan actuel et passage à un palier inférieur → secondaire. */}
+                <Button
+                  fullWidth
+                  variant={
+                    estActuel(p.id) || (!isFree && planRank(p.id) < planRank(currentPlan))
+                      ? "secondary"
+                      : p.popular ? "special" : "primary"
+                  }
                   onClick={() => onCardClick(p.id)}
                   disabled={loading !== null || estActuel(p.id)}
-                  className="w-full rounded-2xl py-3.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:brightness-105 disabled:translate-y-0 disabled:opacity-50 disabled:hover:brightness-100"
-                  style={{ background: p.btnBg, boxShadow: p.btnShadow }}
                 >
                   {chooseLabel(p.id)}
-                </button>
+                </Button>
 
                 <ul className="mt-6 flex-1 space-y-3">
                   {(p.id === "solo" || p.id === "starter") && (
-                    <li className="flex items-start gap-3 text-sm font-medium text-[var(--app-text)]">
+                    <li className="flex items-start gap-3 text-sm font-medium text-ink">
                       <img src="/claude-color.svg" alt="Claude" className="mt-0.5 h-5 w-5 shrink-0 object-contain" />
                       {t("tarifs.featAiEditor")}
                     </li>
                   )}
                   {p.features.map((f, i) => (
                     <Fragment key={i}>
-                      <li className="flex items-start gap-3 text-sm text-[var(--app-text)]">
-                        <CheckIcon color={p.color} />
+                      <li className="flex items-start gap-3 text-sm text-ink">
+                        <CheckIcon tone={p.tone} />
                         {f}
                       </li>
                       {/* Éditeur IA : en tête pour Starter/Solo, juste après « Tout le plan Solo » pour Pro. */}
                       {i === 0 && p.id === "pro" && (
-                        <li className="flex items-start gap-3 text-sm font-medium text-[var(--app-text)]">
+                        <li className="flex items-start gap-3 text-sm font-medium text-ink">
                           <img src="/claude-color.svg" alt="Claude" className="mt-0.5 h-5 w-5 shrink-0 object-contain" />
                           {t("tarifs.featAiEditor")}
                         </li>
@@ -595,106 +570,95 @@ export default function UpgradePlanModal({
                       (« Tout le plan Solo » / « Tout le plan Pro » les couvrent). */}
                   {(p.id === "solo" || p.id === "starter") && (
                   <>
-                  <li className="flex items-start gap-3 text-sm text-[var(--app-text)]">
+                  <li className="flex items-start gap-3 text-sm text-ink">
                     <img src="/app/icons8-google-drive-96.png" alt="Google Drive" className="mt-0.5 h-5 w-5 shrink-0 object-contain" />
                     {t("tarifs.featGoogleDrive")}
                   </li>
-                  <li className="flex items-start gap-3 text-sm text-[var(--app-text)]">
-                    <CheckIcon color={p.color} />
+                  <li className="flex items-start gap-3 text-sm text-ink">
+                    <CheckIcon tone={p.tone} />
                     {t("tarifs.featCompressor")}
                   </li>
-                  <li className="flex items-start gap-3 text-sm text-[var(--app-text)]">
-                    <CheckIcon color={p.color} />
+                  <li className="flex items-start gap-3 text-sm text-ink">
+                    <CheckIcon tone={p.tone} />
                     {t("tarifs.featScraper")}
                   </li>
                   </>
                   )}
                 </ul>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
 
-        <p className="text-center text-[11px] text-[var(--app-text)]">
+        <p className="text-center text-xs text-ink">
           {t("dashboard.plans.secure")}
         </p>
         </>
         ) : (
         <div className="space-y-4">
           {/* Selected plan summary */}
-          <div
-            className="rounded-xl px-4 py-3 flex items-center justify-between"
-            style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)" }}
-          >
+          <Card padding="none" className="px-4 py-3 flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--app-text-faint)]">
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
                 {promoMeta?.name}
               </p>
-              <p className="text-sm text-[var(--app-text-muted)] mt-0.5">{t("dashboard.plans.promoTitle")}</p>
+              <p className="text-sm text-ink-muted mt-0.5">{t("dashboard.plans.promoTitle")}</p>
             </div>
             <div className="flex items-baseline gap-1 shrink-0">
-              <span className="text-2xl font-bold text-[var(--app-text)]">{promoMeta?.price}</span>
-              <span className="text-[var(--app-text-faint)] text-xs">{t("dashboard.plans.perMonth")}</span>
+              <span className="text-2xl font-bold text-ink">{promoMeta?.price}</span>
+              <span className="text-ink-muted text-xs">{t("dashboard.plans.perMonth")}</span>
             </div>
-          </div>
+          </Card>
 
-          <p className="text-xs text-[var(--app-text-muted)]">{t("dashboard.plans.promoSubtitle")}</p>
+          <p className="text-xs text-ink-muted">{t("dashboard.plans.promoSubtitle")}</p>
 
           {/* Promo code input */}
           <div className="flex gap-2">
-            <input
+            <Input
               type="text"
               value={promoInput}
               onChange={(e) => { setPromoInput(e.target.value.toUpperCase()); setPromoState("idle"); setPromoMessage(""); }}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); validatePromoCode(promoInput); } }}
               placeholder={t("dashboard.plans.promoPlaceholder")}
-              className="flex-1 rounded-lg px-3 py-2 text-sm text-[var(--app-text)] placeholder-[var(--app-text-faint)] outline-none transition"
-              style={{
-                background: "var(--app-surface)",
-                border: promoState === "valid"
-                  ? "1px solid rgba(52,211,153,0.5)"
-                  : promoState === "invalid"
-                  ? "1px solid rgba(239,68,68,0.4)"
-                  : "1px solid var(--app-border)",
-              }}
+              invalid={promoState === "invalid"}
+              className={`flex-1 ${promoState === "valid" ? "border-success" : ""}`}
             />
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               onClick={() => validatePromoCode(promoInput)}
-              disabled={promoState === "validating" || !promoInput.trim()}
-              className="px-4 py-2 rounded-lg text-xs font-semibold transition disabled:opacity-40"
-              style={{ background: "rgba(99,102,241,0.15)", border: "1px solid rgba(99,102,241,0.3)", color: "#818CF8" }}
+              disabled={!promoInput.trim()}
+              loading={promoState === "validating"}
+              className="shrink-0"
             >
               {promoState === "validating" ? "..." : t("dashboard.plans.promoApply")}
-            </button>
+            </Button>
           </div>
           {promoMessage && (
-            <p className={`text-xs ${promoState === "valid" ? "text-emerald-400" : "text-red-400"}`}>
+            <p className={`text-xs ${promoState === "valid" ? "text-success" : "text-danger"}`}>
               {promoState === "valid" && "✓ "}{promoMessage}
             </p>
           )}
 
           {/* Continue to Stripe */}
-          <button
-            type="button"
+          <Button
+            variant="special"
+            fullWidth
             onClick={() => startCheckout(promoFor, promoInput.trim() ? promoInput.trim().toUpperCase() : undefined)}
-            disabled={loading !== null}
-            className="w-full rounded-xl py-3 text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-50"
-            style={{ background: promoMeta?.btnBg }}
+            loading={loading !== null}
           >
             {loading !== null ? t("dashboard.plans.redirecting") : t("dashboard.plans.promoContinue")}
-          </button>
+          </Button>
 
           <button
             type="button"
             onClick={() => setPromoFor(null)}
             disabled={loading !== null}
-            className="w-full text-center text-xs text-[var(--app-text-faint)] hover:text-[var(--app-text-muted)] transition disabled:opacity-40"
+            className="w-full text-center text-xs text-ink-muted hover:text-ink transition disabled:opacity-40"
           >
             ← {t("dashboard.plans.promoBack")}
           </button>
 
-          <p className="text-center text-[11px] text-[var(--app-text-faint)]">{t("dashboard.plans.secure")}</p>
+          <p className="text-center text-xs text-ink-muted">{t("dashboard.plans.secure")}</p>
         </div>
         )}
       </div>

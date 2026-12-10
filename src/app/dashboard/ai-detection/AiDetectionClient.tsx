@@ -8,6 +8,7 @@ import { uploadWithProgress } from "@/lib/uploadWithProgress";
 import DriveImportButton from "../components/DriveImportButton";
 import { ModuleHelp } from "../components/ModuleHelp";
 import { usePlanGate } from "../components/PlanGate";
+import { Button, Card, buttonClasses } from "@/components/ui";
 
 const MAX_FILES = 30;
 
@@ -43,7 +44,7 @@ function FilePreviewGrid({
       {previews.map((p, i) => (
         <div
           key={i}
-          className="relative rounded-lg overflow-hidden bg-[var(--app-surface-2)] border border-[var(--app-border)] shrink-0 group"
+          className="relative rounded-control overflow-hidden bg-subtle border border-line shrink-0 group"
           style={{ width: size, height: size }}
           title={p.name}
         >
@@ -54,7 +55,7 @@ function FilePreviewGrid({
             <img src={p.url} alt={p.name} className="w-full h-full object-cover" />
           )}
           <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition flex items-end p-1 pointer-events-none">
-            <span className="text-white/80 text-[9px] leading-tight font-mono line-clamp-2 break-all">{p.name}</span>
+            <span className="text-white/80 text-xs leading-tight font-mono line-clamp-2 break-all">{p.name}</span>
           </div>
           {/* per-file remove */}
           <button
@@ -62,7 +63,7 @@ function FilePreviewGrid({
             onClick={(e) => { e.stopPropagation(); onRemove(i); }}
             aria-label={t("img.removeFileAria")}
             title={t("img.removeFileAria")}
-            className="absolute top-1 right-1 h-5 w-5 rounded-full bg-black/70 text-white/90 hover:bg-red-500/80 flex items-center justify-center text-xs leading-none"
+            className="absolute top-1 right-1 h-5 w-5 rounded-full bg-black/70 text-white/90 hover:bg-danger/80 flex items-center justify-center text-xs leading-none"
           >
             ✕
           </button>
@@ -99,12 +100,12 @@ function FileDropzone({
       <div
         data-tour-id="aidetect-dropzone"
         className={[
-          "relative flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 cursor-pointer transition",
+          "relative flex flex-col items-center justify-center gap-3 rounded-card border-2 border-dashed p-8 cursor-pointer transition",
           drag
-            ? "border-indigo-400/60 bg-indigo-500/5"
+            ? "border-primary/60 bg-primary/5"
             : limitError
-            ? "border-red-500/40 bg-red-500/[0.02]"
-            : "border-[var(--app-border-strong)] bg-[var(--app-surface)] hover:border-[var(--app-border-strong)]",
+            ? "border-danger/40 bg-danger/[0.02]"
+            : "border-line bg-surface hover:border-line-strong",
         ].join(" ")}
         onClick={() => inputRef.current?.click()}
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
@@ -119,22 +120,22 @@ function FileDropzone({
           className="hidden"
           onChange={(e) => { const picked = Array.from(e.target.files ?? []); e.currentTarget.value = ""; onChange(picked); }}
         />
-        <svg className="h-8 w-8 text-[var(--app-text-faint)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <svg className="h-8 w-8 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
           <path d="M4 16l4-4 4 4 4-6 4 6" />
           <rect x="2" y="3" width="20" height="18" rx="3" />
         </svg>
         {files.length === 0 ? (
-          <p className="text-sm text-[var(--app-text-faint)]">{t("dashboard.aiDetection.dropzone")} <span className="text-[var(--app-text-faint)]">{t("dashboard.aiDetection.dropzoneMax", { count: String(MAX_FILES) })}</span></p>
+          <p className="text-sm text-ink-muted">{t("dashboard.aiDetection.dropzone")} <span className="text-ink-muted">{t("dashboard.aiDetection.dropzoneMax", { count: String(MAX_FILES) })}</span></p>
         ) : (
-          <p className="text-sm text-[var(--app-text-muted)]">
+          <p className="text-sm text-ink-muted">
             {t("dashboard.aiDetection.filesSelected", { count: String(files.length) })}
-            <span className="text-[var(--app-text-faint)] ml-2 text-xs">{t("dashboard.aiDetection.clickToChange")}</span>
+            <span className="text-ink-muted ml-2 text-xs">{t("dashboard.aiDetection.clickToChange")}</span>
           </p>
         )}
       </div>
 
       {limitError && (
-        <div className="mt-2 rounded-xl border border-red-500/25 bg-red-500/[0.06] px-4 py-2.5 text-sm text-red-300 flex items-center gap-2">
+        <div className="mt-2 rounded-card border border-danger/25 bg-danger/[0.06] px-4 py-2.5 text-sm text-danger flex items-center gap-2">
           <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
             <line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
@@ -276,10 +277,10 @@ export default function AiDetectionClient() {
       {/* header */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-[var(--app-text)]">
+          <h1 className="text-3xl font-bold tracking-tight text-ink">
             {t("dashboard.aiDetection.title")}
           </h1>
-          <p className="text-sm text-[var(--app-text-muted)] mt-1">
+          <p className="text-sm text-ink-muted mt-1">
             {t("dashboard.aiDetection.subtitle")}
           </p>
         </div>
@@ -287,17 +288,17 @@ export default function AiDetectionClient() {
       </div>
 
       {/* panel */}
-      <div className="rounded-2xl border border-indigo-500/20 bg-[var(--app-surface)] p-6 flex flex-col gap-5">
+      <Card className="flex flex-col gap-5">
         <div className="flex items-start gap-3">
-          <div className="h-10 w-10 rounded-xl bg-[var(--app-surface-2)] border border-[var(--app-border)] flex items-center justify-center shrink-0">
-            <svg className="h-5 w-5 text-indigo-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <div className="h-10 w-10 rounded-control bg-subtle border border-line flex items-center justify-center shrink-0">
+            <svg className="h-5 w-5 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
               <path d="m15 5 4 4" />
             </svg>
           </div>
           <div>
-            <h2 className="font-semibold text-[var(--app-text)] text-base">{t("dashboard.aiDetection.maskTitle")}</h2>
-            <p className="text-sm text-[var(--app-text-muted)] mt-0.5">
+            <h2 className="font-semibold text-ink text-base">{t("dashboard.aiDetection.maskTitle")}</h2>
+            <p className="text-sm text-ink-muted mt-0.5">
               {t("dashboard.aiDetection.maskSubtitle")}
             </p>
           </div>
@@ -305,23 +306,22 @@ export default function AiDetectionClient() {
 
         <FileDropzone files={files} onChange={handleAddFiles} onRemove={handleRemoveFile} limitError={limitError} t={t} />
 
-        <button
+        <Button
           onClick={handleSubmit}
           disabled={pending || !files.length}
-          className="h-11 rounded-xl font-medium text-sm transition disabled:opacity-40 disabled:cursor-not-allowed text-white"
-          style={{ background: "linear-gradient(90deg,#6366F1,#818CF8)" }}
+          loading={pending}
         >
           {pending ? `${t("dashboard.aiDetection.processing")}${uploadPct > 0 && uploadPct < 100 ? ` ${uploadPct}%` : ""}` : files.length ? t("dashboard.aiDetection.maskButtonFiles", { count: String(files.length) }) : t("dashboard.aiDetection.maskButton")}
-        </button>
+        </Button>
 
         {result && (
           <div
-            className={`rounded-xl px-4 py-3 text-sm ${
+            className={`rounded-card px-4 py-3 text-sm ${
               result.ok && !result.limitReached
-                ? "bg-indigo-500/10 border border-indigo-500/25 text-indigo-200"
+                ? "bg-primary/10 border border-primary/25 text-primary"
                 : result.ok && result.limitReached
-                ? "bg-amber-900/30 border border-amber-600/30 text-amber-300"
-                : "bg-red-500/10 border border-red-500/25 text-red-300"
+                ? "bg-warning/10 border border-warning/30 text-warning"
+                : "bg-danger/10 border border-danger/25 text-danger"
             }`}
           >
             {result.ok && !result.limitReached
@@ -333,23 +333,23 @@ export default function AiDetectionClient() {
               : `✗ ${result.error}`}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* téléchargement + suppression — right gap on wide screens so it clears
           the floating notif/chatbot buttons (same as the other download blocks). */}
       <div className="space-y-3 lg:mr-28 xl:mr-32">
         {sessionFiles.length > 0 && (
-          <div className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-3">
-            <p className="text-xs text-[var(--app-text-faint)] uppercase tracking-wider mb-2">
+          <div className="rounded-card border border-line bg-surface shadow-1 px-4 py-3">
+            <p className="text-xs text-ink-muted uppercase tracking-wider mb-2">
               {t("dashboard.aiDetection.processedFiles")} ({sessionFiles.length})
             </p>
             <ul className="space-y-1">
               {sessionFiles.map((name) => (
                 <li key={name} className="flex items-center gap-2">
-                  <svg className="h-3.5 w-3.5 text-indigo-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <svg className="h-3.5 w-3.5 text-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                     <path d="M20 6 9 17l-5-5" />
                   </svg>
-                  <span className="font-mono text-xs text-[var(--app-text-muted)]">{name}</span>
+                  <span className="font-mono text-xs text-ink-muted">{name}</span>
                 </li>
               ))}
             </ul>
@@ -359,7 +359,7 @@ export default function AiDetectionClient() {
         <div className="flex gap-3 flex-wrap">
           <a
             href={downloadUrl}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-[var(--app-text)] border border-[var(--app-border-strong)] bg-[var(--app-surface)] hover:bg-[var(--app-surface-2)] transition"
+            className={buttonClasses({ variant: "secondary" })}
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -372,10 +372,10 @@ export default function AiDetectionClient() {
           </a>
 
           {sessionFiles.length > 0 && (
-            <button
+            <Button
+              variant="secondary"
               onClick={handleDelete}
-              disabled={deleting}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-red-400 border border-red-500/20 bg-red-500/[0.04] hover:bg-red-500/[0.08] transition disabled:opacity-40"
+              loading={deleting}
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polyline points="3 6 5 6 21 6" />
@@ -383,7 +383,7 @@ export default function AiDetectionClient() {
                 <path d="M10 11v6M14 11v6M9 6V4h6v2" />
               </svg>
               {deleting ? t("dashboard.aiDetection.deleting") : t("dashboard.aiDetection.deleteFiles", { count: String(sessionFiles.length) })}
-            </button>
+            </Button>
           )}
         </div>
       </div>

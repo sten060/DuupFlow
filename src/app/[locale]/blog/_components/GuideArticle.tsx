@@ -38,7 +38,7 @@ export type GuideCopy = {
 };
 
 /** Attribut des liens écrits dans le HTML des blocs. */
-export const LINK = 'class="text-[#4f7bff] hover:text-[#4f7bff] underline underline-offset-2"';
+export const LINK = 'class="text-primary hover:underline underline-offset-2"';
 export const a = (href: string, text: string, external = false) =>
   `<a href="${href}" ${LINK}${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${text}</a>`;
 
@@ -70,37 +70,37 @@ export function guideMetadata(
 function renderBlock(b: GuideBlock, i: number, copy: GuideCopy, ctaHref: string) {
   switch (b.t) {
     case "lead":
-      return <p key={i} className="text-lg md:text-xl text-[#1a1a1a] leading-relaxed" dangerouslySetInnerHTML={{ __html: b.html }} />;
+      return <p key={i} className="text-lg md:text-xl text-ink leading-relaxed" dangerouslySetInnerHTML={{ __html: b.html }} />;
     case "p":
       return <p key={i} dangerouslySetInnerHTML={{ __html: b.html }} />;
     case "h2":
-      return <h2 key={i} id={b.id} className="pt-6 text-2xl md:text-3xl font-bold tracking-tight text-[#1a1a1a]" dangerouslySetInnerHTML={{ __html: b.html }} />;
+      return <h2 key={i} id={b.id} className="pt-6 text-2xl md:text-3xl font-bold tracking-tight text-ink" dangerouslySetInnerHTML={{ __html: b.html }} />;
     case "h3":
-      return <h3 key={i} className="pt-2 text-lg md:text-xl font-semibold tracking-tight text-[#1a1a1a]" dangerouslySetInnerHTML={{ __html: b.html }} />;
+      return <h3 key={i} className="pt-2 text-lg md:text-xl font-semibold tracking-tight text-ink" dangerouslySetInnerHTML={{ __html: b.html }} />;
     case "ul":
-      return <ul key={i} className="list-disc list-outside space-y-2 pl-6 marker:text-[#4f7bff]/70">{b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: it }} />)}</ul>;
+      return <ul key={i} className="list-disc list-outside space-y-2 pl-6 marker:text-primary/70">{b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: it }} />)}</ul>;
     case "ol":
-      return <ol key={i} className="list-decimal list-outside space-y-2 pl-6 marker:text-[#4f7bff]/70 marker:font-semibold">{b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: it }} />)}</ol>;
+      return <ol key={i} className="list-decimal list-outside space-y-2 pl-6 marker:text-primary/70 marker:font-semibold">{b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: it }} />)}</ol>;
     case "table":
       return (
         <figure key={i} className="not-prose">
-          <div className="overflow-x-auto rounded-2xl ring-1 ring-black/[0.08]">
-            <table className="w-full min-w-[760px] border-collapse text-left text-[13.5px] leading-snug">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-1">
+            <table className="w-full min-w-[760px] border-collapse text-left text-sm leading-snug">
               <thead>
-                <tr className="bg-[#f5f6fb]">
+                <tr className="bg-subtle">
                   {b.head.map((h, j) => (
-                    <th key={j} scope="col" className="px-4 py-3 font-semibold text-[#1a1a1a] align-bottom">{h}</th>
+                    <th key={j} scope="col" className="px-4 py-3 font-semibold text-ink align-bottom">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {b.rows.map((row, r) => (
-                  <tr key={r} className={`border-t border-black/[0.06] ${r === b.highlight ? "bg-[#4f7bff]/[0.06]" : ""}`}>
+                  <tr key={r} className={`border-t border-line ${r === b.highlight ? "bg-primary/[0.06]" : ""}`}>
                     {row.map((cell, c) =>
                       c === 0 ? (
-                        <th key={c} scope="row" className="px-4 py-3 align-top font-semibold text-[#1a1a1a] whitespace-nowrap">{cell}</th>
+                        <th key={c} scope="row" className="px-4 py-3 align-top font-semibold text-ink whitespace-nowrap">{cell}</th>
                       ) : (
-                        <td key={c} className="px-4 py-3 align-top text-[#3f4453]">{cell}</td>
+                        <td key={c} className="px-4 py-3 align-top text-ink-muted">{cell}</td>
                       ),
                     )}
                   </tr>
@@ -108,7 +108,7 @@ function renderBlock(b: GuideBlock, i: number, copy: GuideCopy, ctaHref: string)
               </tbody>
             </table>
           </div>
-          {b.note && <figcaption className="mt-3 text-xs text-[#8a8a8a]">{b.note}</figcaption>}
+          {b.note && <figcaption className="mt-3 text-xs text-ink-muted">{b.note}</figcaption>}
         </figure>
       );
     case "callout": {
@@ -158,17 +158,17 @@ export default function GuideArticle({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
 
       <main className="px-6 py-12 md:py-16">
-        <div className="max-w-6xl mx-auto grid grid-cols-12 gap-y-10 lg:gap-x-14">
+        <div className="max-w-7xl mx-auto grid grid-cols-12 gap-y-10 lg:gap-x-20 xl:gap-x-24">
           <article className="col-span-12 lg:col-span-8 min-w-0 [&_h2]:scroll-mt-28 [&_h3]:scroll-mt-28">
-            <nav className="text-xs text-[#8a8a8a] mb-6" aria-label="Breadcrumb">
-              <Link href="/blog" className="hover:text-[#3f4453] transition">Blog</Link>
-              <span className="mx-2 text-[#8a8a8a]">/</span>
-              <span className="text-[#3f4453]">{copy.crumb}</span>
+            <nav className="text-xs text-ink-muted mb-6" aria-label="Breadcrumb">
+              <Link href="/blog" className="hover:text-ink transition">Blog</Link>
+              <span className="mx-2 text-ink-muted">/</span>
+              <span className="text-ink-muted">{copy.crumb}</span>
             </nav>
 
             <header className="mb-10">
-              <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight">{copy.h1}</h1>
-              <div className="mt-5 flex flex-wrap items-center gap-3 text-xs uppercase tracking-wider text-[#8a8a8a]">
+              <h1 className="text-3xl md:text-4xl font-bold tracking-tight leading-tight">{copy.h1}</h1>
+              <div className="mt-5 flex flex-wrap items-center gap-3 text-xs uppercase tracking-wider text-ink-muted">
                 <time dateTime={publishedAt}>{dateLabel}</time>
                 <span>•</span>
                 <span className="normal-case tracking-normal">@Sten</span>
@@ -179,19 +179,19 @@ export default function GuideArticle({
               </div>
             </header>
 
-            <div className="space-y-6 text-[15px] md:text-base leading-relaxed text-[#1a1a1a] [&_strong]:font-semibold">
+            <div className="space-y-6 text-base md:text-base leading-relaxed text-ink [&_strong]:font-semibold">
               {copy.body.map((b, i) => renderBlock(b, i, copy, ctaHref))}
             </div>
 
-            <section className="mt-16 pt-10 border-t border-black/10">
-              <h2 id="faq" className="scroll-mt-28 text-2xl md:text-3xl font-bold tracking-tight text-[#1a1a1a] mb-6">
+            <section className="mt-16 pt-10 border-t border-line">
+              <h2 id="faq" className="scroll-mt-28 text-2xl md:text-3xl font-bold tracking-tight text-ink mb-6">
                 {isFr ? "Questions fréquentes" : "FAQ"}
               </h2>
               <div className="space-y-6">
                 {copy.faq.map((item, i) => (
                   <div key={i}>
-                    <h3 className="text-base md:text-lg font-semibold text-[#1a1a1a] mb-2">{item.q}</h3>
-                    <p className="text-sm md:text-[15px] text-[#3f4453] leading-relaxed">{item.a}</p>
+                    <h3 className="text-base md:text-lg font-semibold text-ink mb-2">{item.q}</h3>
+                    <p className="text-sm md:text-base text-ink-muted leading-relaxed">{item.a}</p>
                   </div>
                 ))}
               </div>
@@ -199,15 +199,15 @@ export default function GuideArticle({
 
             <CtaCallout className="mt-12" title={end.title} text={end.text} button={end.button} href={ctaHref} />
 
-            <div className="mt-12 pt-6 border-t border-black/10">
-              <Link href="/blog" className="text-sm text-[#3f4453] hover:text-[#1a1a1a] transition">
+            <div className="mt-12 pt-6 border-t border-line">
+              <Link href="/blog" className="text-sm text-ink-muted hover:text-ink transition">
                 {isFr ? "← Retour au blog" : "← Back to blog"}
               </Link>
             </div>
           </article>
 
-          <aside className="hidden lg:block lg:col-span-4">
-            <div className="sticky top-28">
+          <aside className="hidden lg:col-span-4 lg:flex lg:justify-end">
+            <div className="sticky top-28 h-fit w-64 xl:w-72">
               <ArticleTOC sections={copy.sections} />
             </div>
           </aside>

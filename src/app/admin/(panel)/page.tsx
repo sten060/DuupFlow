@@ -1,8 +1,8 @@
 // Vue d'ensemble : les chiffres clés + tout ce qui demande l'attention.
-import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { allProfiles, authUsers, isLivePaying, isOverdue, isPaidWithoutStripe, recentApiJobs, recentJobs, recentMessages } from "@/lib/admin/data";
 import { PLAN_LIMITS } from "@/lib/plans";
+import { Button } from "@/components/ui";
 import { PAGE, PageHeader, Card, Stat, Badge, PlanBadge, JobStatus, Empty, ClientLink, Table, TD, ago, kindLabel } from "@/app/admin/ui";
 
 export const dynamic = "force-dynamic";
@@ -48,39 +48,39 @@ export default async function AdminHome() {
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
-        <Card title="Tâches en échec — 24 h" right={<Link href="/admin/taches" className="dash-btn">Tout voir</Link>}>
+        <Card title="Tâches en échec — 24 h" right={<Button variant="secondary" href="/admin/taches">Tout voir</Button>}>
           {failedJobs.length === 0 && failedApi.length === 0 ? <Empty>Aucune tâche en échec sur les dernières 24 h 🎉</Empty> : (
             <ul className="space-y-2.5">
               {failedJobs.map((j) => (
-                <li key={j.id} className="flex flex-wrap items-start justify-between gap-2 rounded-xl px-3 py-2.5" style={{ background: "var(--app-surface-2)" }}>
+                <li key={j.id} className="flex flex-wrap items-start justify-between gap-2 rounded-control bg-subtle px-3 py-2.5">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-sm"><JobStatus status={j.status} /><span className="font-medium text-[var(--app-text)]">{kindLabel(j.kind)}</span></div>
-                    <p className="mt-1 text-xs text-[var(--app-text-faint)]"><ClientLink id={j.user_id} email={email(j.user_id)} /> · {ago(j.created_at)}{j.refunded ? ` · ${j.refunded} rendu(s)` : ""}</p>
-                    {j.error && <p className="mt-1 text-xs text-[var(--app-text-muted)] break-words">{j.error}</p>}
+                    <div className="flex flex-wrap items-center gap-2 text-sm"><JobStatus status={j.status} /><span className="font-medium text-ink">{kindLabel(j.kind)}</span></div>
+                    <p className="mt-1 text-xs text-ink-muted"><ClientLink id={j.user_id} email={email(j.user_id)} /> · {ago(j.created_at)}{j.refunded ? ` · ${j.refunded} rendu(s)` : ""}</p>
+                    {j.error && <p className="mt-1 text-xs text-ink-muted break-words">{j.error}</p>}
                   </div>
                 </li>
               ))}
               {failedApi.map((j) => (
-                <li key={j.id} className="rounded-xl px-3 py-2.5" style={{ background: "var(--app-surface-2)" }}>
-                  <div className="flex items-center gap-2 text-sm"><JobStatus status="failed" /><span className="font-medium text-[var(--app-text)]">API · {j.type}</span></div>
-                  <p className="mt-1 text-xs text-[var(--app-text-faint)]"><ClientLink id={j.user_id} email={email(j.user_id)} /> · {ago(j.created_at)}</p>
-                  {j.error && <p className="mt-1 text-xs text-[var(--app-text-muted)] break-words">{j.error}</p>}
+                <li key={j.id} className="rounded-control bg-subtle px-3 py-2.5">
+                  <div className="flex items-center gap-2 text-sm"><JobStatus status="failed" /><span className="font-medium text-ink">API · {j.type}</span></div>
+                  <p className="mt-1 text-xs text-ink-muted"><ClientLink id={j.user_id} email={email(j.user_id)} /> · {ago(j.created_at)}</p>
+                  {j.error && <p className="mt-1 text-xs text-ink-muted break-words">{j.error}</p>}
                 </li>
               ))}
             </ul>
           )}
         </Card>
 
-        <Card title="Derniers messages" right={<Link href="/admin/messages" className="dash-btn">Tout voir</Link>}>
+        <Card title="Derniers messages" right={<Button variant="secondary" href="/admin/messages">Tout voir</Button>}>
           {messages.length === 0 ? <Empty>Aucun message.</Empty> : (
             <ul className="space-y-2.5">
               {messages.map((m) => (
-                <li key={`${m.kind}-${m.id}`} className="rounded-xl px-3 py-2.5" style={{ background: "var(--app-surface-2)" }}>
+                <li key={`${m.kind}-${m.id}`} className="rounded-control bg-subtle px-3 py-2.5">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <Badge tone={m.kind === "support" ? "sky" : m.kind === "idea" ? "violet" : "amber"}>{m.kind === "support" ? "Support" : m.kind === "idea" ? "Idée" : "Résiliation"}</Badge>
-                    <ClientLink id={m.user_id} email={m.user_email} /><span className="text-[var(--app-text-faint)]">· {ago(m.created_at)}</span>
+                    <ClientLink id={m.user_id} email={m.user_email} /><span className="text-ink-muted">· {ago(m.created_at)}</span>
                   </div>
-                  <p className="mt-1.5 line-clamp-2 text-sm text-[var(--app-text-muted)]">{m.title ? <strong className="text-[var(--app-text)]">{m.title} — </strong> : null}{m.body}</p>
+                  <p className="mt-1.5 line-clamp-2 text-sm text-ink-muted">{m.title ? <strong className="text-ink">{m.title} — </strong> : null}{m.body}</p>
                 </li>
               ))}
             </ul>
@@ -100,7 +100,7 @@ export default async function AdminHome() {
         </Card>
 
         <Card title={`Plan payant sans abonnement Stripe (${noStripe.length})`}>
-          <p className="-mt-2 mb-3 text-xs text-[var(--app-text-faint)]">Offert à la main (normal) ou anomalie à vérifier.</p>
+          <p className="-mt-2 mb-3 text-xs text-ink-muted">Offert à la main (normal) ou anomalie à vérifier.</p>
           {noStripe.length === 0 ? <Empty>Aucun.</Empty> : (
             <Table head={["Client", "Plan", "Statut Stripe", "Inscrit"]}>
               {noStripe.map((p) => (
@@ -113,7 +113,7 @@ export default async function AdminHome() {
 
       {leaving.length > 0 && (
         <Card title={`Résiliations programmées (${leaving.length})`} className="mt-6">
-          <p className="-mt-2 mb-3 text-xs text-[var(--app-text-faint)]">Encore abonnés, mais partent à la fin de leur période : c&apos;est le moment de leur écrire.</p>
+          <p className="-mt-2 mb-3 text-xs text-ink-muted">Encore abonnés, mais partent à la fin de leur période : c&apos;est le moment de leur écrire.</p>
           <Table head={["Client", "Plan", "Période en cours depuis"]}>
             {leaving.map((p) => (
               <tr key={p.id}><td className={TD}><ClientLink id={p.id} email={email(p.id)} /></td><td className={TD}><PlanBadge plan={p.plan} /></td><td className={TD}>{ago(p.subscription_period_start)}</td></tr>

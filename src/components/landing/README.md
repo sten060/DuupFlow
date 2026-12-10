@@ -4,49 +4,33 @@ Source de vérité du chrome partagé (nav, footer, tokens, smooth-scroll) :
 **`src/components/landing/shell.tsx`**. La landing, le blog et la page contact
 (`demo-request`) l'importent — un seul endroit à modifier.
 
-## Couleurs (tokens dans `shell.tsx`)
+> ⚠️ **Couleurs, police, tailles, arrondis, boutons, badges, cartes : voir
+> [`docs/design-system.md`](../../../docs/design-system.md)** (refonte déc. 2026).
+> Les constantes de `shell.tsx` (`BLUE`, `INK`, `GRAY`, `CTA_GRAD`…) pointent
+> désormais vers les tokens `var(--ds-…)` ; pour du nouveau code, utiliser
+> directement les classes (`text-ink`, `bg-primary`…) et `@/components/ui`.
 
-| Token / usage            | Valeur                                                        |
-| ------------------------ | ------------------------------------------------------------ |
-| `BLUE` (accent primaire) | `#4686FE`                                                    |
-| `INK` (texte principal)  | `#1a1a1a`                                                    |
-| `GRAY` (texte secondaire)| `#605f5f` (sous-titres hero assombris en `#3a3f4b`)          |
-| `CTA_GRAD` (boutons)     | `linear-gradient(135deg,#4f7bff,#7c5cff)` — bleu → violet    |
-| Indigo (grille, halos)   | `rgba(99,102,241,…)`                                          |
-| Champ de fond (page)     | `linear-gradient(to right,#b8d0ff,#c6bcf5)` — bleu → violet  |
-| Fonds de section clairs  | `#f6f7f9`, `#f4f5f8`                                          |
-| Cartes (grises)          | `linear-gradient(180deg,#fcfcfe,#f1f3f7)` + `ring-black/[0.06]` |
-| Footer                   | bleu `#4074ff→#1a53ec` + voile violet `rgba(124,60,255,.55)` |
-
-Le violet n'apparaît que dans les **accents** (CTA, vague, footer, halos), jamais
-comme fond plein. Le fond de page bleu→violet est **horizontal** (`to right`) pour
-que la vague animée se prolonge sans rupture verticale.
-
-## Typographie
-
-- Police : **Geist** (via la classe `.lunera`), fallback Inter. Mono : Fragment Mono (`.lunera-mono`).
-- Titres : `font-semibold`, `tracking-[-0.03em]`, tailles en `clamp(...)`.
-- Logo nav « DuupFlow » : `font-bold`.
-- Corps : 15–19px, `text-[#605f5f]` / `#3a3f4b`.
+- Police : **General Sans** partout (graisses 400–700).
+- Titres de section : `text-3xl font-semibold text-ink` (`SECTION_TITLE`).
 
 ## Composants partagés (`shell.tsx`)
 
 - **`NavPill`** — nav fixe en pilule blanche (ring + ombre). Large au chargement,
   se réduit au 1er scroll. Logo infini + DuupFlow, liens (Fonctionnalités `/#features`,
-  Blog, FAQ `/#faq`, Contact), icône login (`/login`) + bouton « Commencer » (`/pricing`).
+  Blog, FAQ `/#faq`, Contact), icône login (`/login`) + bouton « Commencer » (`/register`, `Button primary`).
 - **`Footer`** — bloc bleu + voile violet, colonnes + newsletter + réseaux + wordmark
   géant « DuupFlow » (opacité 70 %, coupé en bas).
 - **`SmoothScroll`** — lerp `0.13` (désactivé sur tactile).
-- **`Label`** — petite pilule de section (`bg-black/[0.04]`, ring).
+- **`Label`** — petite pilule de section = `<Badge variant="primary">`.
 
 ## Conventions de structure (par page)
 
 ```
-<main className="lunera min-h-screen bg-white text-[#1a1a1a]">
+<main className="lunera min-h-screen bg-canvas text-ink">
   <SmoothScroll /> <NavPill />
   <section className="px-6 pt-36 sm:pt-44 …">   ← pt pour dégager la nav fixe
      <Label>…</Label>
-     <h1 clamp(...) font-semibold tracking-[-0.03em]>
+     <h1 className="text-4xl font-semibold tracking-tight">
      …
   </section>
   <Footer />

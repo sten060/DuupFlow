@@ -11,6 +11,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
+import { Badge } from "@/components/ui";
 
 export default function TrialCreditsPill({ className = "" }: { className?: string }) {
   const { t } = useTranslation();
@@ -28,15 +29,15 @@ export default function TrialCreditsPill({ className = "" }: { className?: strin
   if (restants <= 0) return null;
 
   return (
-    // Pastille en relief : dégradé vertical, liseré clair sur l'arête haute,
-    // ombre courte teintée. Un aplat vert avec un filet de la même couleur se
-    // confondait avec un badge de statut — là c'est un cadeau, ça doit accrocher.
-    <span
-      className={`duup-pastille inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-bold ${className}`}
+    // Pastille « cadeau » : Badge succès + emoji, l'emoji suffit à la distinguer
+    // d'un simple statut.
+    <Badge
+      variant="success"
+      className={className}
       title={t("trialCredits.tooltip")}
+      icon={<span className="text-sm leading-none" aria-hidden>🎁</span>}
     >
-      <span className="text-[13px] leading-none">🎁</span>
       {t("trialCredits.pill", { n: restants })}
-    </span>
+    </Badge>
   );
 }

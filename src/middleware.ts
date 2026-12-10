@@ -144,6 +144,13 @@ function needsAuthCheck(pathname: string): boolean {
 }
 
 export async function middleware(request: NextRequest) {
+  // Vitrine du design system : outil interne, jamais accessible en production.
+  if (process.env.NODE_ENV === "production") {
+    const p = request.nextUrl.pathname;
+    if (p === "/design-system" || p.startsWith("/design-system/") || /^\/(fr|en)\/design-system(\/|$)/.test(p)) {
+      return new NextResponse(null, { status: 404 });
+    }
+  }
   // ── i18n first — if a redirect is returned we short-circuit
   const i18n = handleI18nRouting(request);
   if (i18n?.kind === "redirect") return i18n.response;

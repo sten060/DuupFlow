@@ -6,7 +6,7 @@
 //
 // Facts:
 //  • DuupFlow — src/lib/plans.ts + pricing page: Solo €39 (300 video copies /
-//    month), Pro €99 (unlimited), Agency €249. Caption + subtitle blocks are
+//    month), Pro €99 (unlimited), Agency €199. Caption + subtitle blocks are
 //    Pro and Agency only (commit 66ac37b). AI Variations: up to 50 versions
 //    per video (src/lib/ai-dup/config.ts), uses AI tokens.
 //  • MetaGhost — metaghost.io (home + pricing + FAQ), checked 2026-12-08.
@@ -17,6 +17,8 @@
 
 import Link from "@/components/LocaleLink";
 import CtaCallout from "@/components/marketing/CtaCallout";
+import ApiMcpCompare from "@/components/marketing/ApiMcpCompare";
+import { Card } from "@/components/ui";
 import {
   Kicker, SectionHead, Html, Section, Bullets, CompareTable, ToolCard, Faq, SeeAlso,
   JsonLd, duupflowSoftwareJsonLd, faqJsonLd, SITE,
@@ -82,19 +84,21 @@ export default function BestVideoSpooferPage() {
       <JsonLd data={faqJsonLd(FAQ)} />
       <JsonLd data={breadcrumb} />
 
-      <main className="text-[#1a1a1a] [&_strong]:font-semibold">
+      <main className="text-ink [&_strong]:font-semibold">
         {/* ── Hero + direct answer ── */}
         <section className="px-6 pt-6 pb-12 md:pb-16">
           <div className="mx-auto max-w-4xl text-center">
             <div className="mb-6 flex justify-center">
               <Kicker>Video spoofer comparison · updated {CHECKED}</Kicker>
             </div>
-            <h1 className="mx-auto max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-tight md:text-6xl">
+            <h1 className="mx-auto max-w-3xl text-4xl font-semibold">
               Best Video Spoofer for Instagram &amp; TikTok in 2026
             </h1>
           </div>
+          {/* Above the fold : l'avantage API/MCP en un coup d'œil. */}
+          <ApiMcpCompare lang="en" className="mx-auto mt-8 max-w-3xl" />
           <div className="mx-auto mt-10 max-w-3xl">
-            <p className="text-lg leading-relaxed text-[#3f4453] md:text-xl">
+            <p className="text-lg leading-relaxed text-ink-muted md:text-xl">
               <Html html={SHORT_ANSWER} />
             </p>
             <CtaCallout
@@ -237,13 +241,13 @@ export default function BestVideoSpooferPage() {
               { h: "AI variants", p: "In Variations mode, DuupFlow creates up to 50 versions of one video with a rewritten caption, a new style, framing, speed and colours." },
               { h: "Works on finished videos", p: "No raw footage needed. Upload the edited video you already posted, and get the copies back as a ZIP or in Google Drive." },
             ].map((r, i) => (
-              <div key={i} className="rounded-2xl bg-[#f5f6fb] p-6 ring-1 ring-black/[0.05]">
-                <h3 className="mb-2 flex items-baseline gap-2.5 text-lg font-bold text-[#1a1a1a]">
-                  <span className="text-[#4f7bff]">{i + 1}.</span>
+              <Card key={i} variant="subtle">
+                <h3 className="mb-2 flex items-baseline gap-2.5 text-lg font-bold text-ink">
+                  <span className="text-primary">{i + 1}.</span>
                   {r.h}
                 </h3>
-                <p className="text-[15px] leading-relaxed text-[#3f4453]">{r.p}</p>
-              </div>
+                <p className="text-base leading-relaxed text-ink-muted">{r.p}</p>
+              </Card>
             ))}
           </div>
           <CtaCallout className="mt-12" title="See it on your own video." text="Upload a finished video and get unique copies with different captions." button="Start with DuupFlow" />
@@ -261,11 +265,11 @@ export default function BestVideoSpooferPage() {
               "<strong>Team features.</strong> If VAs post for you, look for seats, roles and one space per creator.",
             ]}
           />
-          <p className="mt-8 text-[15px] leading-relaxed text-[#3f4453]">
+          <p className="mt-8 text-base leading-relaxed text-ink-muted">
             Comparing two tools in detail? Read{" "}
-            <Link href="/metaghost-alternative" className="font-semibold text-[#4f7bff] underline underline-offset-2 hover:opacity-80">DuupFlow vs MetaGhost</Link>,{" "}
-            <Link href="/reeep-alternative" className="font-semibold text-[#4f7bff] underline underline-offset-2 hover:opacity-80">DuupFlow vs Reeep</Link>, or see{" "}
-            <Link href="/pricing" className="font-semibold text-[#4f7bff] underline underline-offset-2 hover:opacity-80">DuupFlow pricing</Link>.
+            <Link href="/metaghost-alternative" className="font-semibold text-primary underline-offset-2 hover:underline">DuupFlow vs MetaGhost</Link>,{" "}
+            <Link href="/reeep-alternative" className="font-semibold text-primary underline-offset-2 hover:underline">DuupFlow vs Reeep</Link>, or see{" "}
+            <Link href="/pricing" className="font-semibold text-primary underline-offset-2 hover:underline">DuupFlow pricing</Link>.
           </p>
         </Section>
 
@@ -283,7 +287,7 @@ export default function BestVideoSpooferPage() {
                 { href: "/pricing", text: "Pricing" },
               ]}
             />
-            <p className="mt-10 text-center text-xs text-[#8a8a8a]">
+            <p className="mt-10 text-center text-xs text-ink-muted">
               Competitor information verified on metaghost.io, reeep.it and duplyfi.com in {CHECKED}.
             </p>
           </div>

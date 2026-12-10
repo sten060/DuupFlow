@@ -35,7 +35,7 @@ export function buildSharedHelpModules(lang: "fr" | "en"): DocModule[] {
     return {
       id: d.slug,
       label: d.title[lang],
-      icon: <span aria-hidden className="text-[13px] leading-none">{cat?.emoji ?? "📄"}</span>,
+      icon: <span aria-hidden className="text-sm leading-none">{cat?.emoji ?? "📄"}</span>,
       docs: [
         ...d.sections[lang].map((s) => ({ title: s.title, text: blocksText(s.blocks), body: <HelpBlocks blocks={s.blocks} /> })),
         ...(faq.length
@@ -46,7 +46,7 @@ export function buildSharedHelpModules(lang: "fr" | "en"): DocModule[] {
                 <div className="space-y-3">
                   {faq.map((f, i) => (
                     <div key={i}>
-                      <p className="text-[13.5px] font-semibold text-[var(--app-text)]">{f.q}</p>
+                      <p className="text-sm font-semibold text-ink">{f.q}</p>
                       <HelpBlocks blocks={[{ type: "p", text: f.a }]} />
                     </div>
                   ))}

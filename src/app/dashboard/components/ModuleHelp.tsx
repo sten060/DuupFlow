@@ -10,6 +10,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { Badge, Button } from "@/components/ui";
 import { useTranslation } from "@/lib/i18n/context";
 import { publicPath } from "@/lib/i18n/routes";
 import { HELP_CATEGORIES, HELP_DOCS, type HelpDoc } from "@/components/marketing/helpCenterContent";
@@ -23,9 +24,9 @@ export function AppRich({ text }: { text: string }) {
     <>
       {text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).map((p, i) =>
         p.startsWith("`") && p.endsWith("`") ? (
-          <code key={i} className="rounded bg-[var(--app-surface-2)] px-1 py-0.5 font-mono text-[0.88em]">{p.slice(1, -1)}</code>
+          <code key={i} className="rounded-field bg-subtle px-1 py-0.5 font-mono text-xs">{p.slice(1, -1)}</code>
         ) : p.startsWith("**") && p.endsWith("**") ? (
-          <strong key={i} className="font-semibold text-[var(--app-text)]">{p.slice(2, -2)}</strong>
+          <strong key={i} className="font-semibold text-ink">{p.slice(2, -2)}</strong>
         ) : (
           <span key={i}>{p}</span>
         ),
@@ -67,34 +68,32 @@ export function HelpPanel({ doc: docProp, onClose }: { doc: HelpDoc | null; onCl
 
   return createPortal(
     <div className="fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-label={doc.title[lang]}>
-      <button type="button" aria-label={t("dashboard.help.close")} onClick={onClose} className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" />
+      <button type="button" aria-label={t("dashboard.help.close")} onClick={onClose} className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
       <aside
-        className="absolute inset-y-0 right-0 flex w-full max-w-[460px] flex-col border-l border-[var(--app-border)] font-normal shadow-2xl"
-        style={{ background: "var(--app-bg)", color: "var(--app-text)" }}
+        className="absolute inset-y-0 right-0 flex w-full max-w-[460px] flex-col border-l border-line bg-subtle font-normal text-ink shadow-2"
       >
-        <header className="flex items-start gap-3 border-b border-[var(--app-border)] px-6 pb-5 pt-6">
+        <header className="flex items-start gap-3 border-b border-line px-6 pb-5 pt-6">
           <div className="min-w-0 flex-1">
-            {cat && <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--app-text-faint)]">{cat.emoji} {cat.title[lang]}</p>}
-            <h2 className="mt-1.5 text-[19px] font-semibold leading-snug">
+            {cat && <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">{cat.emoji} {cat.title[lang]}</p>}
+            <h2 className="mt-1.5 text-xl font-semibold leading-snug">
               {doc.title[lang]}
-              {doc.badge === "beta" && <span className="ml-2 rounded-full bg-indigo-500/15 px-2 py-0.5 align-middle text-[10.5px] font-semibold uppercase tracking-wider text-indigo-500">Beta</span>}
+              {doc.badge === "beta" && <Badge variant="neutral" className="ml-2 align-middle">Beta</Badge>}
             </h2>
-            <p className="mt-2 text-[14px] leading-relaxed text-[var(--app-text-muted)]">{doc.summary[lang]}</p>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">{doc.summary[lang]}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label={t("dashboard.help.close")}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-2)] hover:text-[var(--app-text)]">
+          <Button variant="secondary" iconOnly onClick={onClose} aria-label={t("dashboard.help.close")} className="shrink-0">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
+          </Button>
         </header>
 
         <div key={doc.slug} className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
           {steps && (
             <section>
-              <h3 className="mb-3 text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--app-text-faint)]">{t("dashboard.help.steps")}</h3>
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">{t("dashboard.help.steps")}</h3>
               <ol className="space-y-2.5">
                 {steps.items.map((it, i) => (
-                  <li key={i} className="flex gap-3 text-[14px] leading-relaxed text-[var(--app-text)]">
-                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold text-white" style={{ background: "linear-gradient(180deg,#6366F1,#4F46E5)" }}>{i + 1}</span>
+                  <li key={i} className="flex gap-3 text-sm leading-relaxed text-ink">
+                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-white">{i + 1}</span>
                     <span><AppRich text={it} /></span>
                   </li>
                 ))}
@@ -104,10 +103,10 @@ export function HelpPanel({ doc: docProp, onClose }: { doc: HelpDoc | null; onCl
 
           {tips.length > 0 && (
             <section>
-              <h3 className="mb-3 text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--app-text-faint)]">{t("dashboard.help.tips")}</h3>
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">{t("dashboard.help.tips")}</h3>
               <div className="space-y-2.5">
                 {tips.map((b, i) => (
-                  <div key={i} className={`rounded-xl px-3.5 py-3 text-[13px] leading-relaxed ring-1 ${b.tone === "warn" ? "bg-amber-500/10 ring-amber-500/25" : "bg-indigo-500/10 ring-indigo-500/20"} text-[var(--app-text)]`}>
+                  <div key={i} className={`rounded-control px-3.5 py-3 text-sm leading-relaxed ring-1 ${b.tone === "warn" ? "bg-warning/10 ring-warning/25" : "bg-primary/10 ring-primary/20"} text-ink`}>
                     <span className="mr-1.5" aria-hidden>{b.tone === "warn" ? "⚠️" : "💡"}</span>
                     <AppRich text={b.text} />
                   </div>
@@ -118,16 +117,16 @@ export function HelpPanel({ doc: docProp, onClose }: { doc: HelpDoc | null; onCl
 
           {related.length > 0 && (
             <section>
-              <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--app-text-faint)]">{t("dashboard.help.related")}</h3>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">{t("dashboard.help.related")}</h3>
               <div className="grid gap-2">
                 {related.map((r) => (
                   <button key={r.slug} type="button" onClick={() => setShown(r)}
-                    className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-3.5 py-2.5 text-left transition hover:border-indigo-400/50 hover:bg-[var(--app-surface-2)]">
-                    <span className="block text-[13px] font-semibold text-[var(--app-text)]">
+                    className="rounded-control border border-line bg-surface px-3.5 py-2.5 text-left shadow-1 transition hover:border-line-strong hover:bg-subtle">
+                    <span className="block text-sm font-semibold text-ink">
                       {r.title[lang]}
-                      {r.badge === "beta" && <span className="ml-2 rounded-full bg-indigo-500/15 px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wider text-indigo-500">Beta</span>}
+                      {r.badge === "beta" && <Badge variant="neutral" className="ml-2 align-middle">Beta</Badge>}
                     </span>
-                    <span className="mt-0.5 line-clamp-2 block text-[12px] leading-snug text-[var(--app-text-muted)]">{r.summary[lang]}</span>
+                    <span className="mt-0.5 line-clamp-2 block text-xs leading-snug text-ink-muted">{r.summary[lang]}</span>
                   </button>
                 ))}
               </div>
@@ -135,14 +134,14 @@ export function HelpPanel({ doc: docProp, onClose }: { doc: HelpDoc | null; onCl
           )}
 
           <section>
-            <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--app-text-faint)]">{t("dashboard.help.sections")}</h3>
-            <ul className="divide-y divide-[var(--app-border)] rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)]">
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">{t("dashboard.help.sections")}</h3>
+            <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-1">
               {sections.map((s) => (
                 <li key={s.id}>
                   <a href={helpDocUrl(doc.slug, lang, s.id)} target="_blank" rel="noopener noreferrer"
-                    className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-[13px] text-[var(--app-text)] transition hover:bg-[var(--app-surface-2)]">
+                    className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm text-ink transition hover:bg-subtle">
                     {s.title}
-                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-faint)]" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M7 17l9.2-9.2M17 17V7H7" /></svg>
+                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-ink-muted" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M7 17l9.2-9.2M17 17V7H7" /></svg>
                   </a>
                 </li>
               ))}
@@ -150,17 +149,13 @@ export function HelpPanel({ doc: docProp, onClose }: { doc: HelpDoc | null; onCl
           </section>
         </div>
 
-        <footer className="flex flex-col gap-2 border-t border-[var(--app-border)] px-6 py-4 sm:flex-row">
-          <a href={helpDocUrl(doc.slug, lang)} target="_blank" rel="noopener noreferrer"
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13.5px] font-semibold text-white"
-            style={{ background: "linear-gradient(180deg,#6366F1,#4F46E5 55%,#4338CA)" }}>
+        <footer className="flex flex-col gap-2 border-t border-line px-6 py-4 sm:flex-row">
+          <Button href={helpDocUrl(doc.slug, lang)} external className="flex-1">
             {t("dashboard.help.full")}
-            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path d="M7 17l9.2-9.2M17 17V7H7" /></svg>
-          </a>
-          <a href="/dashboard/support"
-            className="inline-flex items-center justify-center rounded-xl border border-[var(--app-border)] px-4 py-2.5 text-[13.5px] font-semibold text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-2)] hover:text-[var(--app-text)]">
+          </Button>
+          <Button href="/dashboard/support" variant="secondary">
             {t("dashboard.help.allHelp")}
-          </a>
+          </Button>
         </footer>
       </aside>
     </div>,
@@ -185,17 +180,17 @@ export function ModuleHelp({ slug, className }: { slug: string; className?: stri
   if (!doc) return null;
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant="secondary"
         onClick={() => setOpen(true)}
         data-tour-id="module-help"
         aria-label={t("dashboard.docs.button")}
         title={t("dashboard.docs.button")}
-        className={className ?? "ws-pill inline-flex items-center gap-2 rounded-full p-2 sm:px-3.5 sm:py-1.5 text-sm font-medium text-[var(--app-text-muted)] hover:text-[var(--app-text)]"}
+        className={className ?? "max-sm:w-8 max-sm:px-0"}
       >
         <DocIcon className="h-4 w-4 shrink-0" />
         <span className="hidden sm:inline">{t("dashboard.docs.button")}</span>
-      </button>
+      </Button>
       <HelpPanel doc={open ? doc : null} onClose={() => setOpen(false)} />
     </>
   );
@@ -205,11 +200,11 @@ export function ModuleHelp({ slug, className }: { slug: string; className?: stri
 export function ExternalDocLink({ path }: { path: string }) {
   const { t, locale } = useTranslation();
   return (
-    <a href={publicPath(locale === "fr" ? "fr" : "en", path)} target="_blank" rel="noopener noreferrer" title={t("dashboard.docs.button")}
-      className="ws-pill inline-flex items-center gap-2 rounded-full p-2 sm:px-3.5 sm:py-1.5 text-sm font-medium text-[var(--app-text-muted)] hover:text-[var(--app-text)]">
+    <Button href={publicPath(locale === "fr" ? "fr" : "en", path)} external variant="secondary" title={t("dashboard.docs.button")}
+      className="max-sm:w-8 max-sm:px-0">
       <DocIcon className="h-4 w-4 shrink-0" />
       <span className="hidden sm:inline">{t("dashboard.docs.button")}</span>
-    </a>
+    </Button>
   );
 }
 
@@ -218,34 +213,34 @@ export function ExternalDocLink({ path }: { path: string }) {
  *  site : ils ne sont pas repris ici. */
 export function HelpBlocks({ blocks }: { blocks: Block[] }) {
   return (
-    <div className="space-y-3.5 text-[14px] font-normal leading-relaxed text-[var(--app-text)]">
+    <div className="space-y-3.5 text-sm font-normal leading-relaxed text-ink">
       {blocks.map((b, i) => {
         switch (b.type) {
           case "p": return <p key={i}><AppRich text={b.text} /></p>;
           case "list": return (
             <ul key={i} className="space-y-2">
-              {b.items.map((it, j) => <li key={j} className="flex gap-2.5"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400/80" /><span><AppRich text={it} /></span></li>)}
+              {b.items.map((it, j) => <li key={j} className="flex gap-2.5"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/80" /><span><AppRich text={it} /></span></li>)}
             </ul>
           );
           case "steps": return (
             <ol key={i} className="space-y-2">
-              {b.items.map((it, j) => <li key={j} className="flex gap-2.5"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-indigo-500/15 text-[11px] font-semibold text-indigo-500">{j + 1}</span><span><AppRich text={it} /></span></li>)}
+              {b.items.map((it, j) => <li key={j} className="flex gap-2.5"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-semibold text-primary">{j + 1}</span><span><AppRich text={it} /></span></li>)}
             </ol>
           );
           case "table": return (
-            <div key={i} className="overflow-x-auto rounded-xl border border-[var(--app-border)]">
-              <table className="w-full border-collapse text-left text-[12.5px]">
-                <thead><tr className="bg-[var(--app-surface-2)]">{b.head.map((h, j) => <th key={j} className="px-3 py-2 font-semibold text-[var(--app-text)]">{h}</th>)}</tr></thead>
-                <tbody>{b.rows.map((r, j) => <tr key={j} className="border-t border-[var(--app-border)] align-top">{r.map((c, k) => <td key={k} className={`px-3 py-2 ${k === 0 ? "font-medium text-[var(--app-text)]" : ""}`}><AppRich text={c} /></td>)}</tr>)}</tbody>
+            <div key={i} className="overflow-x-auto rounded-control border border-line">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead><tr className="bg-subtle">{b.head.map((h, j) => <th key={j} className="px-3 py-2 font-semibold text-ink">{h}</th>)}</tr></thead>
+                <tbody>{b.rows.map((r, j) => <tr key={j} className="border-t border-line align-top">{r.map((c, k) => <td key={k} className={`px-3 py-2 ${k === 0 ? "font-medium text-ink" : ""}`}><AppRich text={c} /></td>)}</tr>)}</tbody>
               </table>
             </div>
           );
           case "callout": return (
-            <div key={i} className={`rounded-xl px-3.5 py-3 ring-1 ${b.tone === "warn" ? "bg-amber-500/10 ring-amber-500/25" : "bg-indigo-500/10 ring-indigo-500/20"}`}>
+            <div key={i} className={`rounded-control px-3.5 py-3 ring-1 ${b.tone === "warn" ? "bg-warning/10 ring-warning/25" : "bg-primary/10 ring-primary/20"}`}>
               <span className="mr-1.5" aria-hidden>{b.tone === "warn" ? "⚠️" : "💡"}</span><AppRich text={b.text} />
             </div>
           );
-          case "code": return <pre key={i} className="overflow-x-auto rounded-xl bg-[var(--app-surface-2)] p-3 font-mono text-[12px]">{b.code}</pre>;
+          case "code": return <pre key={i} className="overflow-x-auto rounded-control bg-subtle p-3 font-mono text-xs">{b.code}</pre>;
           default: return null;
         }
       })}

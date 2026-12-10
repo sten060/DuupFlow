@@ -31,12 +31,12 @@ export const PLAN_LIMITS = {
     ai_signatures: Infinity,
     members: 3,
   },
-  // Agence : tout ce que Pro débloque + 10 sièges invités.
+  // Agence : tout ce que Pro débloque + 7 sièges invités (grille déc. 2026, 199 €).
   agency: {
     images: Infinity,
     videos: Infinity,
     ai_signatures: Infinity,
-    members: 10,
+    members: 7,
   },
 } as const;
 

@@ -17,9 +17,9 @@ import { markOnboardingSeen } from "../actions/onboarding";
 import { ANNONCE_AMELIORATION } from "@/lib/launch";
 import { getRect, placeNear, CARD_W, type Rect } from "../onboarding/spotlight";
 import { OPEN_IDEA_EVENT } from "./FeatureRequestModal";
+import { Badge, Button, Card } from "@/components/ui";
 
 const TARGET = "sidebar-amelioration";
-const ACCENT = "#6366F1";
 
 export default function FeatureRequestAnnounce() {
   const { t } = useTranslation();
@@ -66,11 +66,11 @@ export default function FeatureRequestAnnounce() {
       <>
         <div className="fixed inset-0 z-[98] bg-black/30" onClick={() => setPhase("done")} />
         <div
-          className="pointer-events-none fixed z-[99] rounded-xl"
+          className="pointer-events-none fixed z-[99] rounded-control"
           style={{
             top: rect.top - PAD, left: rect.left - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2,
-            boxShadow: `0 0 0 2px ${ACCENT}, 0 0 0 6px ${ACCENT}33, 0 0 28px ${ACCENT}66`,
-            background: "var(--app-sidebar)",
+            boxShadow: "0 0 0 2px var(--ds-primary), 0 0 0 6px rgb(var(--ds-primary-rgb) / 0.2), 0 0 28px rgb(var(--ds-primary-rgb) / 0.4)",
+            background: "var(--ds-surface)",
           }}
         />
         {/* La case elle-même reste cliquable au-dessus du voile. */}
@@ -78,7 +78,7 @@ export default function FeatureRequestAnnounce() {
           type="button"
           aria-label={t("dashboard.featureAnnounce.spotTry")}
           onClick={() => { setPhase("done"); window.dispatchEvent(new Event(OPEN_IDEA_EVENT)); }}
-          className="fixed z-[100] flex items-center gap-3 rounded-lg px-3 text-sm font-medium text-[var(--app-text)]"
+          className="fixed z-[100] flex items-center gap-3 rounded-control px-3 text-sm font-medium text-ink"
           style={{ top: rect.top, left: rect.left, width: rect.width, height: rect.height }}
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -88,26 +88,21 @@ export default function FeatureRequestAnnounce() {
           {rect.width > 80 && <span>{t("dashboard.sidebar.amelioration")}</span>}
         </button>
         <div className="fixed z-[100]" style={{ top: pos.top, left: pos.left, width: CARD_W, maxWidth: "calc(100vw - 32px)" }}>
-          <div className="rounded-2xl p-5" style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)", boxShadow: "0 24px 70px rgba(0,0,0,0.45)" }}>
-            <h3 className="mb-1.5 text-base font-semibold tracking-tight text-[var(--app-text)]">{t("dashboard.featureAnnounce.spotTitle")}</h3>
-            <p className="mb-4 text-[13px] leading-relaxed text-[var(--app-text-muted)]">{t("dashboard.featureAnnounce.spotBody")}</p>
+          <Card padding="none" className="p-5 shadow-2">
+            <h3 className="mb-1.5 text-base font-semibold tracking-tight text-ink">{t("dashboard.featureAnnounce.spotTitle")}</h3>
+            <p className="mb-4 text-sm leading-relaxed text-ink-muted">{t("dashboard.featureAnnounce.spotBody")}</p>
             <div className="flex gap-2">
-              <button
-                onClick={() => setPhase("done")}
-                className="rounded-xl px-4 py-2 text-xs font-semibold text-[var(--app-text-muted)] transition hover:bg-[var(--app-bg-2)]"
-                style={{ border: "1px solid var(--app-border)" }}
-              >
+              <Button variant="secondary" onClick={() => setPhase("done")}>
                 {t("dashboard.featureAnnounce.spotOk")}
-              </button>
-              <button
+              </Button>
+              <Button
+                className="flex-1"
                 onClick={() => { setPhase("done"); window.dispatchEvent(new Event(OPEN_IDEA_EVENT)); }}
-                className="flex-1 rounded-xl py-2 text-xs font-semibold text-white transition hover:opacity-90"
-                style={{ background: "linear-gradient(135deg,#6366F1,#38BDF8)" }}
               >
                 {t("dashboard.featureAnnounce.spotTry")}
-              </button>
+              </Button>
             </div>
-          </div>
+          </Card>
         </div>
       </>
     );
@@ -121,41 +116,37 @@ export default function FeatureRequestAnnounce() {
 
   return (
     <div className="fixed inset-0 z-[95] flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <div className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-200 ${shown ? "opacity-100" : "opacity-0"}`} />
+      <div className={`absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-200 ${shown ? "opacity-100" : "opacity-0"}`} />
       <div
-        className={`relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-2xl transition-all duration-200 ${shown ? "scale-100 opacity-100" : "scale-95 opacity-0"}`}
+        className={`relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-card border border-line bg-surface shadow-2 transition-all duration-200 ${shown ? "scale-100 opacity-100" : "scale-95 opacity-0"}`}
       >
         <div
           className="pointer-events-none absolute inset-x-0 top-0 h-60"
-          style={{ background: "radial-gradient(640px 240px at 50% -40px, rgba(99,102,241,.20), transparent 70%)" }}
+          style={{ background: "radial-gradient(640px 240px at 50% -40px, rgb(var(--ds-primary-rgb) / 0.2), transparent 70%)" }}
         />
         <div className="relative px-6 pb-9 pt-10 text-center sm:px-12">
-          <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-bold uppercase tracking-wider" style={{ background: "rgba(99,102,241,.14)", color: ACCENT }}>
+          <Badge variant="accent">
             💡 {t("dashboard.featureAnnounce.badge")}
-          </span>
-          <div className="mx-auto mt-5 grid h-16 w-16 place-items-center rounded-2xl text-3xl shadow-md" style={{ background: "linear-gradient(135deg,#6366F1,#38BDF8)" }}>
+          </Badge>
+          <div className="mx-auto mt-5 grid h-16 w-16 place-items-center rounded-card bg-primary/10 text-3xl">
             💡
           </div>
-          <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-[var(--app-text)] sm:text-[34px]">{t("dashboard.featureAnnounce.title")}</h2>
-          <p className="mx-auto mt-2.5 max-w-xl text-[15px] leading-relaxed text-[var(--app-text-muted)]">{t("dashboard.featureAnnounce.lead")}</p>
+          <h2 className="mt-5 text-3xl font-bold tracking-tight text-ink sm:text-3xl">{t("dashboard.featureAnnounce.title")}</h2>
+          <p className="mx-auto mt-2.5 max-w-xl text-base leading-relaxed text-ink-muted">{t("dashboard.featureAnnounce.lead")}</p>
 
           <div className="mt-7 grid gap-3 text-left sm:grid-cols-3">
             {points.map((p) => (
-              <div key={p.t} className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-bg-2)] px-4 py-4">
+              <Card key={p.t} variant="subtle" padding="sm">
                 <span className="text-2xl">{p.ic}</span>
-                <div className="mt-2 text-[14px] font-bold text-[var(--app-text)]">{p.t}</div>
-                <div className="mt-1 text-[12.5px] leading-snug text-[var(--app-text-faint)]">{p.d}</div>
-              </div>
+                <div className="mt-2 text-sm font-bold text-ink">{p.t}</div>
+                <div className="mt-1 text-xs leading-snug text-ink-muted">{p.d}</div>
+              </Card>
             ))}
           </div>
 
-          <button
-            onClick={understood}
-            className="mt-8 inline-flex items-center gap-2 rounded-xl px-7 py-3 text-sm font-semibold text-white transition hover:brightness-110"
-            style={{ background: "linear-gradient(135deg,#6366F1,#38BDF8)", boxShadow: "0 6px 24px rgba(99,102,241,.35)" }}
-          >
+          <Button onClick={understood} className="mt-8">
             {t("dashboard.featureAnnounce.cta")}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

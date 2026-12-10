@@ -7,13 +7,14 @@
 
 import Link from "@/components/LocaleLink";
 import { useEffect, useState } from "react";
-import { Label, CTA_GRAD, SECTION_LEAD } from "@/components/landing/shell";
+import { Label, SECTION_LEAD } from "@/components/landing/shell";
+import { Badge, Button, Card, Input, buttonClasses, cardClasses } from "@/components/ui";
 import { BlockView, Rich } from "./ApiDocsPage";
 import type { Lang } from "./apiDocsContent";
 import { HELP_CATEGORIES, HELP_DOCS, HELP_UI, type HelpDoc } from "./helpCenterContent";
 
 function BetaPill({ label }: { label: string }) {
-  return <span className="ml-2 inline-flex translate-y-[-0.35em] items-center rounded-full bg-[#eef3ff] px-2.5 py-1 align-middle text-[12px] font-semibold uppercase tracking-[0.08em] text-[#3b5bdb] ring-1 ring-[#c9d7ff]">{label}</span>;
+  return <Badge variant="neutral" className="ml-2 translate-y-[-0.35em] align-middle">{label}</Badge>;
 }
 
 export function HelpDocPage({ doc, lang }: { doc: HelpDoc; lang: Lang }) {
@@ -44,14 +45,14 @@ export function HelpDocPage({ doc, lang }: { doc: HelpDoc; lang: Lang }) {
   return (
     <main className="px-4 pb-24 sm:px-6">
       <header className="mx-auto max-w-[1120px] pb-10 pt-6 sm:pt-10">
-        <nav className="mb-5 text-[13px] text-[#8a8f99]" aria-label="Breadcrumb">
-          <Link href="/docs" className="hover:text-[#1a1a1a]">{ui.title}</Link>
-          {cat && <><span className="mx-2">/</span><Link href={`/docs#${cat.id}`} className="hover:text-[#1a1a1a]">{cat.title[lang]}</Link></>}
+        <nav className="mb-5 text-sm text-ink-muted" aria-label="Breadcrumb">
+          <Link href="/docs" className="hover:text-ink">{ui.title}</Link>
+          {cat && <><span className="mx-2">/</span><Link href={`/docs#${cat.id}`} className="hover:text-ink">{cat.title[lang]}</Link></>}
           <span className="mx-2">/</span>
-          <span className="text-[#3a3f4b]">{doc.title[lang]}</span>
+          <span className="text-ink-muted">{doc.title[lang]}</span>
         </nav>
         <Label>{ui.label}</Label>
-        <h1 className="mt-5 font-semibold tracking-[-0.03em] text-[#1a1a1a]" style={{ fontSize: "clamp(32px, 4.6vw, 52px)", lineHeight: 1.06 }}>
+        <h1 className="mt-5 text-4xl font-semibold text-ink">
           {doc.title[lang]}
           {doc.badge === "beta" && <BetaPill label={ui.beta} />}
         </h1>
@@ -61,14 +62,14 @@ export function HelpDocPage({ doc, lang }: { doc: HelpDoc; lang: Lang }) {
       <div className="mx-auto grid max-w-[1120px] gap-10 lg:grid-cols-[220px_1fr]">
         <nav className="hidden lg:block" aria-label={ui.toc}>
           <div className="sticky top-28">
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8a8f99]">{ui.toc}</p>
-            <ul className="space-y-0.5 border-l border-black/[0.08]">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">{ui.toc}</p>
+            <ul className="space-y-0.5 border-l border-line">
               {toc.map((s) => (
                 <li key={s.id}>
                   <a
                     href={`#${s.id}`}
-                    className={`-ml-px block border-l-2 py-1.5 pl-3 text-[13.5px] transition ${
-                      active === s.id ? "border-[#4f7bff] font-medium text-[#1a1a1a]" : "border-transparent text-[#605f5f] hover:text-[#1a1a1a]"
+                    className={`-ml-px block border-l-2 py-1.5 pl-3 text-sm transition ${
+                      active === s.id ? "border-primary font-medium text-ink" : "border-transparent text-ink-muted hover:text-ink"
                     }`}
                   >
                     {s.title}
@@ -81,36 +82,36 @@ export function HelpDocPage({ doc, lang }: { doc: HelpDoc; lang: Lang }) {
 
         <div className="min-w-0 space-y-6">
           {sections.map((s) => (
-            <section key={s.id} id={s.id} className="scroll-mt-28 rounded-[24px] bg-white p-6 ring-1 ring-black/[0.06] sm:p-7">
-              <h2 className="text-[21px] font-semibold tracking-[-0.02em] text-[#1a1a1a]">{s.title}</h2>
+            <Card as="section" key={s.id} id={s.id} className="scroll-mt-28">
+              <h2 className="text-xl font-semibold text-ink">{s.title}</h2>
               <div className="mt-4 space-y-4">
                 {s.blocks.map((b, i) => <BlockView key={i} b={b} lang={lang} />)}
               </div>
-            </section>
+            </Card>
           ))}
 
           {faq.length > 0 && (
-            <section id="faq" className="scroll-mt-28 rounded-[24px] bg-white p-6 ring-1 ring-black/[0.06] sm:p-7">
-              <h2 className="text-[21px] font-semibold tracking-[-0.02em] text-[#1a1a1a]">{ui.faq}</h2>
-              <div className="mt-4 divide-y divide-black/[0.06]">
+            <Card as="section" id="faq" className="scroll-mt-28">
+              <h2 className="text-xl font-semibold text-ink">{ui.faq}</h2>
+              <div className="mt-4 divide-y divide-line">
                 {faq.map((f, i) => (
                   <div key={i} className="py-4 first:pt-0 last:pb-0">
-                    <h3 className="text-[15.5px] font-semibold text-[#1a1a1a]">{f.q}</h3>
-                    <p className="mt-1.5 text-[15px] leading-relaxed text-[#3a3f4b]"><Rich text={f.a} /></p>
+                    <h3 className="text-base font-semibold text-ink">{f.q}</h3>
+                    <p className="mt-1.5 text-base leading-relaxed text-ink-muted"><Rich text={f.a} /></p>
                   </div>
                 ))}
               </div>
-            </section>
+            </Card>
           )}
 
           {/* À propos : une phrase qui situe la page (utile aux lecteurs et aux IA
               qui arrivent directement ici). */}
-          <p className="px-1 text-[13.5px] leading-relaxed text-[#8a8f99]">{ui.aboutShort}</p>
+          <p className="px-1 text-sm leading-relaxed text-ink-muted">{ui.aboutShort}</p>
 
           {/* À lire ensuite */}
           {related.length > 0 && (
             <section>
-              <h2 className="mb-3 text-[17px] font-semibold text-[#1a1a1a]">{ui.related}</h2>
+              <h2 className="mb-3 text-lg font-semibold text-ink">{ui.related}</h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {related.map((d) => <DocCard key={d.slug} d={d} lang={lang} />)}
               </div>
@@ -118,17 +119,17 @@ export function HelpDocPage({ doc, lang }: { doc: HelpDoc; lang: Lang }) {
           )}
 
           {/* Autres pages du centre d'aide */}
-          <section className="rounded-[24px] p-6 ring-1 ring-black/[0.06] sm:p-7" style={{ background: "linear-gradient(180deg,#fcfcfe 0%,#f1f3f7 100%)" }}>
-            <h2 className="text-[17px] font-semibold text-[#1a1a1a]">{ui.more}</h2>
+          <Card as="section" variant="subtle">
+            <h2 className="text-lg font-semibold text-ink">{ui.more}</h2>
             <div className="mt-3 flex flex-wrap gap-2">
               {others.map((d) => (
-                <Link key={d.slug} href={`/docs/${d.slug}`} className="rounded-full bg-white px-3.5 py-1.5 text-[13.5px] font-medium text-[#1a1a1a] ring-1 ring-black/[0.08] transition hover:ring-[#4f7bff]/40">
+                <Button key={d.slug} href={`/docs/${d.slug}`} variant="secondary">
                   {d.title[lang]}
-                </Link>
+                </Button>
               ))}
-              <Link href="/docs/api" className="rounded-full bg-white px-3.5 py-1.5 text-[13.5px] font-medium text-[#1a1a1a] ring-1 ring-black/[0.08] transition hover:ring-[#4f7bff]/40">API</Link>
+              <Button href="/docs/api" variant="secondary">API</Button>
             </div>
-          </section>
+          </Card>
         </div>
       </div>
     </main>
@@ -138,13 +139,13 @@ export function HelpDocPage({ doc, lang }: { doc: HelpDoc; lang: Lang }) {
 function DocCard({ d, lang }: { d: HelpDoc; lang: Lang }) {
   const ui = HELP_UI[lang];
   return (
-    <Link href={`/docs/${d.slug}`} className="group flex flex-col rounded-[22px] bg-white p-6 ring-1 ring-black/[0.06] transition hover:-translate-y-0.5 hover:shadow-[0_18px_44px_rgba(20,40,90,0.10)] hover:ring-[#4f7bff]/30">
-      <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1a1a1a]">
+    <Link href={`/docs/${d.slug}`} className={cardClasses({ interactive: true, className: "group flex flex-col" })}>
+      <h3 className="text-lg font-semibold text-ink">
         {d.title[lang]}
-        {d.badge === "beta" && <span className="ml-2 rounded-full bg-[#eef3ff] px-2 py-0.5 align-middle text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#3b5bdb]">{ui.beta}</span>}
+        {d.badge === "beta" && <Badge variant="neutral" className="ml-2 align-middle">{ui.beta}</Badge>}
       </h3>
-      <p className="mt-2 flex-1 text-[14.5px] leading-relaxed text-[#605f5f]">{d.summary[lang]}</p>
-      <span className="mt-4 inline-block text-[13.5px] font-semibold" style={{ backgroundImage: CTA_GRAD, WebkitBackgroundClip: "text", color: "transparent" }}>{ui.read} →</span>
+      <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-muted">{d.summary[lang]}</p>
+      <span className="mt-4 inline-block text-sm font-semibold text-primary">{ui.read}</span>
     </Link>
   );
 }
@@ -169,25 +170,25 @@ export function HelpIndexPage({ lang }: { lang: Lang }) {
     <main className="px-4 pb-24 sm:px-6">
       <header className="mx-auto max-w-[1120px] pb-8 pt-6 sm:pt-10">
         <Label>{ui.label}</Label>
-        <h1 className="mt-5 font-semibold tracking-[-0.03em] text-[#1a1a1a]" style={{ fontSize: "clamp(32px, 4.6vw, 52px)", lineHeight: 1.06 }}>
+        <h1 className="mt-5 text-4xl font-semibold text-ink">
           {ui.title}
         </h1>
         <p className={`mt-4 max-w-[720px] ${SECTION_LEAD}`}>{ui.lead}</p>
         <div className="relative mt-7 max-w-[560px]">
-          <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#8a8f99]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <input
+          <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <Input
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={ui.search}
             aria-label={ui.search}
-            className="w-full rounded-2xl bg-white py-3.5 pl-11 pr-4 text-[15px] text-[#1a1a1a] outline-none ring-1 ring-black/[0.08] transition placeholder:text-[#8a8f99] focus:ring-2 focus:ring-[#4f7bff]/40"
+            className="h-12 pl-11 pr-4 text-base"
           />
         </div>
         {!words.length && (
           <nav className="mt-5 flex flex-wrap gap-2" aria-label={ui.toc}>
             {HELP_CATEGORIES.map((c) => (
-              <a key={c.id} href={`#${c.id}`} className="rounded-full bg-white px-3.5 py-1.5 text-[13.5px] font-medium text-[#3a3f4b] ring-1 ring-black/[0.08] transition hover:text-[#1a1a1a] hover:ring-[#4f7bff]/40">
+              <a key={c.id} href={`#${c.id}`} className={buttonClasses({ variant: "secondary" })}>
                 {c.emoji} {c.title[lang]}
               </a>
             ))}
@@ -197,23 +198,23 @@ export function HelpIndexPage({ lang }: { lang: Lang }) {
 
       <div className="mx-auto max-w-[1120px] space-y-12">
         {!words.length && (
-          <section className="rounded-[24px] p-6 ring-1 ring-black/[0.06] sm:p-7" style={{ background: "linear-gradient(180deg,#fcfcfe 0%,#f1f3f7 100%)" }}>
-            <h2 className="text-[19px] font-semibold tracking-[-0.01em] text-[#1a1a1a]">{ui.aboutTitle}</h2>
-            <p className="mt-2 max-w-[860px] text-[15px] leading-relaxed text-[#3a3f4b]"><Rich text={ui.about} /></p>
-          </section>
+          <Card as="section" variant="subtle">
+            <h2 className="text-xl font-semibold text-ink">{ui.aboutTitle}</h2>
+            <p className="mt-2 max-w-[860px] text-base leading-relaxed text-ink-muted"><Rich text={ui.about} /></p>
+          </Card>
         )}
-        {groups.length === 0 && <p className="text-[15px] text-[#605f5f]">{ui.noResult}</p>}
+        {groups.length === 0 && <p className="text-base text-ink-muted">{ui.noResult}</p>}
         {groups.map(({ c, docs }) => (
           <section key={c.id} id={c.id} className="scroll-mt-28">
-            <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-[#1a1a1a]">{c.emoji} {c.title[lang]}</h2>
-            <p className="mt-1 text-[15px] text-[#605f5f]">{c.lead[lang]}</p>
+            <h2 className="text-2xl font-semibold text-ink">{c.emoji} {c.title[lang]}</h2>
+            <p className="mt-1 text-base text-ink-muted">{c.lead[lang]}</p>
             <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {docs.map((d) => <DocCard key={d.slug} d={d} lang={lang} />)}
               {c.id === "connect" && apiHit && (
-                <Link href="/docs/api" className="group flex flex-col rounded-[22px] bg-white p-6 ring-1 ring-black/[0.06] transition hover:-translate-y-0.5 hover:shadow-[0_18px_44px_rgba(20,40,90,0.10)] hover:ring-[#4f7bff]/30">
-                  <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1a1a1a]">API</h3>
-                  <p className="mt-2 flex-1 text-[14.5px] leading-relaxed text-[#605f5f]">{ui.apiSummary}</p>
-                  <span className="mt-4 inline-block text-[13.5px] font-semibold" style={{ backgroundImage: CTA_GRAD, WebkitBackgroundClip: "text", color: "transparent" }}>{ui.read} →</span>
+                <Link href="/docs/api" className={cardClasses({ interactive: true, className: "group flex flex-col" })}>
+                  <h3 className="text-lg font-semibold text-ink">API</h3>
+                  <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-muted">{ui.apiSummary}</p>
+                  <span className="mt-4 inline-block text-sm font-semibold text-primary">{ui.read}</span>
                 </Link>
               )}
             </div>

@@ -20,7 +20,7 @@ export default async function AdminPanelLayout({ children }: { children: React.R
   } catch { /* pastille absente plutôt que page cassée */ }
 
   return (
-    <div translate="no" className="app-shell notranslate flex h-screen overflow-hidden" style={{ background: "var(--app-bg)", color: "var(--app-text)" }}>
+    <div translate="no" className="app-shell notranslate flex h-screen overflow-hidden bg-subtle text-ink">
       <AdminSidebar problems={problems} adminLabel={user.email ?? "Admin"} />
       <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden relative pt-14 md:pt-0">{children}</div>
     </div>

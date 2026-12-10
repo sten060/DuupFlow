@@ -17,8 +17,8 @@
  * (NEXT_PUBLIC_AI_AUTO_BETA=1) : on n'annonce pas une page invisible.
  */
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useTranslation } from "@/lib/i18n/context";
+import { Badge, Button, cardClasses } from "@/components/ui";
 import { markOnboardingSeen } from "./actions/onboarding";
 import { ANNONCE_MAJ_TEXTES } from "@/lib/launch";
 import { startUpdateTour } from "./onboarding/UpdateTour";
@@ -74,11 +74,11 @@ const SCENES = [
 function Phone({ w, scene, className = "", style, children }: { w: number; scene: number; className?: string; style?: React.CSSProperties; children?: React.ReactNode }) {
   return (
     <div
-      className={`relative shrink-0 overflow-hidden rounded-[18px] ring-1 ring-black/10 ${className}`}
+      className={`relative shrink-0 overflow-hidden rounded-card ring-1 ring-black/10 ${className}`}
       style={{ width: w, aspectRatio: "9 / 16", background: SCENES[scene], boxShadow: "0 24px 48px -20px rgba(20,24,60,.55)", ...style }}
     >
       <div className="absolute left-1/2 top-[34%] h-[15%] w-[25%] -translate-x-1/2 rounded-full bg-white/35" />
-      <div className="absolute bottom-0 left-1/2 h-[36%] w-[64%] -translate-x-1/2 rounded-t-[999px] bg-white/25" />
+      <div className="absolute bottom-0 left-1/2 h-[36%] w-[64%] -translate-x-1/2 rounded-t-full bg-white/25" />
       {children}
     </div>
   );
@@ -86,14 +86,14 @@ function Phone({ w, scene, className = "", style, children }: { w: number; scene
 
 function Feature({ icon, title, desc, delay, beta }: { icon: React.ReactNode; title: string; desc: string; delay: number; beta?: string }) {
   return (
-    <div className="upd-rise flex gap-3.5 rounded-2xl border border-[var(--app-border)] bg-[var(--app-bg-2)] p-4" style={{ animationDelay: `${delay}s` }}>
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-indigo-500" style={{ background: "rgba(99,102,241,.12)" }}>{icon}</span>
+    <div className={cardClasses({ variant: "subtle", padding: "sm", className: "upd-rise flex gap-3.5" })} style={{ animationDelay: `${delay}s` }}>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-control bg-primary/10 text-primary">{icon}</span>
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2 text-[14.5px] font-semibold text-[var(--app-text)]">
+        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
           {title}
-          {beta && <span className="rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-500" style={{ background: "rgba(99,102,241,.14)" }}>{beta}</span>}
+          {beta && <Badge variant="neutral">{beta}</Badge>}
         </div>
-        <p className="mt-1 text-[13px] leading-relaxed text-[var(--app-text-muted)]">{desc}</p>
+        <p className="mt-1 text-sm leading-relaxed text-ink-muted">{desc}</p>
       </div>
     </div>
   );
@@ -137,31 +137,29 @@ export default function UpdateAnnounceModal() {
   return (
     <div className="fixed inset-0 z-[95] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="upd-title">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
-      <div className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`} onClick={close} />
+      <div className={`absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`} onClick={close} />
 
       <div
-        className={`relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-2xl transition-all duration-300 ${shown ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-[.97] opacity-0"}`}
+        className={`relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-card border border-line bg-surface shadow-2 transition-all duration-300 ${shown ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-[.97] opacity-0"}`}
       >
-        <button
-          onClick={close}
-          aria-label={t("dashboard.updateNov.later")}
-          className="absolute right-4 top-4 z-20 grid h-9 w-9 place-items-center rounded-full text-[var(--app-text-muted)] transition hover:bg-[var(--app-bg-2)] hover:text-[var(--app-text)]"
-        >
-          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
-        </button>
+        <div className="absolute right-4 top-4 z-20">
+          <Button variant="secondary" iconOnly onClick={close} aria-label={t("dashboard.updateNov.later")}>
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </Button>
+        </div>
 
         {/* ── Scène animée ── */}
-        <div className="relative overflow-hidden px-6 pt-9 sm:px-10" style={{ background: "linear-gradient(180deg, rgba(99,102,241,.10), transparent 85%)" }}>
-          <div className="upd-glow pointer-events-none absolute left-1/2 top-6 h-64 w-[520px] -translate-x-1/2 rounded-full blur-3xl" style={{ background: "radial-gradient(closest-side, rgba(129,140,248,.45), rgba(236,72,153,.18), transparent)" }} />
+        <div className="relative overflow-hidden px-6 pt-9 sm:px-10" style={{ background: "linear-gradient(180deg, rgb(var(--ds-primary-rgb) / 0.1), transparent 85%)" }}>
+          <div className="upd-glow pointer-events-none absolute left-1/2 top-6 h-64 w-[520px] -translate-x-1/2 rounded-full blur-3xl" style={{ background: "radial-gradient(closest-side, rgb(var(--ds-primary-rgb) / 0.4), rgb(var(--ds-accent-rgb) / 0.18), transparent)" }} />
 
           <div className="relative text-center">
-            <span className="upd-rise inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-bold uppercase tracking-wider text-indigo-500" style={{ background: "rgba(99,102,241,.14)" }}>
-              <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" /> {t("dashboard.updateNov.badge")}
-            </span>
-            <h2 id="upd-title" className="upd-rise mt-4 text-[28px] font-extrabold leading-tight tracking-tight text-[var(--app-text)] sm:text-[34px]" style={{ animationDelay: ".08s" }}>
+            <Badge variant="primary" dot className="upd-rise">
+              {t("dashboard.updateNov.badge")}
+            </Badge>
+            <h2 id="upd-title" className="upd-rise mt-4 text-3xl font-bold leading-tight tracking-tight text-ink sm:text-3xl" style={{ animationDelay: ".08s" }}>
               {t("dashboard.updateNov.title")}
             </h2>
-            <p className="upd-rise mx-auto mt-2.5 max-w-xl text-[15px] leading-relaxed text-[var(--app-text-muted)]" style={{ animationDelay: ".16s" }}>
+            <p className="upd-rise mx-auto mt-2.5 max-w-xl text-base leading-relaxed text-ink-muted" style={{ animationDelay: ".16s" }}>
               {t("dashboard.updateNov.lead")}
             </p>
           </div>
@@ -169,18 +167,18 @@ export default function UpdateAnnounceModal() {
           {/* Trois copies : au centre la démo (glisser + karaoké), autour deux copies au style différent */}
           <div className="relative mx-auto mt-6 flex h-[268px] items-end justify-center" aria-hidden>
             <Phone w={118} scene={1} className="upd-fan-l -mr-8 mb-3 origin-bottom">
-              <div className="upd-pop absolute left-1/2 top-[18%] w-max max-w-[84%] rounded-[10px] bg-[#111] px-2.5 py-1 text-center text-[9.5px] font-semibold leading-tight text-white" style={{ animationDelay: "1.2s" }}>
+              <div className="upd-pop absolute left-1/2 top-[18%] w-max max-w-[84%] rounded-field bg-ink px-2.5 py-1 text-center text-xs font-semibold leading-tight text-white" style={{ animationDelay: "1.2s" }}>
                 {t("dashboard.updateNov.demoCap2")}
               </div>
-              <div className="absolute bottom-[22%] left-1/2 -translate-x-1/2 text-[13px] font-extrabold uppercase text-white" style={{ WebkitTextStroke: "2px #000", paintOrder: "stroke fill" }}>{kara[kara.length - 1]}</div>
+              <div className="absolute bottom-[22%] left-1/2 -translate-x-1/2 text-sm font-bold uppercase text-white" style={{ WebkitTextStroke: "2px #000", paintOrder: "stroke fill" }}>{kara[kara.length - 1]}</div>
             </Phone>
 
             <Phone w={146} scene={0} className="upd-phone relative z-10">
               {/* repère d'aimantation au centre */}
-              <div className="upd-snap absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-pink-500/90" />
+              <div className="upd-snap absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-accent/90" />
               {/* caption qu'on déplace */}
               <div className="upd-drag absolute left-0 right-0">
-                <div className="upd-pop absolute left-1/2 w-max max-w-[82%] rounded-[7px] bg-white px-2.5 py-1.5 text-center text-[10.5px] font-semibold leading-tight text-[#111] shadow-sm ring-2 ring-pink-500/80" style={{ animationDelay: ".9s" }}>
+                <div className="upd-pop absolute left-1/2 w-max max-w-[82%] rounded-field bg-white px-2.5 py-1.5 text-center text-xs font-semibold leading-tight text-ink shadow-1 ring-2 ring-accent/80" style={{ animationDelay: ".9s" }}>
                   {t("dashboard.updateNov.demoCap1")}
                 </div>
               </div>
@@ -189,16 +187,16 @@ export default function UpdateAnnounceModal() {
                 <path d="M5 3l14 7-6 2-2 6L5 3z" fill="#fff" stroke="#111" strokeWidth="1.6" strokeLinejoin="round" />
               </svg>
               {/* sous-titres karaoké */}
-              <div className="upd-kara absolute bottom-[20%] left-1/2 flex -translate-x-1/2 gap-1 whitespace-nowrap text-[12.5px] font-extrabold uppercase text-white" style={{ WebkitTextStroke: "2.4px #000", paintOrder: "stroke fill" }}>
+              <div className="upd-kara absolute bottom-[20%] left-1/2 flex -translate-x-1/2 gap-1 whitespace-nowrap text-xs font-bold uppercase text-white" style={{ WebkitTextStroke: "2.4px #000", paintOrder: "stroke fill" }}>
                 {kara.map((w, i) => <span key={i} style={{ animationDelay: `${(i * 2.4) / kara.length}s` }}>{w}</span>)}
               </div>
             </Phone>
 
             <Phone w={118} scene={2} className="upd-fan-r -ml-8 mb-3 origin-bottom">
-              <div className="upd-pop absolute left-1/2 top-[18%] w-max max-w-[84%] px-2 py-0.5 text-center text-[10px] font-bold leading-tight text-[#111]" style={{ background: "#ffd84d", fontFamily: "Poppins, ui-sans-serif", animationDelay: "1.35s" }}>
+              <div className="upd-pop absolute left-1/2 top-[18%] w-max max-w-[84%] px-2 py-0.5 text-center text-xs font-bold leading-tight text-ink" style={{ background: "#ffd84d", fontFamily: "Poppins, ui-sans-serif", animationDelay: "1.35s" }}>
                 {t("dashboard.updateNov.demoCap3")}
               </div>
-              <div className="absolute bottom-[22%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[5px] px-1.5 py-0.5 text-[9px] font-semibold text-white" style={{ background: "#ff3b6b" }}>{t("dashboard.updateNov.demoKaraoke")}</div>
+              <div className="absolute bottom-[22%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-field px-1.5 py-0.5 text-xs font-semibold text-white" style={{ background: "#ff3b6b" }}>{t("dashboard.updateNov.demoKaraoke")}</div>
             </Phone>
           </div>
         </div>
@@ -210,26 +208,22 @@ export default function UpdateAnnounceModal() {
           </div>
 
           <div className="upd-rise mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4" style={{ animationDelay: ".85s" }}>
-            <Link
+            <Button
               href="/dashboard/videos/simple"
               onClick={() => { startUpdateTour("captions"); close(); }}
-              className="relative inline-flex items-center gap-2 overflow-hidden rounded-xl px-6 py-3 text-[14.5px] font-semibold text-white transition hover:brightness-110"
-              style={{ background: "linear-gradient(180deg,#6366F1,#4F46E5 55%,#4338CA)", boxShadow: "0 10px 28px -10px rgba(79,70,229,.8), inset 0 1px 0 rgba(255,255,255,.35)" }}
             >
-              <span className="upd-shine pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-white/25" />
               {t("dashboard.updateNov.cta")}
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
-            </Link>
+            </Button>
             {AI_DUP_OPEN && (
-              <Link
+              <Button
                 href="/dashboard/videos"
+                variant="secondary"
                 onClick={() => { startUpdateTour("aidup"); close(); }}
-                className="inline-flex items-center gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-5 py-3 text-[14px] font-semibold text-[var(--app-text)] transition hover:bg-[var(--app-bg-2)]"
               >
                 {t("dashboard.updateNov.cta2")}
-              </Link>
+              </Button>
             )}
-            <button onClick={close} className="px-2 py-2 text-[13px] font-medium text-[var(--app-text-faint)] transition hover:text-[var(--app-text-muted)]">
+            <button onClick={close} className="px-2 py-2 text-sm font-medium text-ink-muted transition hover:text-ink">
               {t("dashboard.updateNov.later")}
             </button>
           </div>

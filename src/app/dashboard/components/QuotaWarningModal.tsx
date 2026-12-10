@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "@/lib/i18n/context";
+import { Button } from "@/components/ui";
 
 /**
  * Gentle "you're approaching your limit" modal — SAME design as LimitReachedModal,
@@ -42,53 +43,33 @@ export default function QuotaWarningModal({
 
   const content = (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4"
-      style={{ background: "rgba(5,8,22,0.45)", backdropFilter: "blur(3px)" }}
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl px-9 py-8 text-center"
-        style={{
-          background: "var(--app-bg)",
-          border: "1px solid var(--app-border)",
-          boxShadow: "0 24px 70px rgba(0,0,0,0.55)",
-        }}
+        className="w-full max-w-xl rounded-card border border-line bg-surface px-9 py-8 text-center shadow-2"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Gauge icon — gentle heads-up */}
         <div
-          className="mx-auto mb-5 h-14 w-14 rounded-2xl flex items-center justify-center"
-          style={{
-            background: "linear-gradient(135deg, rgba(99,102,241,0.18), rgba(56,189,248,0.18))",
-            border: "1px solid rgba(99,102,241,0.30)",
-          }}
+          className="mx-auto mb-5 h-14 w-14 rounded-card flex items-center justify-center border border-primary/30 bg-primary/10 text-primary"
         >
-          <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="#A5B4FC" strokeWidth="1.7">
+          <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.7">
             <path d="M12 2a10 10 0 1 0 10 10" />
             <path d="M12 7v5l3 2" />
           </svg>
         </div>
 
-        <h2 className="text-2xl font-bold text-[var(--app-text)]">{t("dashboard.quotaWarn.title")}</h2>
-        <p className="mt-3 text-sm leading-relaxed text-[var(--app-text-muted)] max-w-md mx-auto">{body}</p>
+        <h2 className="text-2xl font-bold text-ink">{t("dashboard.quotaWarn.title")}</h2>
+        <p className="mt-3 text-sm leading-relaxed text-ink-muted max-w-md mx-auto">{body}</p>
 
         <div className="mt-8 flex gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 rounded-xl py-2.5 text-sm font-medium text-[var(--app-text-muted)] transition hover:text-[var(--app-text-muted)]"
-            style={{ background: "var(--app-surface)", border: "1px solid var(--app-border)" }}
-          >
+          <Button variant="secondary" fullWidth className="flex-1" onClick={onClose}>
             {t("dashboard.quotaWarn.continue")}
-          </button>
-          <button
-            type="button"
-            onClick={onUpgrade}
-            className="flex-1 rounded-xl py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
-            style={{ background: "linear-gradient(135deg,#6366F1,#38BDF8)", boxShadow: "0 6px 24px rgba(99,102,241,0.35)" }}
-          >
+          </Button>
+          <Button variant="special" fullWidth className="flex-1" onClick={onUpgrade}>
             {cta}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

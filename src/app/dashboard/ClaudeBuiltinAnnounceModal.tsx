@@ -13,8 +13,8 @@
  * rechargement ni un autre appareil ne la remontre.
  */
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useTranslation } from "@/lib/i18n/context";
+import { Badge, Button, Card } from "@/components/ui";
 import { markOnboardingSeen } from "./actions/onboarding";
 import { ANNONCE_CLAUDE_INTEGRE } from "@/lib/launch";
 
@@ -51,78 +51,70 @@ export default function ClaudeBuiltinAnnounceModal() {
   return (
     <div className="fixed inset-0 z-[95] flex items-center justify-center p-4" role="dialog" aria-modal="true">
       <div
-        className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-200 ${shown ? "opacity-100" : "opacity-0"}`}
+        className={`absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-200 ${shown ? "opacity-100" : "opacity-0"}`}
         onClick={close}
       />
 
       <div
-        className={`relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-2xl transition-all duration-200 ${shown ? "scale-100 opacity-100" : "scale-95 opacity-0"}`}
+        className={`relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-card border border-line bg-surface shadow-2 transition-all duration-200 ${shown ? "scale-100 opacity-100" : "scale-95 opacity-0"}`}
       >
         {/* Halo de marque */}
         <div
           className="pointer-events-none absolute inset-x-0 top-0 h-60"
-          style={{ background: "radial-gradient(640px 240px at 50% -40px, rgba(217,119,87,.20), transparent 70%)" }}
+          style={{ background: "radial-gradient(640px 240px at 50% -40px, rgb(var(--ds-accent-rgb) / 0.2), transparent 70%)" }}
         />
 
-        <button
-          onClick={close}
-          aria-label={t("dashboard.claudeBuiltin.later")}
-          className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full text-lg leading-none text-[var(--app-text-muted)] transition hover:bg-[var(--app-bg-2)] hover:text-[var(--app-text)]"
-        >
-          ✕
-        </button>
+        <div className="absolute right-4 top-4 z-10">
+          <Button variant="secondary" iconOnly onClick={close} aria-label={t("dashboard.claudeBuiltin.later")}>
+            ✕
+          </Button>
+        </div>
 
         <div className="relative px-6 pb-9 pt-10 sm:px-12">
           <div className="text-center">
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-bold uppercase tracking-wider"
-              style={{ background: "rgba(217,119,87,.14)", color: "#D97757" }}
-            >
+            <Badge variant="accent">
               ✨ {t("dashboard.claudeBuiltin.badge")}
-            </span>
+            </Badge>
 
             <div className="mt-5 flex items-center justify-center gap-4">
-              <span className="grid h-16 w-16 place-items-center rounded-2xl bg-white shadow-md">
+              <span className="grid h-16 w-16 place-items-center rounded-card bg-white shadow-1">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/claude-color.svg" alt="Claude" className="h-9 w-9" />
               </span>
-              <span className="text-3xl font-light text-[var(--app-text-faint)]">×</span>
-              <span
-                className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--app-bg-2)] shadow-md"
-                style={{ border: "1px solid var(--app-border)" }}
-              >
+              <span className="text-3xl font-normal text-ink-muted">×</span>
+              <span className="grid h-16 w-16 place-items-center rounded-card border border-line bg-canvas shadow-1">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/logo-mark.png" alt="DuupFlow" className="h-10 w-10 object-contain" />
               </span>
             </div>
 
-            <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-[var(--app-text)] sm:text-[34px]">
+            <h2 className="mt-5 text-3xl font-bold tracking-tight text-ink sm:text-3xl">
               {t("dashboard.claudeBuiltin.title")}
             </h2>
-            <p className="mx-auto mt-2.5 max-w-xl text-[15px] leading-relaxed text-[var(--app-text-muted)]">
+            <p className="mx-auto mt-2.5 max-w-xl text-base leading-relaxed text-ink-muted">
               {t("dashboard.claudeBuiltin.lead")}
             </p>
           </div>
 
           {/* Aperçu du chat : montre ce que ça change, en une image */}
-          <div className="mx-auto mt-7 max-w-xl rounded-2xl border border-[var(--app-border)] bg-[var(--app-bg-2)] p-4">
+          <div className="mx-auto mt-7 max-w-xl rounded-card border border-line bg-subtle p-4">
             <div className="flex justify-end">
-              <div className="max-w-[80%] rounded-2xl rounded-br-md bg-[var(--app-surface)] px-4 py-2.5 text-[13.5px] text-[var(--app-text)] shadow-sm">
+              <div className="max-w-[80%] rounded-card rounded-br-field bg-surface px-4 py-2.5 text-sm text-ink shadow-1">
                 {t("dashboard.claudeBuiltin.demoUser")}
               </div>
             </div>
             <div className="mt-3 flex items-start gap-2.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/claude-color.svg" alt="" className="mt-0.5 h-5 w-5 shrink-0" />
-              <div className="text-[13.5px] leading-relaxed text-[var(--app-text)]">
+              <div className="text-sm leading-relaxed text-ink">
                 {t("dashboard.claudeBuiltin.demoClaude")}
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {[1, 2, 3].map((n) => (
                     <span
                       key={n}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--app-text-muted)]"
+                      className="inline-flex items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted"
                     >
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-success" />
                       {t("dashboard.claudeBuiltin.demoVariant", { n })}
                     </span>
                   ))}
@@ -133,30 +125,24 @@ export default function ClaudeBuiltinAnnounceModal() {
 
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
             {points.map((p) => (
-              <div key={p.t} className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-bg-2)] px-4 py-4">
+              <Card key={p.t} variant="subtle" padding="sm">
                 <span className="text-2xl">{p.ic}</span>
-                <div className="mt-2 text-[14px] font-bold text-[var(--app-text)]">{p.t}</div>
-                <div className="mt-1 text-[12.5px] leading-snug text-[var(--app-text-faint)]">{p.d}</div>
-              </div>
+                <div className="mt-2 text-sm font-bold text-ink">{p.t}</div>
+                <div className="mt-1 text-xs leading-snug text-ink-muted">{p.d}</div>
+              </Card>
             ))}
           </div>
 
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-5">
-            <Link
+            <Button
               href="/dashboard/ai-editor"
               onClick={close}
-              className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white transition hover:brightness-110"
-              style={{ background: "#D97757", boxShadow: "0 6px 24px rgba(217,119,87,.35)" }}
             >
               {t("dashboard.claudeBuiltin.cta")}
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
-            </Link>
-            <button
-              onClick={close}
-              className="text-[13px] font-medium text-[var(--app-text-faint)] transition hover:text-[var(--app-text-muted)]"
-            >
+            </Button>
+            <Button variant="secondary" onClick={close}>
               {t("dashboard.claudeBuiltin.later")}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

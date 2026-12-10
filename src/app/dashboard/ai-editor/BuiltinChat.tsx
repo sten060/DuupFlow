@@ -87,7 +87,7 @@ function TokenPill({ allowance, label }: { allowance: Allowance; label: string }
   return (
     <span
       title={label}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold tabular-nums transition-colors ${flash ? "border-[var(--cc-accent)] text-[var(--cc-accent)]" : "border-[var(--cc-border)] text-[var(--cc-muted)]"}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors ${flash ? "border-[var(--cc-accent)] text-[var(--cc-accent)]" : "border-[var(--cc-border)] text-[var(--cc-muted)]"}`}
     >
       <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6" /><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
@@ -101,7 +101,7 @@ function TokenPill({ allowance, label }: { allowance: Allowance; label: string }
 function inline(s: string) {
   return s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((p, i) =>
     p.startsWith("**") && p.endsWith("**") ? <b key={i} className="font-semibold">{p.slice(2, -2)}</b>
-    : p.startsWith("`") && p.endsWith("`") && p.length > 1 ? <code key={i} className="rounded px-1 py-0.5 font-mono text-[0.85em]" style={{ background: "var(--cc-hover)" }}>{p.slice(1, -1)}</code>
+    : p.startsWith("`") && p.endsWith("`") && p.length > 1 ? <code key={i} className="rounded-field px-1 py-0.5 font-mono text-sm" style={{ background: "var(--cc-hover)" }}>{p.slice(1, -1)}</code>
     : p,
   );
 }
@@ -376,14 +376,14 @@ export default function BuiltinChat({ onActivity, visible = true }: { onActivity
       <div className="flex shrink-0 items-center justify-between gap-2 px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
           <Spark size={18} />
-          <span className="truncate text-[14px] font-semibold">{t("dashboard.aiEditor.chat.title")}</span>
+          <span className="truncate text-sm font-semibold">{t("dashboard.aiEditor.chat.title")}</span>
         </div>
         {!!lines?.length && (
           <button
             onClick={reset}
             disabled={busy}
             title={t("dashboard.aiEditor.chat.new")}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-[12.5px] text-[var(--cc-muted)] transition hover:bg-[var(--cc-hover)] hover:text-[var(--cc-text)] disabled:opacity-40"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-control px-2 py-1.5 text-xs text-[var(--cc-muted)] transition hover:bg-[var(--cc-hover)] hover:text-[var(--cc-text)] disabled:opacity-40"
           >
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
             {t("dashboard.aiEditor.chat.new")}
@@ -393,18 +393,18 @@ export default function BuiltinChat({ onActivity, visible = true }: { onActivity
 
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 pb-4 pt-2">
         {lines === null ? (
-          <div className="space-y-3 pt-4">{[0, 1].map((i) => <div key={i} className="h-10 rounded-xl animate-pulse" style={{ background: "var(--cc-hover)" }} />)}</div>
+          <div className="space-y-3 pt-4">{[0, 1].map((i) => <div key={i} className="h-10 rounded-control animate-pulse" style={{ background: "var(--cc-hover)" }} />)}</div>
         ) : lines.length === 0 && !busy ? (
           <div className="flex h-full flex-col items-center justify-center gap-5 pb-6 text-center">
             <Spark size={34} />
-            <p className="cc-serif text-[26px] leading-tight text-[var(--cc-text)]">{t("dashboard.aiEditor.chat.emptyTitle")}</p>
-            <p className="max-w-[300px] text-[13px] leading-relaxed text-[var(--cc-faint)]">{t("dashboard.aiEditor.chat.emptyLead")}</p>
+            <p className="cc-serif text-2xl leading-tight text-[var(--cc-text)]">{t("dashboard.aiEditor.chat.emptyTitle")}</p>
+            <p className="max-w-[300px] text-sm leading-relaxed text-[var(--cc-faint)]">{t("dashboard.aiEditor.chat.emptyLead")}</p>
             <div className="flex w-full flex-col gap-2">
               {(["ex1", "ex2", "ex3"] as const).map((k) => (
                 <button
                   key={k}
                   onClick={() => setDraft(t(`dashboard.aiEditor.chat.${k}`))}
-                  className="rounded-xl border border-[var(--cc-border)] px-3.5 py-2.5 text-left text-[13px] text-[var(--cc-muted)] transition hover:bg-[var(--cc-hover)] hover:text-[var(--cc-text)]"
+                  className="rounded-control border border-[var(--cc-border)] px-3.5 py-2.5 text-left text-sm text-[var(--cc-muted)] transition hover:bg-[var(--cc-hover)] hover:text-[var(--cc-text)]"
                 >
                   {t(`dashboard.aiEditor.chat.${k}`)}
                 </button>
@@ -420,18 +420,18 @@ export default function BuiltinChat({ onActivity, visible = true }: { onActivity
                     <div className="flex max-w-[85%] flex-wrap justify-end gap-1.5">
                       {g.images.map((src, j) => (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <a key={j} href={src} target="_blank" rel="noreferrer"><img src={src} alt="" className="h-20 w-20 rounded-xl border border-[var(--cc-border)] object-cover" /></a>
+                        <a key={j} href={src} target="_blank" rel="noreferrer"><img src={src} alt="" className="h-20 w-20 rounded-control border border-[var(--cc-border)] object-cover" /></a>
                       ))}
                     </div>
                   )}
-                  {g.text && <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-[14px] leading-relaxed" style={{ background: "var(--cc-user)" }}>{g.text}</div>}
+                  {g.text && <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-card px-4 py-2.5 text-sm leading-relaxed" style={{ background: "var(--cc-user)" }}>{g.text}</div>}
                 </div>
               ) : g.kind === "actions" ? (
-                <div key={i} className="rounded-xl border border-[var(--cc-border)] px-3.5 py-2.5">
+                <div key={i} className="rounded-control border border-[var(--cc-border)] px-3.5 py-2.5">
                   {g.tools.map((tool, j) => {
                     const running = busy && !live && lastIsActions && i === groups.length - 1 && j === g.tools.length - 1;
                     return (
-                      <div key={j} className="flex items-center gap-2.5 py-1 text-[12.5px] text-[var(--cc-muted)]">
+                      <div key={j} className="flex items-center gap-2.5 py-1 text-xs text-[var(--cc-muted)]">
                         {running ? (
                           <span className="h-3.5 w-3.5 shrink-0 rounded-full border-2 border-[var(--cc-border)] border-t-[var(--cc-accent)] animate-spin" />
                         ) : (
@@ -443,17 +443,17 @@ export default function BuiltinChat({ onActivity, visible = true }: { onActivity
                   })}
                 </div>
               ) : (
-                <div key={i} className="cc-serif text-[15px] leading-[1.65] text-[var(--cc-text)]"><Formatted text={g.text} /></div>
+                <div key={i} className="cc-serif text-base leading-relaxed text-[var(--cc-text)]"><Formatted text={g.text} /></div>
               ),
             )}
-            {live && <div className="cc-serif text-[15px] leading-[1.65] text-[var(--cc-text)]"><Formatted text={live} /></div>}
+            {live && <div className="cc-serif text-base leading-relaxed text-[var(--cc-text)]"><Formatted text={live} /></div>}
             {busy && !live && !lastIsActions && (
-              <div className="flex items-center gap-2 text-[12.5px] text-[var(--cc-faint)]" aria-live="polite">
+              <div className="flex items-center gap-2 text-xs text-[var(--cc-faint)]" aria-live="polite">
                 <Spark busy size={18} />{t(stopping ? "dashboard.aiEditor.chat.stopping" : "dashboard.aiEditor.chat.thinking")}
               </div>
             )}
             {stopped && !busy && (
-              <div className="flex items-center gap-2 text-[12.5px] text-[var(--cc-faint)]" aria-live="polite">
+              <div className="flex items-center gap-2 text-xs text-[var(--cc-faint)]" aria-live="polite">
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
                 {stopped.cancelled > 0 ? t("dashboard.aiEditor.chat.stoppedRenders", { n: stopped.cancelled }) : t("dashboard.aiEditor.chat.stopped")}
               </div>
@@ -462,7 +462,7 @@ export default function BuiltinChat({ onActivity, visible = true }: { onActivity
           </div>
         )}
         {error && (
-          <p className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-[13px] text-red-500">
+          <p className="mt-4 rounded-control border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger">
             {error.text}
             {(error.tokens || error.plan) && <> <Link href="/dashboard/abonnement" className="font-semibold underline">{error.plan ? t("dashboard.aiEditor.chat.seePlans") : t("dashboard.aiEditor.chat.buyTokens")}</Link></>}
           </p>
@@ -471,9 +471,9 @@ export default function BuiltinChat({ onActivity, visible = true }: { onActivity
 
       <div className="shrink-0 px-4 pb-3 pt-1">
         {long && !busy && (
-          <div className="mb-2 flex items-center gap-2.5 rounded-xl border border-[var(--cc-border)] px-3 py-2 text-[12px] leading-snug text-[var(--cc-muted)]" style={{ background: "var(--cc-hover)" }}>
+          <div className="mb-2 flex items-center gap-2.5 rounded-control border border-[var(--cc-border)] px-3 py-2 text-xs leading-snug text-[var(--cc-muted)]" style={{ background: "var(--cc-hover)" }}>
             <span className="flex-1">{t("dashboard.aiEditor.chat.longHint")}</span>
-            <button type="button" onClick={reset} className="shrink-0 rounded-lg px-2.5 py-1 text-[12px] font-semibold text-white transition hover:brightness-110" style={{ background: "var(--cc-accent)" }}>
+            <button type="button" onClick={reset} className="shrink-0 rounded-control px-2.5 py-1 text-xs font-semibold text-white transition hover:brightness-110" style={{ background: "var(--cc-accent)" }}>
               {t("dashboard.aiEditor.chat.new")}
             </button>
           </div>
@@ -482,17 +482,17 @@ export default function BuiltinChat({ onActivity, visible = true }: { onActivity
           onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragOver(true); } }}
           onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOver(false); }}
           onDrop={(e) => { e.preventDefault(); setDragOver(false); addImages(e.dataTransfer.files); }}
-          className={`rounded-2xl border bg-[var(--cc-input)] px-3.5 pb-2.5 pt-3 shadow-[0_2px_12px_rgba(0,0,0,0.06)] transition focus-within:border-[var(--cc-faint)] ${dragOver ? "border-[var(--cc-accent)] ring-2 ring-[var(--cc-accent)]/30" : "border-[var(--cc-border)]"}`}
+          className={`rounded-card border bg-[var(--cc-input)] px-3.5 pb-2.5 pt-3 shadow-1 transition focus-within:border-[var(--cc-faint)] ${dragOver ? "border-[var(--cc-accent)] ring-2 ring-[var(--cc-accent)]/30" : "border-[var(--cc-border)]"}`}
         >
           {/* Images jointes : vignettes + progression de l'envoi */}
           {!!attachments.length && (
             <div className="mb-2.5 flex flex-wrap gap-2">
               {attachments.map((a) => (
-                <div key={a.key} className="group relative h-14 w-14 overflow-hidden rounded-xl border border-[var(--cc-border)]">
+                <div key={a.key} className="group relative h-14 w-14 overflow-hidden rounded-control border border-[var(--cc-border)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={a.preview} alt="" className="h-full w-full object-cover" />
                   {(!a.id || a.failed) && (
-                    <span className={`absolute inset-0 grid place-items-center text-[13px] font-bold text-white ${a.failed ? "bg-red-600/70" : "bg-black/45"}`}>
+                    <span className={`absolute inset-0 grid place-items-center text-sm font-bold text-white ${a.failed ? "bg-danger/70" : "bg-black/45"}`}>
                       {a.failed ? "!" : `${a.progress}%`}
                     </span>
                   )}
@@ -517,7 +517,7 @@ export default function BuiltinChat({ onActivity, visible = true }: { onActivity
             placeholder={t("dashboard.aiEditor.chat.placeholder")}
             rows={1}
             maxLength={4000}
-            className="block max-h-48 min-h-[24px] w-full resize-none bg-transparent text-[14.5px] leading-6 text-[var(--cc-text)] outline-none placeholder:text-[var(--cc-faint)]"
+            className="block max-h-48 min-h-[24px] w-full resize-none bg-transparent text-sm leading-6 text-[var(--cc-text)] outline-none placeholder:text-[var(--cc-faint)]"
           />
           <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(e) => { addImages(e.target.files); e.target.value = ""; }} />
           <div className="mt-2 flex items-center justify-between gap-2">
@@ -527,7 +527,7 @@ export default function BuiltinChat({ onActivity, visible = true }: { onActivity
                 onClick={() => fileRef.current?.click()}
                 title={t("dashboard.aiEditor.chat.addImage")}
                 aria-label={t("dashboard.aiEditor.chat.addImage")}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--cc-muted)] transition hover:bg-[var(--cc-hover)] hover:text-[var(--cc-text)]"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-control text-[var(--cc-muted)] transition hover:bg-[var(--cc-hover)] hover:text-[var(--cc-text)]"
               >
                 <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
               </button>
@@ -546,7 +546,7 @@ export default function BuiltinChat({ onActivity, visible = true }: { onActivity
                 title={listening ? t("dashboard.aiEditor.chat.stopDictation") : t("dashboard.aiEditor.chat.dictate")}
                 aria-label={listening ? t("dashboard.aiEditor.chat.stopDictation") : t("dashboard.aiEditor.chat.dictate")}
                 aria-pressed={listening}
-                className={`grid h-8 w-8 place-items-center rounded-lg transition ${listening ? "animate-pulse bg-red-500 text-white" : "text-[var(--cc-muted)] hover:bg-[var(--cc-hover)] hover:text-[var(--cc-text)]"}`}
+                className={`grid h-8 w-8 place-items-center rounded-control transition ${listening ? "animate-pulse bg-danger text-white" : "text-[var(--cc-muted)] hover:bg-[var(--cc-hover)] hover:text-[var(--cc-text)]"}`}
               >
                 <svg viewBox="0 0 24 24" className="h-[17px] w-[17px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
               </button>
@@ -557,7 +557,7 @@ export default function BuiltinChat({ onActivity, visible = true }: { onActivity
               disabled={stopping}
               title={t("dashboard.aiEditor.chat.stop")}
               aria-label={t("dashboard.aiEditor.chat.stop")}
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--cc-text)] text-[var(--cc-input)] transition hover:opacity-85 disabled:opacity-40"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-control bg-[var(--cc-text)] text-[var(--cc-input)] transition hover:opacity-85 disabled:opacity-40"
             >
               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5" /></svg>
             </button>
@@ -566,7 +566,7 @@ export default function BuiltinChat({ onActivity, visible = true }: { onActivity
               onClick={() => void send()}
               disabled={busy || uploading || (!draft.trim() && !attachments.some((a) => a.id))}
               aria-label={t("dashboard.aiEditor.chat.send")}
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white transition hover:brightness-110 disabled:opacity-40"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-control text-white transition hover:brightness-110 disabled:opacity-40"
               style={{ background: "var(--cc-accent)" }}
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5" /><path d="m5 12 7-7 7 7" /></svg>
@@ -575,7 +575,7 @@ export default function BuiltinChat({ onActivity, visible = true }: { onActivity
             </span>
           </div>
         </div>
-        <p className="mt-2 text-center text-[11px] text-[var(--cc-faint)]">{t("dashboard.aiEditor.chat.disclaimer")}</p>
+        <p className="mt-2 text-center text-xs text-[var(--cc-faint)]">{t("dashboard.aiEditor.chat.disclaimer")}</p>
       </div>
     </aside>
   );

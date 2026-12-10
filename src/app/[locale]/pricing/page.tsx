@@ -4,8 +4,14 @@ import Link from "@/components/LocaleLink";
 import { useEffect, useRef, useState, Fragment } from "react";
 import { useTranslation } from "@/lib/i18n/context";
 import { NavPill, Footer, SmoothScroll } from "@/components/landing/shell";
+import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { cardClasses } from "@/components/ui/Card";
+import { PLAN_PRICES } from "@/lib/pricing-display";
+import ApiMcpCompare from "@/components/marketing/ApiMcpCompare";
 
-const G = "bg-gradient-to-r from-[#4f7bff] to-[#7c5cff] bg-clip-text text-transparent";
+/* Mot-clé en dégradé de marque (usage autorisé : un mot-clé de titre). */
+const G = "bg-brand-gradient bg-clip-text text-transparent";
 
 /* ─── Pricing FAQ keys ─── */
 const PRICING_FAQ_KEYS = [
@@ -50,16 +56,16 @@ function TestimonialsMarquee() {
 
       {/* Voiles de fondu sur les bords */}
       <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-24 sm:w-40 z-10"
-        style={{ background: "linear-gradient(90deg, #ffffff 0%, rgba(255,255,255,0) 100%)" }} />
+        style={{ background: "linear-gradient(90deg, var(--ds-bg) 0%, rgb(var(--ds-bg-rgb) / 0) 100%)" }} />
       <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-24 sm:w-40 z-10"
-        style={{ background: "linear-gradient(270deg, #ffffff 0%, rgba(255,255,255,0) 100%)" }} />
+        style={{ background: "linear-gradient(270deg, var(--ds-bg) 0%, rgb(var(--ds-bg-rgb) / 0) 100%)" }} />
 
       <div className="testimonials-track flex items-center gap-14 sm:gap-20" style={{ width: "max-content" }}>
         {/* Rendu deux fois pour une boucle sans couture */}
         {[...TESTIMONIAL_META, ...TESTIMONIAL_META].map((m, i) => (
           <div key={i} className="flex items-center gap-3.5 shrink-0">
             <img src={m.avatar} alt="" className="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover shrink-0" />
-            <p className="text-base sm:text-xl text-[#1a1a1a] whitespace-nowrap">
+            <p className="text-base sm:text-xl text-ink whitespace-nowrap">
               {t(m.key)}
             </p>
           </div>
@@ -73,7 +79,7 @@ function CheckIcon({ color }: { color: string }) {
   return (
     <div
       className="h-5 w-5 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-      style={{ background: `${color}20`, border: `1px solid ${color}40` }}
+      style={{ background: `color-mix(in srgb, ${color} 12%, transparent)`, border: `1px solid color-mix(in srgb, ${color} 25%, transparent)` }}
     >
       <svg className="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="3">
         <path d="M20 6 9 17l-5-5" />
@@ -86,7 +92,7 @@ function CheckIcon({ color }: { color: string }) {
 function AiEditorFeature() {
   const { t } = useTranslation();
   return (
-    <li className="flex items-start gap-3 text-sm font-medium text-[#1a1a1a]">
+    <li className="flex items-start gap-3 text-sm font-medium text-ink">
       <img src="/claude-color.svg" alt="Claude" className="h-5 w-5 object-contain shrink-0 mt-0.5" />
       {t("tarifs.featAiEditor")}
     </li>
@@ -98,15 +104,15 @@ function UniversalFeatures({ color }: { color: string }) {
   const { t } = useTranslation();
   return (
     <>
-      <li className="flex items-start gap-3 text-sm text-[#1a1a1a]">
+      <li className="flex items-start gap-3 text-sm text-ink">
         <img src="/app/icons8-google-drive-96.png" alt="Google Drive" className="h-5 w-5 object-contain shrink-0 mt-0.5" />
         {t("tarifs.featGoogleDrive")}
       </li>
-      <li className="flex items-start gap-3 text-sm text-[#1a1a1a]">
+      <li className="flex items-start gap-3 text-sm text-ink">
         <CheckIcon color={color} />
         {t("tarifs.featCompressor")}
       </li>
-      <li className="flex items-start gap-3 text-sm text-[#1a1a1a]">
+      <li className="flex items-start gap-3 text-sm text-ink">
         <CheckIcon color={color} />
         {t("tarifs.featScraper")}
       </li>
@@ -118,8 +124,8 @@ function UniversalFeatures({ color }: { color: string }) {
 function PlanIcon({ plan, color }: { plan: "solo" | "pro" | "agency"; color: string }) {
   return (
     <div
-      className="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl flex items-center justify-center shrink-0"
-      style={{ background: `${color}1F`, border: `1px solid ${color}3D` }}
+      className="h-11 w-11 sm:h-12 sm:w-12 rounded-card flex items-center justify-center shrink-0"
+      style={{ background: `color-mix(in srgb, ${color} 12%, transparent)`, border: `1px solid color-mix(in srgb, ${color} 24%, transparent)` }}
     >
       <svg className="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         {plan === "agency" ? (
@@ -155,9 +161,6 @@ type Plan = {
   desc: string;
   price: string;
   color: string;
-  btnShadow: string;
-  cardBorder: string;
-  btnBg: string;
   cta: string;
   note?: string;
   href: string;
@@ -167,12 +170,12 @@ type Plan = {
 };
 
 /* ─── Toggle Mensuel / Annuel ───
-   Réduction affichée : −29% (Solo 28€ · Pro 70€ · Agence 176€ — prix ronds),
-   facturée à l'année par Stripe (336 / 840 / 2 112 €).
+   Prix : src/lib/pricing-display.ts (affichage). Annuel −29 % arrondi :
+   Solo 28 € · Pro 70 € · Agence 141 € (336 / 840 / 1 692 € facturés par Stripe).
    Starter (19€) n'est plus vendu : ses abonnés actuels le gardent, mais il
    n'apparaît plus ici. */
-const MONTHLY_NUM: Record<string, number> = { solo: 39, pro: 99, agency: 249 };
-const YEARLY_NUM: Record<string, number> = { solo: 28, pro: 70, agency: 176 };
+const MONTHLY_NUM: Record<string, number> = { solo: PLAN_PRICES.solo.monthly, pro: PLAN_PRICES.pro.monthly, agency: PLAN_PRICES.agency.monthly };
+const YEARLY_NUM: Record<string, number> = { solo: PLAN_PRICES.solo.yearlyPerMonth, pro: PLAN_PRICES.pro.yearlyPerMonth, agency: PLAN_PRICES.agency.yearlyPerMonth };
 
 /* Compteur animé : quand la cible change (switch mensuel ↔ annuel), la valeur
    file vers la nouvelle en ~0,5s avec une décélération douce. */
@@ -214,21 +217,18 @@ function AnimatedPrice({ amount, locale }: { amount: number; locale: string }) {
 
 function BillingToggle({ yearly, onChange }: { yearly: boolean; onChange: (v: boolean) => void }) {
   const { t } = useTranslation();
-  const base = "rounded-full px-5 py-2 text-sm font-semibold transition";
+  const base = "rounded-control px-5 py-2 text-sm font-semibold transition";
   return (
     <div className="-mt-6 mb-9 flex justify-center">
-      <div className="inline-flex items-center gap-1 rounded-full border border-black/10 bg-[#f6f7f9] p-1">
+      <div className="inline-flex items-center gap-1 rounded-control border border-line bg-subtle p-1">
         <button type="button" onClick={() => onChange(false)}
-          className={`${base} ${yearly ? "text-[#605f5f] hover:text-[#1a1a1a]" : "bg-white text-[#1a1a1a] shadow-[0_2px_8px_rgba(20,40,90,0.10)]"}`}>
+          className={`${base} ${yearly ? "text-ink-muted hover:text-ink" : "bg-surface text-ink shadow-1"}`}>
           {t("tarifs.billingMonthly")}
         </button>
         <button type="button" onClick={() => onChange(true)}
-          className={`${base} inline-flex items-center gap-2 ${yearly ? "bg-white text-[#1a1a1a] shadow-[0_2px_8px_rgba(20,40,90,0.10)]" : "text-[#605f5f] hover:text-[#1a1a1a]"}`}>
+          className={`${base} inline-flex items-center gap-2 ${yearly ? "bg-surface text-ink shadow-1" : "text-ink-muted hover:text-ink"}`}>
           {t("tarifs.billingYearly")}
-          <span className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white"
-            style={{ background: "linear-gradient(90deg,#4f7bff,#7c5cff)" }}>
-            {t("tarifs.yearlyBadge")}
-          </span>
+          <Badge variant="success">{t("tarifs.yearlyBadge")}</Badge>
         </button>
       </div>
     </div>
@@ -274,6 +274,7 @@ function PricingCards({ yearly }: { yearly: boolean }) {
     t("tarifs.agencyFeature2"),
     t("tarifs.featWorkspacesAgency"),
     t("tarifs.agencyOnboarding"),
+    t("tarifs.agencySupport"),
   ];
 
   const plans: Plan[] = [
@@ -281,11 +282,8 @@ function PricingCards({ yearly }: { yearly: boolean }) {
       id: "solo",
       name: t("tarifs.planSolo"),
       desc: t("tarifs.soloDesc"),
-      price: "39€",
-      color: "#A78BFA",
-      btnShadow: "0 16px 30px -8px rgba(124,58,237,0.55), 0 6px 12px -4px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.28)",
-      cardBorder: "1px solid rgba(255,255,255,0.09)",
-      btnBg: "linear-gradient(135deg,#7C3AED,#6366F1)",
+      price: `${PLAN_PRICES.solo.monthly}€`,
+      color: "var(--ds-accent)",
       cta: t("tarifs.commencer"),
       href: "/register?plan=solo",
       demoHref: "/demo-request?plan=solo",
@@ -296,11 +294,8 @@ function PricingCards({ yearly }: { yearly: boolean }) {
       id: "pro",
       name: t("tarifs.planPro"),
       desc: t("tarifs.proDesc"),
-      price: "99€",
-      color: "#818CF8",
-      btnShadow: "0 16px 30px -8px rgba(56,189,248,0.45), 0 6px 12px -4px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.28)",
-      cardBorder: "1.5px solid rgba(99,102,241,0.35)",
-      btnBg: "linear-gradient(135deg,#4f7bff,#7c5cff)",
+      price: `${PLAN_PRICES.pro.monthly}€`,
+      color: "var(--ds-primary)",
       cta: t("tarifs.commencer"),
       href: "/register?plan=pro",
       demoHref: "/demo-request?plan=pro",
@@ -311,11 +306,8 @@ function PricingCards({ yearly }: { yearly: boolean }) {
       id: "agency",
       name: t("tarifs.planAgency"),
       desc: t("tarifs.agencyDesc"),
-      price: "249€",
-      color: "#F59E0B",
-      btnShadow: "0 16px 30px -8px rgba(245,158,11,0.45), 0 6px 12px -4px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.28)",
-      cardBorder: "1px solid rgba(0,0,0,0.08)",
-      btnBg: "linear-gradient(135deg,#F59E0B,#EA580C)",
+      price: `${PLAN_PRICES.agency.monthly}€`,
+      color: "var(--ds-primary)",
       cta: t("tarifs.commencer"),
       href: "/register?plan=agency",
       demoHref: "/demo-request?plan=agency",
@@ -329,56 +321,47 @@ function PricingCards({ yearly }: { yearly: boolean }) {
       {plans.map((p) => (
         <div
           key={p.id}
-          className="relative rounded-3xl flex flex-col"
-          style={{
-            background: "#ffffff",
-            border: p.cardBorder,
-            boxShadow: "0 24px 50px -24px rgba(20,40,90,0.14)",
-          }}
+          className={cardClasses({ variant: p.popular ? "featured" : "default", padding: "none", className: "relative flex flex-col" })}
         >
-          {/* Popular badge — large, tilted, overflowing the top-right edge (screen-2 style) */}
+          {/* Plan mis en avant : pastille « accent » posée sur le bord haut. */}
           {p.popular && (
-            <div className="absolute -top-4 -right-3 sm:-right-4 z-20 rotate-[10deg]">
-              <span
-                className="inline-block rounded-2xl px-4 sm:px-5 py-2 text-sm sm:text-base font-bold text-white"
-                style={{
-                  background: "linear-gradient(135deg,#4f7bff,#7c5cff)",
-                  boxShadow: "0 12px 24px -6px rgba(56,189,248,0.55), 0 4px 10px -2px rgba(0,0,0,0.5)",
-                }}
-              >
-                {t("tarifs.mostPopular")}
-              </span>
+            <div className="absolute -top-3.5 left-1/2 z-20 -translate-x-1/2">
+              <Badge variant="accent" className="bg-surface shadow-1 ring-1 ring-accent/30">{t("tarifs.mostPopular")}</Badge>
             </div>
           )}
 
           <div className="relative z-10 p-5 sm:p-8 flex flex-col flex-1">
             {/* Icon + title + subtitle + price */}
             <PlanIcon plan={p.id} color={p.color} />
-            <h3 className="mt-5 text-lg sm:text-xl font-bold text-[#1a1a1a]">{p.name}</h3>
-            <p className="text-[#8a8a8a] text-sm mt-1">{p.desc}</p>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <h3 className="text-xl font-bold text-ink">{p.name}</h3>
+              {/* L'argument clé du Pro : l'API Cloud + MCP incluse dès 99 €. */}
+              {p.id === "pro" && <Badge variant="primary">{t("tarifs.proApiBadge")}</Badge>}
+            </div>
+            <p className="text-ink-muted text-sm mt-1">{p.desc}</p>
             <div className="mt-4 mb-6">
               <div className="flex items-baseline gap-1.5">
-                <span className="text-4xl sm:text-5xl font-bold text-[#1a1a1a]">
+                <span className="text-4xl font-bold text-ink">
                   <AnimatedPrice amount={yearly ? YEARLY_NUM[p.id] : MONTHLY_NUM[p.id]} locale={locale} />
                 </span>
-                <span className="text-[#8a8a8a] text-sm">{t("tarifs.perMonth")}</span>
-                {yearly && <span className="text-[#b0b0b0] text-lg line-through">{p.price}</span>}
+                <span className="text-ink-muted text-sm">{t("tarifs.perMonth")}</span>
+                {yearly && <span className="text-lg text-ink-muted line-through">{p.price}</span>}
               </div>
               {yearly && (
-                <p className="mt-1.5 text-xs text-[#8a8a8a]">{t("tarifs.yearlyFreeMonth")}</p>
+                <p className="mt-1.5 text-xs text-ink-muted">{t("tarifs.yearlyFreeMonth")}</p>
               )}
             </div>
 
-            {/* Primary CTA — raised/embossed relief, sits above the feature list */}
-            <Link
+            {/* CTA : le plan mis en avant porte le seul bouton « special » de la grille. */}
+            <Button
               href={yearly ? `${p.href}&billing=yearly` : p.href}
-              className="w-full flex items-center justify-center rounded-2xl py-4 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:brightness-105"
-              style={{ background: p.btnBg, boxShadow: p.btnShadow }}
+              variant={p.popular ? "special" : "primary"}
+              fullWidth
             >
               {p.cta}
-            </Link>
+            </Button>
             {p.note && (
-              <p className="mt-2.5 text-center text-xs text-[#8a8a8a]">{p.note}</p>
+              <p className="mt-2.5 text-center text-xs text-ink-muted">{p.note}</p>
             )}
 
             {/* Features */}
@@ -386,7 +369,7 @@ function PricingCards({ yearly }: { yearly: boolean }) {
               {p.id === "solo" && <AiEditorFeature />}
               {p.features.map((f, i) => (
                 <Fragment key={i}>
-                  <li className="flex items-start gap-3 text-sm text-[#1a1a1a]">
+                  <li className="flex items-start gap-3 text-sm text-ink">
                     <CheckIcon color={p.color} />
                     {f}
                   </li>
@@ -400,12 +383,9 @@ function PricingCards({ yearly }: { yearly: boolean }) {
             </ul>
 
             {/* Secondary — personalized demo */}
-            <Link
-              href={p.demoHref}
-              className="mt-7 w-full flex items-center justify-center rounded-2xl py-3 text-sm font-medium text-[#605f5f] hover:text-[#1a1a1a] transition border border-black/10 hover:border-black/10 hover:bg-[#f6f7f9]"
-            >
+            <Button href={p.demoHref} variant="secondary" fullWidth className="mt-7">
               {t("tarifs.demoPerso")}
-            </Link>
+            </Button>
           </div>
         </div>
       ))}
@@ -416,11 +396,8 @@ function PricingCards({ yearly }: { yearly: boolean }) {
 /* ─── Plans comparison table (Gaating-style) ─── */
 function CmpCheck() {
   return (
-    <span
-      className="inline-flex h-6 w-6 items-center justify-center rounded-full shrink-0"
-      style={{ background: "linear-gradient(135deg,#4f7bff,#7c5cff)" }}
-    >
-      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="#fff" strokeWidth="3">
+    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full shrink-0 bg-primary text-white">
+      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
         <path d="M20 6 9 17l-5-5" />
       </svg>
     </span>
@@ -467,7 +444,7 @@ function PlansComparison({ yearly }: { yearly: boolean }) {
     {
       label: t("tarifs.cmpGroupTeam"),
       rows: [
-        { label: t("tarifs.cmpRowMembers"), values: [false, t("tarifs.cmpMembers3"), t("tarifs.cmpMembers10")] },
+        { label: t("tarifs.cmpRowMembers"), values: [false, t("tarifs.cmpMembers3"), t("tarifs.cmpMembers10")] /* clé historique : affiche « 7 membres » */ },
         { label: t("tarifs.cmpRowWorkspaces"), values: [false, "2", "15"] },
         { label: t("tarifs.cmpRowRoles"), values: [false, true, true] },
         { label: t("tarifs.cmpRowAdminView"), values: [false, true, true] },
@@ -479,7 +456,7 @@ function PlansComparison({ yearly }: { yearly: boolean }) {
       rows: [
         { label: t("tarifs.cmpRowSupportEmail"), values: [true, true, true] },
         { label: t("tarifs.cmpRowSupportTelegram"), values: [true, true, true] },
-        { label: t("tarifs.cmpRowSupportPriority"), values: [false, true, true] },
+        { label: t("tarifs.cmpRowSupportPriority"), values: [false, false, true] },
         { label: t("tarifs.cmpRowOnboarding"), values: [false, false, true] },
       ],
     },
@@ -487,16 +464,16 @@ function PlansComparison({ yearly }: { yearly: boolean }) {
 
   /* Prix et CTA identiques aux cartes pricing du haut de page */
   const plans = [
-    { id: "solo",    name: t("tarifs.cmpColSolo"),    href: "/register?plan=solo",    btnBg: "linear-gradient(135deg,#7C3AED,#6366F1)" },
-    { id: "pro",     name: t("tarifs.cmpColPro"),     href: "/register?plan=pro",     btnBg: "linear-gradient(135deg,#4f7bff,#7c5cff)" },
-    { id: "agency",  name: t("tarifs.cmpColAgency"),  href: "/register?plan=agency",  btnBg: "linear-gradient(135deg,#F59E0B,#EA580C)" },
+    { id: "solo", name: t("tarifs.cmpColSolo"), href: "/register?plan=solo" },
+    { id: "pro", name: t("tarifs.cmpColPro"), href: "/register?plan=pro" },
+    { id: "agency", name: t("tarifs.cmpColAgency"), href: "/register?plan=agency" },
   ].map((p) => (yearly ? { ...p, href: `${p.href}&billing=yearly` } : p));
   const cols = "grid grid-cols-[minmax(0,1.7fr)_repeat(3,minmax(0,1fr))]";
 
   const cell = (v: string | boolean) => {
     if (v === true) return <CmpCheck />;
-    if (v === false) return <span className="text-[#9aa2b2]">—</span>;
-    return <span className="text-xs sm:text-sm text-[#1a1a1a] font-medium text-center">{v}</span>;
+    if (v === false) return <span className="text-ink-muted">—</span>;
+    return <span className="text-xs sm:text-sm text-ink font-medium text-center">{v}</span>;
   };
 
   return (
@@ -504,10 +481,10 @@ function PlansComparison({ yearly }: { yearly: boolean }) {
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="text-center mb-10 sm:mb-14">
-          <h2 className="text-3xl sm:text-5xl md:text-[3.5rem] font-light tracking-tight text-[#1a1a1a] leading-[1.05]">
+          <h2 className="text-3xl font-semibold text-ink">
             {t("tarifs.cmpTitle")}
           </h2>
-          <p className="text-[#605f5f] text-sm sm:text-lg mt-4 max-w-xl mx-auto leading-relaxed">
+          <p className="text-ink-muted text-sm sm:text-lg mt-4 max-w-xl mx-auto leading-relaxed">
             {t("tarifs.cmpSubtitle")}
           </p>
         </div>
@@ -516,36 +493,32 @@ function PlansComparison({ yearly }: { yearly: boolean }) {
             top-0 + grand padding haut : le fond blanc monte jusqu'en haut du
             viewport et masque les lignes du tableau qui passent derrière la
             nav flottante (sinon on les voit défiler autour de la pilule). */}
-        <div className={`${cols} sticky top-0 z-30 items-end pt-24 sm:pt-28 pb-2`} style={{ background: "#ffffff" }}>
-          <div className="py-4 text-sm font-semibold text-[#1a1a1a]">{t("tarifs.cmpFeature")}</div>
+        <div className={`${cols} sticky top-0 z-30 items-end bg-canvas pt-24 sm:pt-28 pb-2`}>
+          <div className="py-4 text-sm font-semibold text-ink">{t("tarifs.cmpFeature")}</div>
           {plans.map((p, i) => (
             <div key={i} className="py-4 flex flex-col items-center gap-2 text-center">
-              <span className="text-base sm:text-xl font-bold text-[#1a1a1a]">{p.name}</span>
-              <span className="text-xs sm:text-sm text-[#8a8a8a]">
-                <span className="font-semibold text-[#1a1a1a]">
+              <span className="text-base sm:text-xl font-bold text-ink">{p.name}</span>
+              <span className="text-xs sm:text-sm text-ink-muted">
+                <span className="font-semibold text-ink">
                   <AnimatedPrice amount={yearly ? YEARLY_NUM[p.id] : MONTHLY_NUM[p.id]} locale={locale} />
                 </span>{" "}
                 {t("tarifs.perMonth")}
               </span>
-              <Link
-                href={p.href}
-                className="mt-1 hidden sm:inline-flex items-center justify-center rounded-xl px-5 py-2 text-xs sm:text-sm font-semibold text-white transition hover:brightness-105"
-                style={{ background: p.btnBg }}
-              >
+              <Button href={p.href} variant={p.id === "pro" ? "primary" : "secondary"} className="mt-1 hidden sm:inline-flex">
                 {t("tarifs.commencer")}
-              </Link>
+              </Button>
             </div>
           ))}
         </div>
-        <div className="h-px" style={{ background: "rgba(0,0,0,0.10)" }} />
+        <div className="h-px bg-line" />
 
         {/* Groups */}
         {groups.map((g, gi) => (
           <div key={gi}>
-            <div className="pt-7 pb-1 text-[11px] font-semibold tracking-[0.15em] uppercase text-[#8a8a8a]">{g.label}</div>
+            <div className="pt-7 pb-1 text-xs font-semibold tracking-[0.15em] uppercase text-ink-muted">{g.label}</div>
             {g.rows.map((row, ri) => (
-              <div key={ri} className={`${cols} items-center border-t border-black/10 hover:bg-[#f6f7f9] transition-colors`}>
-                <div className="py-4 pr-3 text-xs sm:text-sm text-[#605f5f] leading-snug flex items-center gap-2">
+              <div key={ri} className={`${cols} items-center border-t border-line hover:bg-subtle transition-colors`}>
+                <div className="py-4 pr-3 text-xs sm:text-sm text-ink-muted leading-snug flex items-center gap-2">
                   {row.logo && <img src={row.logo} alt="" className="h-4 w-4 object-contain shrink-0" />}
                   {row.label}
                 </div>
@@ -567,33 +540,29 @@ function PricingFAQ() {
   const pricingFaqs = PRICING_FAQ_KEYS.map((f) => ({ q: t(f.qKey), a: t(f.aKey) }));
   return (
     <section className="relative overflow-hidden">
-      {/* Dark blue background */}
-      <div className="absolute inset-0 -z-10" style={{ background: "linear-gradient(180deg,#f6f7f9 0%,#eef2fb 50%,#f6f7f9 100%)" }} />
-      <div className="absolute top-1/3 left-1/4 w-[500px] h-[400px] rounded-full pointer-events-none -z-10"
-        style={{ background: "rgba(99,102,241,0.10)", filter: "blur(90px)" }} />
-      <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[350px] rounded-full pointer-events-none -z-10"
-        style={{ background: "rgba(56,189,248,0.07)", filter: "blur(90px)" }} />
+      {/* Fond discret de section */}
+      <div className="absolute inset-0 -z-10 bg-subtle" />
 
       <div className="px-6 pb-36">
         <div className="max-w-5xl mx-auto pt-20">
           <div className="grid md:grid-cols-[2fr_3fr] gap-16">
             <div className="md:sticky md:top-28 self-start">
-              <p className="text-xs font-semibold tracking-[0.15em] uppercase text-[#4f7bff] mb-3">FAQ</p>
-              <h2 className="text-3xl md:text-4xl font-semibold text-[#1a1a1a] tracking-tight leading-[1.1]">{t("tarifs.faqTitle")}</h2>
-              <p className="text-[#605f5f] text-sm mt-4 leading-relaxed">
+              <p className="text-xs font-semibold tracking-[0.15em] uppercase text-primary mb-3">FAQ</p>
+              <h2 className="text-3xl font-semibold text-ink">{t("tarifs.faqTitle")}</h2>
+              <p className="text-ink-muted text-sm mt-4 leading-relaxed">
                 {t("tarifs.faqSubtitle")}
               </p>
             </div>
-            <div className="divide-y divide-white/[0.08]">
+            <div className="divide-y divide-line">
               {pricingFaqs.map((faq, i) => (
                 <div key={i}>
                   <button
                     onClick={() => setOpen(open === i ? null : i)}
-                    className="w-full flex items-center justify-between gap-4 py-5 text-left text-sm font-medium text-[#1a1a1a] hover:text-[#1a1a1a] transition"
+                    className="w-full flex items-center justify-between gap-4 py-5 text-left text-sm font-medium text-ink hover:text-ink transition"
                   >
                     <span>{faq.q}</span>
                     <span
-                      className="shrink-0 h-6 w-6 rounded-full border border-black/10 flex items-center justify-center text-[#605f5f] transition-transform"
+                      className="shrink-0 h-6 w-6 rounded-full border border-line flex items-center justify-center text-ink-muted transition-transform"
                       style={{ transform: open === i ? "rotate(45deg)" : "rotate(0deg)" }}
                     >
                       <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
@@ -602,7 +571,7 @@ function PricingFAQ() {
                     </span>
                   </button>
                   {open === i && (
-                    <div className="pb-5 text-sm text-[#605f5f] leading-relaxed">{faq.a}</div>
+                    <div className="pb-5 text-sm text-ink-muted leading-relaxed">{faq.a}</div>
                   )}
                 </div>
               ))}
@@ -615,22 +584,22 @@ function PricingFAQ() {
 }
 
 export default function TarifsPage() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   // Annuel par défaut : c'est l'offre qu'on veut mettre en avant.
   const [yearly, setYearly] = useState(true);
   return (
-    <div className="lunera min-h-screen bg-white text-[#1a1a1a]">
+    <div className="lunera min-h-screen bg-canvas text-ink">
       <SmoothScroll />
       <NavPill />
       {/* ── HERO ── */}
       <section className="flex flex-col items-center text-center px-6 pt-36 pb-16 sm:pt-44">
-        <h1 className="text-3xl sm:text-5xl md:text-[3.5rem] font-bold tracking-tight text-[#1a1a1a] mb-4 leading-[1.08]">
+        <h1 className="text-4xl font-semibold text-ink mb-4">
           {t("tarifs.title")}
         </h1>
-        <p className="text-[#605f5f] text-sm sm:text-lg max-w-lg mb-3">
+        <p className="text-ink-muted text-sm sm:text-lg max-w-lg mb-3">
           {t("tarifs.subtitle")}
         </p>
-        <p className="text-sm text-[#8a8a8a] mb-2">
+        <p className="text-sm text-ink-muted mb-2">
           {t("tarifs.forCreators")}{" "}
           <span className={G + " font-semibold"}>{t("tarifs.creators")}</span>
           {" "}{t("tarifs.and")}{" "}
@@ -642,6 +611,9 @@ export default function TarifsPage() {
       <section className="px-6 pb-24">
         <BillingToggle yearly={yearly} onChange={setYearly} />
         <PricingCards yearly={yearly} />
+
+        {/* Comparaison MetaGhost : API Cloud + MCP dès 99 € ici, 199 $ chez MetaGhost. */}
+        <ApiMcpCompare lang={locale === "en" ? "en" : "fr"} className="mx-auto mt-10 max-w-3xl" />
 
         {/* Pastille YouTube — lien vers la vidéo de présentation, flotte doucement */}
         <div className="mt-8 flex justify-center">
@@ -655,20 +627,15 @@ export default function TarifsPage() {
             href="https://www.youtube.com/watch?v=FX29sadV_2g"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2.5 rounded-full border border-black/10 bg-[#f6f7f9] px-4 py-2 text-sm transition hover:bg-[#eef0f4]"
+            className="inline-flex items-center gap-2.5 rounded-control border border-line bg-surface px-4 py-2 text-sm shadow-1 transition hover:border-line-strong"
             style={{ animation: "yt-badge-float 3.2s ease-in-out infinite" }}
           >
-            <span
-              className="rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white"
-              style={{ background: "linear-gradient(90deg,#4f7bff,#7c5cff)" }}
-            >
-              {t("tarifs.ytBadgeNew")}
-            </span>
+            <Badge variant="accent">{t("tarifs.ytBadgeNew")}</Badge>
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" className="shrink-0" fill="#FF0000">
               <path d="M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#FF0000" />
               <path d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#ffffff" />
             </svg>
-            <span className="font-medium text-[#1a1a1a]">{t("tarifs.ytBadge")}</span>
+            <span className="font-medium text-ink">{t("tarifs.ytBadge")}</span>
           </a>
         </div>
 

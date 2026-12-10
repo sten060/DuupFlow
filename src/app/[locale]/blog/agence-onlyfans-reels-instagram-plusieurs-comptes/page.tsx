@@ -125,7 +125,7 @@ type Block =
   | { t: "ol"; items: string[] }
   | { t: "callout"; n: 0 | 1 | 2 };
 
-const LINK = 'class="text-[#4f7bff] hover:text-[#4f7bff] underline underline-offset-2"';
+const LINK = 'class="text-primary hover:underline underline-offset-2"';
 const IG_ARTICLE = {
   fr: publicPath("fr", "/blog/instagram-contenus-non-originaux"),
   en: publicPath("en", "/blog/instagram-contenus-non-originaux"),
@@ -339,15 +339,15 @@ const BODY: Record<"fr" | "en", Block[]> = {
 function renderBlock(b: Block, i: number, lang: "fr" | "en") {
   switch (b.t) {
     case "lead":
-      return <p key={i} className="text-lg md:text-xl text-[#1a1a1a] leading-relaxed" dangerouslySetInnerHTML={{ __html: b.html }} />;
+      return <p key={i} className="text-lg md:text-xl text-ink leading-relaxed" dangerouslySetInnerHTML={{ __html: b.html }} />;
     case "p":
       return <p key={i} dangerouslySetInnerHTML={{ __html: b.html }} />;
     case "h2":
-      return <h2 key={i} id={b.id} className="pt-6 text-2xl md:text-3xl font-bold tracking-tight text-[#1a1a1a]" dangerouslySetInnerHTML={{ __html: b.html }} />;
+      return <h2 key={i} id={b.id} className="pt-6 text-2xl md:text-3xl font-bold tracking-tight text-ink" dangerouslySetInnerHTML={{ __html: b.html }} />;
     case "ul":
-      return <ul key={i} className="list-disc list-outside space-y-2 pl-6 marker:text-[#4f7bff]/70">{b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: it }} />)}</ul>;
+      return <ul key={i} className="list-disc list-outside space-y-2 pl-6 marker:text-primary/70">{b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: it }} />)}</ul>;
     case "ol":
-      return <ol key={i} className="list-decimal list-outside space-y-2 pl-6 marker:text-[#4f7bff]/70 marker:font-semibold">{b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: it }} />)}</ol>;
+      return <ol key={i} className="list-decimal list-outside space-y-2 pl-6 marker:text-primary/70 marker:font-semibold">{b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: it }} />)}</ol>;
     case "callout": {
       const c = CTA[lang][b.n];
       return <CtaCallout key={i} className="my-4" title={c.title} text={c.text} button={c.button} />;
@@ -387,38 +387,38 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
 
       <main className="px-6 py-12 md:py-16">
-        <div className="max-w-6xl mx-auto grid grid-cols-12 gap-y-10 lg:gap-x-14">
+        <div className="max-w-7xl mx-auto grid grid-cols-12 gap-y-10 lg:gap-x-20 xl:gap-x-24">
           <article className="col-span-12 lg:col-span-8 [&_h2]:scroll-mt-28 [&_h3]:scroll-mt-28">
-            <nav className="text-xs text-[#8a8a8a] mb-6" aria-label="Breadcrumb">
-              <Link href="/blog" className="hover:text-[#3f4453] transition">Blog</Link>
-              <span className="mx-2 text-[#8a8a8a]">/</span>
-              <span className="text-[#3f4453]">{crumb}</span>
+            <nav className="text-xs text-ink-muted mb-6" aria-label="Breadcrumb">
+              <Link href="/blog" className="hover:text-ink transition">Blog</Link>
+              <span className="mx-2 text-ink-muted">/</span>
+              <span className="text-ink-muted">{crumb}</span>
             </nav>
 
             <header className="mb-10">
-              <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight">{META[lang].h1}</h1>
-              <div className="mt-5 flex flex-wrap items-center gap-3 text-xs uppercase tracking-wider text-[#8a8a8a]">
+              <h1 className="text-3xl md:text-4xl font-bold tracking-tight leading-tight">{META[lang].h1}</h1>
+              <div className="mt-5 flex flex-wrap items-center gap-3 text-xs uppercase tracking-wider text-ink-muted">
                 <time dateTime={PUBLISHED_AT}>{dateLabel}</time>
-                <span className="text-[#8a8a8a]">•</span>
+                <span className="text-ink-muted">•</span>
                 <span className="normal-case tracking-normal">{AUTHOR}</span>
-                <span className="text-[#8a8a8a]">•</span>
+                <span className="text-ink-muted">•</span>
                 <span>{READING[lang]} {read}</span>
-                <span className="text-[#8a8a8a]">•</span>
+                <span className="text-ink-muted">•</span>
                 <span>{tag}</span>
               </div>
             </header>
 
-            <div className="space-y-6 text-[15px] md:text-base leading-relaxed text-[#1a1a1a] [&_strong]:font-semibold">
+            <div className="space-y-6 text-base md:text-base leading-relaxed text-ink [&_strong]:font-semibold">
               {BODY[lang].map((b, i) => renderBlock(b, i, lang))}
             </div>
 
-            <section className="mt-16 pt-10 border-t border-black/10">
-              <h2 id="faq" className="scroll-mt-28 text-2xl md:text-3xl font-bold tracking-tight text-[#1a1a1a] mb-6">{faqTitle}</h2>
+            <section className="mt-16 pt-10 border-t border-line">
+              <h2 id="faq" className="scroll-mt-28 text-2xl md:text-3xl font-bold tracking-tight text-ink mb-6">{faqTitle}</h2>
               <div className="space-y-6">
                 {FAQ[lang].map((item, i) => (
                   <div key={i}>
-                    <h3 className="text-base md:text-lg font-semibold text-[#1a1a1a] mb-2">{item.q}</h3>
-                    <p className="text-sm md:text-[15px] text-[#3f4453] leading-relaxed">{item.a}</p>
+                    <h3 className="text-base md:text-lg font-semibold text-ink mb-2">{item.q}</h3>
+                    <p className="text-sm md:text-base text-ink-muted leading-relaxed">{item.a}</p>
                   </div>
                 ))}
               </div>
@@ -426,13 +426,13 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
 
             <CtaCallout className="mt-12" title={end.title} text={end.text} button={end.button} />
 
-            <div className="mt-12 pt-6 border-t border-black/10">
-              <Link href="/blog" className="text-sm text-[#3f4453] hover:text-[#1a1a1a] transition">{back}</Link>
+            <div className="mt-12 pt-6 border-t border-line">
+              <Link href="/blog" className="text-sm text-ink-muted hover:text-ink transition">{back}</Link>
             </div>
           </article>
 
-          <aside className="hidden lg:block lg:col-span-4">
-            <div className="sticky top-28">
+          <aside className="hidden lg:col-span-4 lg:flex lg:justify-end">
+            <div className="sticky top-28 h-fit w-64 xl:w-72">
               <ArticleTOC sections={SECTIONS[lang]} />
             </div>
           </aside>

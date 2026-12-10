@@ -20,6 +20,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/context";
+import { Badge, Button } from "@/components/ui";
 import { CARD_W, getRect, placeNear, type Rect } from "./spotlight";
 
 export type UpdateTourKind = "captions" | "aidup";
@@ -152,13 +153,13 @@ export default function UpdateTour() {
 
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: "@keyframes updt-ring{0%,100%{box-shadow:0 0 0 2px #6366F1,0 0 0 6px rgba(99,102,241,.25),0 0 0 9999px rgba(10,12,30,.38)}50%{box-shadow:0 0 0 2px #6366F1,0 0 0 12px rgba(99,102,241,.12),0 0 0 9999px rgba(10,12,30,.38)}}@keyframes updt-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.updt-ring,.updt-in{animation:none!important}}" }} />
+      <style dangerouslySetInnerHTML={{ __html: "@keyframes updt-ring{0%,100%{box-shadow:0 0 0 2px var(--ds-primary),0 0 0 6px rgb(var(--ds-primary-rgb) / .25),0 0 0 9999px rgb(0 0 0 / .38)}50%{box-shadow:0 0 0 2px var(--ds-primary),0 0 0 12px rgb(var(--ds-primary-rgb) / .12),0 0 0 9999px rgb(0 0 0 / .38)}}@keyframes updt-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.updt-ring,.updt-in{animation:none!important}}" }} />
       {/* Anneau autour de l'élément + voile sur le reste. Ne bloque aucun clic. */}
       <div
-        className="updt-ring pointer-events-none fixed z-[99] rounded-2xl"
+        className="updt-ring pointer-events-none fixed z-[99] rounded-card"
         style={{
           top: rect.top - PAD, left: rect.left - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2,
-          boxShadow: "0 0 0 2px #6366F1, 0 0 0 6px rgba(99,102,241,.25), 0 0 0 9999px rgba(10,12,30,.38)",
+          boxShadow: "0 0 0 2px var(--ds-primary), 0 0 0 6px rgb(var(--ds-primary-rgb) / .25), 0 0 0 9999px rgb(0 0 0 / .38)",
           animation: "updt-ring 1.8s ease-in-out infinite",
           transition: "top .35s cubic-bezier(.16,1,.3,1), left .35s cubic-bezier(.16,1,.3,1), width .35s, height .35s",
         }}
@@ -168,18 +169,16 @@ export default function UpdateTour() {
         className="updt-in fixed z-[100]"
         style={{ top: pos.top, left: pos.left, width: CARD_W, maxWidth: "calc(100vw - 32px)", animation: "updt-in .35s cubic-bezier(.16,1,.3,1) both" }}
       >
-        <div className="rounded-2xl border border-[var(--app-border)] p-5 shadow-2xl" style={{ background: "var(--app-surface)" }}>
+        <div className="rounded-card border border-line bg-surface p-5 shadow-2">
           <div className="mb-3 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-indigo-500" style={{ background: "rgba(99,102,241,.14)" }}>
-              <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" /> {t("dashboard.updateTour.badge")}
-            </span>
-            <button onClick={endTour} className="text-[11.5px] text-[var(--app-text-faint)] transition hover:text-[var(--app-text-muted)]">{t("onb.skip")}</button>
+            <Badge variant="primary" dot>{t("dashboard.updateTour.badge")}</Badge>
+            <button onClick={endTour} className="text-xs text-ink-muted transition hover:text-ink">{t("onb.skip")}</button>
           </div>
-          <h3 className="mb-1.5 text-[15.5px] font-semibold tracking-tight text-[var(--app-text)]">{title}</h3>
-          <p className="text-[13.5px] leading-relaxed text-[var(--app-text-muted)]">{body}</p>
+          <h3 className="mb-1.5 text-base font-semibold tracking-tight text-ink">{title}</h3>
+          <p className="text-sm leading-relaxed text-ink-muted">{body}</p>
 
           {current.waitClick ? (
-            <p className="mt-4 flex items-center gap-2 text-[12.5px] font-semibold text-indigo-500">
+            <p className="mt-4 flex items-center gap-2 text-xs font-semibold text-primary">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 11V5a2 2 0 1 1 4 0v6" /><path d="M13 9a2 2 0 1 1 4 0v3a6 6 0 0 1-6 6h-.5a6 6 0 0 1-5.2-3l-1.6-2.8a1.8 1.8 0 0 1 3.1-1.8L9 13" /></svg>
               {t("dashboard.updateTour.clickHint")}
             </p>
@@ -188,19 +187,19 @@ export default function UpdateTour() {
               {total > 1 && (
                 <div className="flex items-center gap-1.5">
                   {steps.map((_, i) => (
-                    <span key={i} className="h-1.5 rounded-full transition-all duration-200" style={{ width: i === step ? 18 : 6, background: i <= step ? "#6366F1" : "var(--app-border-strong)" }} />
+                    <span key={i} className="h-1.5 rounded-full transition-all duration-200" style={{ width: i === step ? 18 : 6, background: i <= step ? "var(--ds-primary)" : "var(--ds-line-strong)" }} />
                   ))}
                 </div>
               )}
               <div className="ml-auto flex gap-2">
                 {step > 0 && (
-                  <button onClick={() => setStep((s) => s - 1)} className="rounded-xl border border-[var(--app-border)] px-3.5 py-2 text-xs font-semibold text-[var(--app-text-muted)] transition hover:text-[var(--app-text)]">
+                  <Button variant="secondary" onClick={() => setStep((s) => s - 1)}>
                     {t("onb.back")}
-                  </button>
+                  </Button>
                 )}
-                <button onClick={next} className="rounded-xl px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110" style={{ background: "linear-gradient(180deg,#6366F1,#4F46E5)" }}>
+                <Button onClick={next}>
                   {isLast ? t("dashboard.updateTour.done") : t("onb.next")}
-                </button>
+                </Button>
               </div>
             </div>
           )}

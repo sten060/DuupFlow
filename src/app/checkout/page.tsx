@@ -1,5 +1,6 @@
 "use client";
 
+import { PLAN_PRICES } from "@/lib/pricing-display";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -8,6 +9,7 @@ import { Suspense } from "react";
 import { useTranslation } from "@/lib/i18n/context";
 import { publicPath } from "@/lib/i18n/routes";
 import { getFpTid } from "@/lib/firstpromoter";
+import { Badge, Button, Card, Input, cardClasses } from "@/components/ui";
 
 // Plans en vente. Starter (19 €) n'est plus proposé : un vieux lien
 // ?plan=starter retombe sur Solo (même règle que /api/stripe/checkout).
@@ -22,10 +24,7 @@ function PlanCard({
   features,
   selected,
   onSelect,
-  accentColor,
-  accentBg,
-  gradientFrom,
-  gradientTo,
+  tone,
 }: {
   name: string;
   price: string;
@@ -33,75 +32,61 @@ function PlanCard({
   features: string[];
   selected: boolean;
   onSelect: () => void;
-  accentColor: string;
-  accentBg: string;
-  gradientFrom: string;
-  gradientTo: string;
+  /** Couleur du plan : token du design system (primary / accent). */
+  tone: "primary" | "accent";
 }) {
   const { t } = useTranslation();
+  const toneText = tone === "accent" ? "text-accent" : "text-primary";
   return (
     <button
       type="button"
       onClick={onSelect}
-      className="relative flex-1 rounded-2xl p-6 text-left transition-all duration-150 focus:outline-none"
-      style={{
-        background: "rgba(10,14,40,0.80)",
-        border: selected
-          ? `1.5px solid ${accentColor}`
-          : "1.5px solid rgba(255,255,255,0.10)",
-        boxShadow: selected ? `0 0 24px ${accentBg}` : "none",
-      }}
+      aria-pressed={selected}
+      className={cardClasses({
+        interactive: true,
+        className: `relative flex-1 text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 ${selected ? "duup-choix--on" : ""}`,
+      })}
     >
       {badge && (
-        <span
-          className="absolute top-4 right-4 text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide"
-          style={{
-            background: `${accentBg}`,
-            border: `1px solid ${accentColor}40`,
-            color: accentColor,
-          }}
-        >
+        <Badge variant="accent" className="absolute top-4 right-4 uppercase tracking-wide">
           {badge}
-        </span>
+        </Badge>
       )}
 
       {/* Selected indicator */}
       <div
-        className="absolute top-4 left-4 h-4 w-4 rounded-full border-2 flex items-center justify-center transition-all"
-        style={{
-          borderColor: selected ? accentColor : "rgba(255,255,255,0.25)",
-          background: selected ? accentColor : "transparent",
-        }}
+        className={`absolute top-4 left-4 h-4 w-4 rounded-full border-2 flex items-center justify-center transition-all ${
+          selected ? "border-primary bg-primary" : "border-line-strong bg-transparent"
+        }`}
       >
         {selected && (
           <svg className="h-2 w-2 text-white" viewBox="0 0 8 8" fill="currentColor">
-            <path d="M1 4l2 2 4-4" stroke="white" strokeWidth="1.5" fill="none" />
+            <path d="M1 4l2 2 4-4" stroke="currentColor" strokeWidth="1.5" fill="none" />
           </svg>
         )}
       </div>
 
       <div className="mt-6 mb-3">
-        <p className="text-xs font-semibold tracking-[0.14em] uppercase mb-1" style={{ color: accentColor }}>
+        <p className={`text-xs font-semibold tracking-[0.14em] uppercase mb-1 ${toneText}`}>
           Plan {name}
         </p>
         <div className="flex items-baseline gap-1">
-          <span className="text-4xl font-extrabold text-white">{price}</span>
-          <span className="text-white/40 text-sm">{t("common.perMonth")}</span>
+          <span className="text-4xl font-bold text-ink">{price}</span>
+          <span className="text-ink-muted text-sm">{t("common.perMonth")}</span>
         </div>
       </div>
 
-      <div className="h-px bg-white/[0.07] mb-4" />
+      <div className="h-px bg-line mb-4" />
 
       <ul className="space-y-2">
         {features.map((f) => (
-          <li key={f} className="flex items-start gap-2.5 text-xs text-white/65">
+          <li key={f} className="flex items-start gap-2.5 text-xs text-ink-muted">
             <svg
-              className="h-3.5 w-3.5 shrink-0 mt-0.5"
+              className={`h-3.5 w-3.5 shrink-0 mt-0.5 ${toneText}`}
               viewBox="0 0 16 16"
               fill="none"
               stroke="currentColor"
               strokeWidth="2.5"
-              style={{ color: accentColor }}
             >
               <path d="M3 8l4 4 6-7" />
             </svg>
@@ -263,8 +248,8 @@ function CheckoutContent() {
   }
 
   const basePrice = yearlyBilling
-    ? selectedPlan === "agency" ? "176€" : selectedPlan === "solo" ? "28€" : "70€"
-    : selectedPlan === "agency" ? "249€" : selectedPlan === "solo" ? "39€" : "99€";
+    ? `${PLAN_PRICES[selectedPlan].yearlyPerMonth}€`
+    : `${PLAN_PRICES[selectedPlan].monthly}€`;
   // Agence : pas de montant promo affiché — Stripe applique la remise réelle.
   const discountedPrice = selectedPlan === "agency" ? basePrice : selectedPlan === "solo" ? "29€" : "89€";
   // Les montants promo affichés (14/29/89€) sont calés sur le MENSUEL — en
@@ -277,15 +262,15 @@ function CheckoutContent() {
     return (
       <div className="w-full max-w-md relative text-center">
         <div className="mb-8">
-          <span className="text-2xl font-extrabold tracking-tight" style={{ color: "#818CF8" }}>Duup</span>
-          <span className="text-2xl font-extrabold tracking-tight text-white/50">Flow</span>
+          <span className="text-2xl font-bold tracking-tight text-ink">Duup</span>
+          <span className="text-2xl font-bold tracking-tight dash-flow">Flow</span>
         </div>
         <div
-          className="h-10 w-10 mx-auto rounded-full border-2 border-white/15 border-t-indigo-400 animate-spin"
+          className="h-10 w-10 mx-auto rounded-full border-2 border-line border-t-primary animate-spin"
           aria-hidden
         />
-        <p className="mt-6 text-sm font-medium text-white/70">{t("checkout.redirecting")}</p>
-        <p className="mt-1.5 text-xs text-white/35">{t("checkout.securePayment")}</p>
+        <p className="mt-6 text-sm font-medium text-ink">{t("checkout.redirecting")}</p>
+        <p className="mt-1.5 text-xs text-ink-muted">{t("checkout.securePayment")}</p>
       </div>
     );
   }
@@ -295,82 +280,58 @@ function CheckoutContent() {
       {/* Logo */}
       <div className="text-center mb-10">
         <Link href="/">
-          <span className="text-2xl font-extrabold tracking-tight" style={{ color: "#818CF8" }}>Duup</span>
-          <span className="text-2xl font-extrabold tracking-tight text-white/50">Flow</span>
+          <span className="text-2xl font-bold tracking-tight text-ink">Duup</span>
+          <span className="text-2xl font-bold tracking-tight dash-flow">Flow</span>
         </Link>
       </div>
 
-      <div
-        className="rounded-2xl border p-8"
-        style={{
-          background: "rgba(10,14,40,0.90)",
-          borderColor: "rgba(255,255,255,0.08)",
-          boxShadow: "0 24px 64px rgba(0,0,0,0.5)",
-        }}
-      >
+      <Card padding="lg" className="shadow-2">
         {/* Header */}
         <div className="text-center mb-7">
           <div className="flex justify-center mb-5">
-            <span
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full"
-              style={{
-                background: "rgba(99,102,241,0.12)",
-                border: "1px solid rgba(99,102,241,0.30)",
-                color: "#818CF8",
-              }}
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-indigo-400 animate-pulse" />
+            <Badge variant="primary" icon={<span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />}>
               {t("checkout.badge")}
-            </span>
+            </Badge>
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl font-bold text-ink tracking-tight">
             {t("checkout.title")}
           </h1>
-          <p className="text-white/45 text-sm mt-1">{t("checkout.subtitle")}</p>
+          <p className="text-ink-muted text-sm mt-1">{t("checkout.subtitle")}</p>
         </div>
 
         {/* Plan cards */}
         <div className="flex flex-col sm:flex-row gap-4 mb-7">
           <PlanCard
             name="Solo"
-            price="39€"
+            price={`${PLAN_PRICES.solo.monthly}€`}
             features={SOLO_FEATURES}
             selected={selectedPlan === "solo"}
             onSelect={() => setSelectedPlan("solo")}
-            accentColor="#A78BFA"
-            accentBg="rgba(167,139,250,0.12)"
-            gradientFrom="#7C3AED"
-            gradientTo="#6366F1"
+            tone="primary"
           />
           <PlanCard
             name="Pro"
-            price="99€"
+            price={`${PLAN_PRICES.pro.monthly}€`}
             badge={t("checkout.popular")}
             features={PRO_FEATURES}
             selected={selectedPlan === "pro"}
             onSelect={() => setSelectedPlan("pro")}
-            accentColor="#38BDF8"
-            accentBg="rgba(56,189,248,0.12)"
-            gradientFrom="#6366F1"
-            gradientTo="#38BDF8"
+            tone="accent"
           />
           <PlanCard
             name={t("checkout.planAgency")}
-            price="249€"
+            price={`${PLAN_PRICES.agency.monthly}€`}
             features={AGENCY_FEATURES}
             selected={selectedPlan === "agency"}
             onSelect={() => setSelectedPlan("agency")}
-            accentColor="#F59E0B"
-            accentBg="rgba(245,158,11,0.12)"
-            gradientFrom="#F59E0B"
-            gradientTo="#EA580C"
+            tone="primary"
           />
         </div>
 
         {/* Champ code promo */}
         <div className="mb-5">
           <div className="flex gap-2">
-            <input
+            <Input
               type="text"
               value={promoInput}
               onChange={(e) => {
@@ -380,77 +341,58 @@ function CheckoutContent() {
               }}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); validatePromoCode(promoInput); } }}
               placeholder={t("checkout.promoPlaceholder")}
-              className="flex-1 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 outline-none focus:ring-1 transition"
-              style={{
-                background: "rgba(255,255,255,0.05)",
-                border: promoState === "valid"
-                  ? "1px solid rgba(52,211,153,0.5)"
-                  : promoState === "invalid"
-                  ? "1px solid rgba(239,68,68,0.4)"
-                  : "1px solid rgba(255,255,255,0.10)",
-              }}
+              invalid={promoState === "invalid"}
+              className={`flex-1 ${promoState === "valid" ? "border-success" : ""}`}
             />
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               onClick={() => validatePromoCode(promoInput)}
               disabled={promoState === "validating" || !promoInput.trim()}
-              className="px-4 py-2 rounded-lg text-xs font-semibold transition disabled:opacity-40"
-              style={{
-                background: "rgba(99,102,241,0.15)",
-                border: "1px solid rgba(99,102,241,0.3)",
-                color: "#818CF8",
-              }}
+              loading={promoState === "validating"}
             >
               {promoState === "validating" ? "..." : t("checkout.promoApply")}
-            </button>
+            </Button>
           </div>
           {promoMessage && (
-            <p className={`text-xs mt-1.5 ${promoState === "valid" ? "text-emerald-400" : "text-red-400"}`}>
+            <p className={`text-xs mt-1.5 ${promoState === "valid" ? "text-success" : "text-danger"}`}>
               {promoState === "valid" && "✓ "}{promoMessage}
             </p>
           )}
         </div>
 
         {error && (
-          <p className="text-xs text-red-400 bg-red-500/[0.08] border border-red-500/20 rounded-lg px-3 py-2 mb-4">
+          <p className="text-xs text-danger bg-danger/[0.08] border border-danger/20 rounded-control px-3 py-2 mb-4">
             {error}
           </p>
         )}
 
         {/* CTA */}
-        <button
+        <Button
+          variant="special"
+          fullWidth
           onClick={handleCheckout}
           disabled={loading}
-          className="w-full rounded-xl py-3.5 text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-50"
-          style={{
-            background:
-              selectedPlan === "agency"
-                ? "linear-gradient(135deg,#F59E0B,#EA580C)"
-                : selectedPlan === "solo"
-                ? "linear-gradient(135deg,#7C3AED,#6366F1)"
-                : "linear-gradient(135deg,#6366F1,#38BDF8)",
-          }}
         >
           {loading
             ? t("checkout.redirecting")
             : promoState === "valid"
             ? t("checkout.subscribePromo", { basePrice, discountedPrice })
             : t("checkout.subscribe", { plan: selectedPlan === "agency" ? t("checkout.planAgency") : selectedPlan === "solo" ? t("checkout.planSolo") : t("checkout.planPro"), price })}
-        </button>
+        </Button>
 
-        <p className="text-center text-xs text-white/25 mt-4">
+        <p className="text-center text-xs text-ink-muted mt-4">
           {t("checkout.securePayment")}
         </p>
-      </div>
+      </Card>
 
-      <p className="text-center text-xs text-white/20 mt-6">
+      <p className="text-center text-xs text-ink-muted mt-6">
         {userEmail ? (
           <>
-            {t("checkout.connectedAs")} <span className="text-white/40">{userEmail}</span>
+            {t("checkout.connectedAs")} <span className="text-ink">{userEmail}</span>
             {" · "}
             <button
               onClick={handleSignOut}
-              className="text-indigo-400/60 hover:text-indigo-400 underline cursor-pointer"
+              className="text-primary hover:underline cursor-pointer"
             >
               {t("checkout.changeAccount")}
             </button>
@@ -458,7 +400,7 @@ function CheckoutContent() {
         ) : (
           <>
             {t("checkout.hasActiveAccount")}{" "}
-            <Link href="/login" className="text-indigo-400/60 hover:text-indigo-400 underline">
+            <Link href="/login" className="text-primary hover:underline">
               {t("checkout.login")}
             </Link>
           </>
@@ -470,21 +412,7 @@ function CheckoutContent() {
 
 export default function CheckoutPage() {
   return (
-    <main
-      className="min-h-screen flex items-center justify-center px-6 py-10"
-      style={{
-        background: "linear-gradient(135deg, #060918 0%, #0D0B2E 50%, #060C1F 100%)",
-      }}
-    >
-      {/* Grid overlay */}
-      <div
-        className="fixed inset-0 pointer-events-none opacity-[0.03]"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(99,102,241,1) 1px, transparent 1px), linear-gradient(90deg, rgba(99,102,241,1) 1px, transparent 1px)",
-          backgroundSize: "40px 40px",
-        }}
-      />
+    <main className="min-h-screen flex items-center justify-center bg-subtle px-6 py-10">
       <Suspense fallback={null}>
         <CheckoutContent />
       </Suspense>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
 import { WorkspaceAvatar, WORKSPACES_CHANGED } from "./WorkspaceSwitcher";
+import { Button } from "@/components/ui";
 
 /* Réglages de duplication PAR CRÉATEUR (workspaces, Pro & Agence).
 
@@ -93,35 +94,29 @@ export default function WorkspacePresetBar<S extends Record<string, unknown>>({
 
   return (
     <div
-      className="rounded-2xl px-4 py-3 flex flex-wrap items-center gap-3"
+      className="rounded-card px-4 py-3 flex flex-wrap items-center gap-3"
       style={{ background: `${workspace.color}12`, border: `1px solid ${workspace.color}40` }}
     >
       <WorkspaceAvatar name={workspace.name} color={workspace.color} size={30} />
       <div className="flex-1 min-w-[180px]">
-        <p className="text-sm font-semibold text-[var(--app-text)]">
+        <p className="text-sm font-semibold text-ink">
           {state.hasSettings
             ? t("dashboard.workspaces.presetApplied", { name: workspace.name })
             : t("dashboard.workspaces.presetNone", { name: workspace.name })}
         </p>
         {msg && (
-          <p className={`text-xs mt-0.5 ${msg.ok ? "text-emerald-500" : "text-red-400"}`}>{msg.text}</p>
+          <p className={`text-xs mt-0.5 ${msg.ok ? "text-success" : "text-danger"}`}>{msg.text}</p>
         )}
         {!msg && !state.canSave && !state.hasSettings && (
-          <p className="text-xs mt-0.5 text-[var(--app-text-faint)]">{t("dashboard.workspaces.presetVaHint")}</p>
+          <p className="text-xs mt-0.5 text-ink-muted">{t("dashboard.workspaces.presetVaHint")}</p>
         )}
       </div>
       {state.canSave && (
-        <button
-          type="button"
-          onClick={save}
-          disabled={saving}
-          className="rounded-xl px-3.5 py-2 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
-          style={{ background: workspace.color }}
-        >
+        <Button variant="secondary" onClick={save} loading={saving}>
           {saving
             ? t("dashboard.workspaces.presetSaving")
             : t("dashboard.workspaces.presetSave", { name: workspace.name })}
-        </button>
+        </Button>
       )}
     </div>
   );

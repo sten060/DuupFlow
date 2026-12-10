@@ -17,6 +17,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
+import { Badge, Button, cardClasses } from "@/components/ui";
 
 type Range = "today" | "7d" | "30d";
 type Metric = "duplications" | "edits";
@@ -37,7 +38,7 @@ type LogItem = {
 /** Estimation du montage manuel évité par vidéo produite avec l'Éditeur IA. */
 const MINUTES_SAVED_PER_EDIT = 15;
 
-const CARD = "dash-card rounded-2xl";
+const CARD = cardClasses({ padding: "none" });
 
 function tzOffset() {
   return new Date().getTimezoneOffset();
@@ -74,16 +75,16 @@ function RangeTabs({ value, onChange }: { value: Range; onChange: (r: Range) => 
     { k: "30d", label: t("dashboard.home.range30d") },
   ];
   return (
-    <div className="inline-flex rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-2)] p-0.5">
+    <div className="inline-flex rounded-control border border-line bg-subtle p-0.5">
       {opts.map((o) => (
         <button
           key={o.k}
           type="button"
           onClick={() => onChange(o.k)}
-          className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+          className={`rounded-field px-2.5 py-1 text-xs font-medium transition ${
             value === o.k
-              ? "bg-[var(--app-surface)] text-[var(--app-text)] shadow-sm"
-              : "text-[var(--app-text-faint)] hover:text-[var(--app-text-muted)]"
+              ? "bg-surface text-ink shadow-1"
+              : "text-ink-muted hover:text-ink"
           }`}
         >
           {o.label}
@@ -101,7 +102,7 @@ function CreatorSelect({ value, onChange, workspaces }: { value: string; onChang
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="appearance-none rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-2)] py-1 pl-2.5 pr-7 text-xs font-medium text-[var(--app-text-muted)] outline-none"
+        className="appearance-none rounded-field border border-line bg-surface py-1 pl-2.5 pr-7 text-xs font-medium text-ink-muted outline-none transition hover:border-line-strong focus:border-primary focus:ring-4 focus:ring-primary/15"
       >
         <option value="all">{t("dashboard.home.allCreators")}</option>
         {workspaces.map((w) => (
@@ -111,7 +112,7 @@ function CreatorSelect({ value, onChange, workspaces }: { value: string; onChang
         ))}
       </select>
       {/* Flèche maison : celle du navigateur collait au bord. */}
-      <svg viewBox="0 0 16 16" className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--app-text-faint)]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <svg viewBox="0 0 16 16" className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-ink-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M4 6l4 4 4-4" />
       </svg>
     </div>
@@ -218,15 +219,15 @@ function ActivityChart({ buckets, range, color, unit, empty, startHref, hasHisto
           {/* Grille discrète : 0, moitié, max */}
           {[0, max / 2, max].map((v) => (
             <g key={v}>
-              <line x1={PAD.l} x2={w - PAD.r} y1={y(v)} y2={y(v)} style={{ stroke: "var(--app-border)" }} strokeDasharray={v === 0 ? undefined : "3 4"} />
-              <text x={PAD.l - 8} y={y(v)} dy="0.32em" textAnchor="end" fontSize={11} style={{ fill: "var(--app-text-faint)" }}>
+              <line x1={PAD.l} x2={w - PAD.r} y1={y(v)} y2={y(v)} style={{ stroke: "var(--ds-line)" }} strokeDasharray={v === 0 ? undefined : "3 4"} />
+              <text x={PAD.l - 8} y={y(v)} dy="0.32em" textAnchor="end" fontSize={11} style={{ fill: "var(--ds-ink-muted)" }}>
                 {Number.isInteger(v) ? v : v.toFixed(1)}
               </text>
             </g>
           ))}
           {buckets.map((b, i) =>
             (i % every === 0 && n - 1 - i >= Math.ceil(every / 2)) || i === n - 1 ? (
-              <text key={b.t} x={x(i)} y={H - 6} textAnchor={i === 0 && n > 1 ? "start" : i === n - 1 && n > 1 ? "end" : "middle"} fontSize={11} style={{ fill: "var(--app-text-faint)" }}>
+              <text key={b.t} x={x(i)} y={H - 6} textAnchor={i === 0 && n > 1 ? "start" : i === n - 1 && n > 1 ? "end" : "middle"} fontSize={11} style={{ fill: "var(--ds-ink-muted)" }}>
                 {fmtTick(new Date(b.t))}
               </text>
             ) : null,
@@ -236,8 +237,8 @@ function ActivityChart({ buckets, range, color, unit, empty, startHref, hasHisto
           {n === 1 && <circle cx={pts[0].x} cy={pts[0].y} r={4} style={{ fill: color }} />}
           {hover !== null && pts[hover] && (
             <g pointerEvents="none">
-              <line x1={pts[hover].x} x2={pts[hover].x} y1={PAD.t} y2={PAD.t + ih} style={{ stroke: "var(--app-border-strong)" }} />
-              <circle cx={pts[hover].x} cy={pts[hover].y} r={5} style={{ fill: color, stroke: "var(--app-bg-2)" }} strokeWidth={2} />
+              <line x1={pts[hover].x} x2={pts[hover].x} y1={PAD.t} y2={PAD.t + ih} style={{ stroke: "var(--ds-line-strong)" }} />
+              <circle cx={pts[hover].x} cy={pts[hover].y} r={5} style={{ fill: color, stroke: "var(--ds-bg)" }} strokeWidth={2} />
             </g>
           )}
           <rect
@@ -253,38 +254,29 @@ function ActivityChart({ buckets, range, color, unit, empty, startHref, hasHisto
       )}
       {hover !== null && buckets[hover] && w > 0 && (
         <div
-          className="pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[var(--app-border)] bg-[var(--app-bg-2)] px-2.5 py-1.5 text-xs shadow-lg"
+          className="pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap rounded-control border border-line bg-canvas px-2.5 py-1.5 text-xs shadow-2"
           style={{ left: Math.min(Math.max(pts[hover].x, 70), w - 70), top: 0 }}
         >
-          <div className="text-[var(--app-text-faint)] first-letter:uppercase">{fmtTip(new Date(buckets[hover].t))}</div>
-          <div className="font-semibold text-[var(--app-text)]">
+          <div className="text-ink-muted first-letter:uppercase">{fmtTip(new Date(buckets[hover].t))}</div>
+          <div className="font-semibold text-ink">
             {buckets[hover].v} {unit}
           </div>
         </div>
       )}
       {empty && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center pb-6">
-          <div className="pointer-events-auto flex flex-col items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-bg-2)] px-5 py-4 text-center shadow-sm">
-            <p className="text-sm font-medium text-[var(--app-text)]">
+          <div className="pointer-events-auto flex flex-col items-center gap-3 rounded-card border border-line bg-surface px-5 py-4 text-center shadow-1">
+            <p className="text-sm font-medium text-ink">
               {hasHistory ? t("dashboard.home.emptyPeriod") : t("dashboard.home.emptyCta")}
             </p>
             {hasHistory && range !== "30d" ? (
-              <button
-                type="button"
-                onClick={onSee30}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--app-border)] px-4 py-1.5 text-xs font-semibold text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-2)]"
-              >
+              <Button variant="secondary" onClick={onSee30}>
                 {t("dashboard.home.see30")}
-              </button>
+              </Button>
             ) : (
-            <Link
-              href={startHref}
-              className="inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
-              style={{ background: "linear-gradient(135deg, var(--app-accent), var(--app-accent-2))" }}
-            >
+            <Button href={startHref}>
               {t("dashboard.home.startBtn")}
-              <span aria-hidden>→</span>
-            </Link>
+            </Button>
             )}
           </div>
         </div>
@@ -328,13 +320,13 @@ function ChartCard({
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full" style={{ background: color }} />
-            <h2 className="text-sm font-semibold text-[var(--app-text)]">{title}</h2>
+            <h2 className="text-sm font-semibold text-ink">{title}</h2>
           </div>
           <p className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-semibold tracking-tight text-[var(--app-text)] tabular-nums">
+            <span className="text-3xl font-semibold tracking-tight text-ink tabular-nums">
               {data ? nf.format(data.total) : "—"}
             </span>
-            <span className="text-xs text-[var(--app-text-faint)]">{totalLabel}</span>
+            <span className="text-xs text-ink-muted">{totalLabel}</span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -344,11 +336,11 @@ function ChartCard({
       </div>
       <div className={`mt-4 transition-opacity ${loading ? "opacity-50" : "opacity-100"}`}>
         {error ? (
-          <div className="flex h-[200px] items-center justify-center text-xs text-[var(--app-text-faint)]">{t("dashboard.home.statsError")}</div>
+          <div className="flex h-[200px] items-center justify-center text-xs text-ink-muted">{t("dashboard.home.statsError")}</div>
         ) : data ? (
           <ActivityChart buckets={data.buckets} range={range} color={color} unit={unit} empty={!loading && data.total === 0} startHref={startHref} hasHistory={!!data.hasHistory} onSee30={() => setRange("30d")} />
         ) : (
-          <div className="flex h-[200px] items-center justify-center text-xs text-[var(--app-text-faint)]">{t("dashboard.home.statsLoading")}</div>
+          <div className="flex h-[200px] items-center justify-center text-xs text-ink-muted">{t("dashboard.home.statsLoading")}</div>
         )}
       </div>
     </section>
@@ -367,8 +359,8 @@ function TimeSavedCard({ edits, range }: { edits: number | null; range: Range })
   return (
     <section className={`${CARD} flex items-center gap-4 px-5 py-4`}>
       <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-        style={{ background: "color-mix(in srgb, var(--chart-edit) 14%, transparent)", color: "var(--chart-edit)" }}
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control"
+        style={{ background: "color-mix(in srgb, var(--ds-accent) 14%, transparent)", color: "var(--ds-accent)" }}
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="13" r="8" />
@@ -376,11 +368,11 @@ function TimeSavedCard({ edits, range }: { edits: number | null; range: Range })
         </svg>
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium text-[var(--app-text-faint)]">
+        <p className="text-xs font-medium text-ink-muted">
           {t("dashboard.home.timeSavedTitle")} · {totalLabel}
         </p>
-        <p className="text-xl font-semibold tracking-tight text-[var(--app-text)] tabular-nums">{value}</p>
-        <p className="mt-0.5 text-[11px] leading-snug text-[var(--app-text-faint)]">
+        <p className="text-xl font-semibold tracking-tight text-ink tabular-nums">{value}</p>
+        <p className="mt-0.5 text-xs leading-snug text-ink-muted">
           {t("dashboard.home.timeSavedHint", { n: edits ?? 0, min: MINUTES_SAVED_PER_EDIT })}
         </p>
       </div>
@@ -414,25 +406,25 @@ function RecentLogs() {
 
   return (
     <section className={`${CARD} p-5`}>
-      <h2 className="text-sm font-semibold text-[var(--app-text)]">{t("dashboard.home.logsTitle")}</h2>
+      <h2 className="text-sm font-semibold text-ink">{t("dashboard.home.logsTitle")}</h2>
       {error ? (
-        <p className="mt-4 text-xs text-[var(--app-text-faint)]">{t("dashboard.home.statsError")}</p>
+        <p className="mt-4 text-xs text-ink-muted">{t("dashboard.home.statsError")}</p>
       ) : items === null ? (
-        <p className="mt-4 text-xs text-[var(--app-text-faint)]">{t("dashboard.home.statsLoading")}</p>
+        <p className="mt-4 text-xs text-ink-muted">{t("dashboard.home.statsLoading")}</p>
       ) : items.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-dashed border-[var(--app-border)] px-4 py-6 text-center text-xs text-[var(--app-text-faint)]">
+        <div className="mt-4 rounded-card border border-dashed border-line px-4 py-6 text-center text-xs text-ink-muted">
           {t("dashboard.home.logsEmpty")}
           <div className="mt-3 flex justify-center gap-2">
-            <Link href="/dashboard/videos" className="rounded-lg border border-[var(--app-border)] px-3 py-1.5 font-medium text-[var(--app-text-muted)] hover:bg-[var(--app-surface-2)]">
+            <Button variant="secondary" href="/dashboard/videos">
               {t("dashboard.home.moduleVideos")}
-            </Link>
-            <Link href="/dashboard/images" className="rounded-lg border border-[var(--app-border)] px-3 py-1.5 font-medium text-[var(--app-text-muted)] hover:bg-[var(--app-surface-2)]">
+            </Button>
+            <Button variant="secondary" href="/dashboard/images">
               {t("dashboard.home.moduleImages")}
-            </Link>
+            </Button>
           </div>
         </div>
       ) : (
-        <ul className="mt-3 divide-y divide-[var(--app-border)]">
+        <ul className="mt-3 divide-y divide-line">
           {items.map((it) => {
             const name = it.who.isMe ? t("dashboard.home.logsYou") : it.who.name || t("dashboard.home.logsGuest");
             const isVideo = it.type === "video";
@@ -443,24 +435,21 @@ function RecentLogs() {
             return (
               <li key={it.id} className="flex items-center gap-3 py-2.5">
                 <div
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
-                  style={
-                    it.who.isMe
-                      ? { background: "linear-gradient(135deg, var(--app-accent), var(--app-accent-2))", color: "#fff" }
-                      : { background: "var(--app-surface-2)", color: "var(--app-text-muted)", border: "1px solid var(--app-border)" }
-                  }
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                    it.who.isMe ? "bg-primary text-white" : "border border-line bg-subtle text-ink-muted"
+                  }`}
                 >
                   {name.charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm text-[var(--app-text)]">
+                  <p className="truncate text-sm text-ink">
                     <span className="font-medium">{name}</span>
-                    <span className="text-[var(--app-text-faint)]"> · </span>
-                    <span className="text-[var(--app-text-muted)]">{what}</span>
-                    {via && <span className="text-[var(--app-text-faint)]"> {via}</span>}
+                    <span className="text-ink-muted"> · </span>
+                    <span className="text-ink-muted">{what}</span>
+                    {via && <span className="text-ink-muted"> {via}</span>}
                   </p>
                   {(it.label || it.creator) && (
-                    <p className="mt-0.5 flex items-center gap-2 truncate text-xs text-[var(--app-text-faint)]">
+                    <p className="mt-0.5 flex items-center gap-2 truncate text-xs text-ink-muted">
                       {it.creator && (
                         <span className="inline-flex shrink-0 items-center gap-1">
                           <span className="h-1.5 w-1.5 rounded-full" style={{ background: it.creator.color }} />
@@ -472,17 +461,10 @@ function RecentLogs() {
                   )}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
-                  <span
-                    className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-                    style={
-                      isVideo
-                        ? { background: "color-mix(in srgb, var(--chart-dup) 14%, transparent)", color: "var(--chart-dup)" }
-                        : { background: "rgba(192,38,211,0.12)", color: "#C026D3" }
-                    }
-                  >
+                  <Badge variant={isVideo ? "primary" : "accent"}>
                     {isVideo ? t("dashboard.home.tagVideo") : t("dashboard.home.tagImage")}
-                  </span>
-                  <span className="text-[11px] text-[var(--app-text-faint)]">{ago(it.at, t)}</span>
+                  </Badge>
+                  <span className="text-xs text-ink-muted">{ago(it.at, t)}</span>
                 </div>
               </li>
             );
@@ -502,14 +484,14 @@ function GoFurther() {
       href: "/dashboard/developers",
       title: t("dashboard.home.goApiTitle"),
       desc: t("dashboard.home.goApiDesc"),
-      color: "var(--chart-dup)",
+      color: "var(--ds-primary)",
       icon: <path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12" />,
     },
     {
       href: "/dashboard/workspaces",
       title: t("dashboard.home.goCreatorsTitle"),
       desc: t("dashboard.home.goCreatorsDesc"),
-      color: "var(--chart-edit)",
+      color: "var(--ds-accent)",
       icon: (
         <>
           <circle cx="9" cy="8" r="3.2" />
@@ -520,14 +502,14 @@ function GoFurther() {
   ];
   return (
     <section>
-      <p className="mb-2.5 px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--app-text-faint)]">
+      <p className="mb-2.5 px-1 text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
         {t("dashboard.home.goFurther")}
       </p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
         {links.map((l) => (
-          <Link key={l.href} href={l.href} className="dash-btn group !items-start !gap-3 !rounded-xl !p-3.5">
+          <Link key={l.href} href={l.href} className={cardClasses({ padding: "none", interactive: true, className: "group flex items-start gap-3 p-3.5" })}>
             <span
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control"
               style={{ background: `color-mix(in srgb, ${l.color} 14%, transparent)`, color: l.color }}
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -535,11 +517,11 @@ function GoFurther() {
               </svg>
             </span>
             <span className="min-w-0 flex-1">
-              <span className="flex items-center justify-between gap-2 text-sm font-semibold text-[var(--app-text)]">
+              <span className="flex items-center justify-between gap-2 text-sm font-semibold text-ink">
                 {l.title}
-                <span aria-hidden className="text-[var(--app-text-faint)] transition group-hover:translate-x-0.5">→</span>
+                <span aria-hidden className="text-ink-muted transition group-hover:translate-x-0.5">→</span>
               </span>
-              <span className="mt-0.5 block text-xs font-normal leading-snug text-[var(--app-text-faint)]">{l.desc}</span>
+              <span className="mt-0.5 block text-xs font-normal leading-snug text-ink-muted">{l.desc}</span>
             </span>
           </Link>
         ))}
@@ -564,7 +546,7 @@ export default function ActivityDashboard() {
         metric="duplications"
         startHref="/dashboard/videos/simple"
         title={t("dashboard.home.statsDupTitle")}
-        color="var(--chart-dup)"
+        color="var(--ds-primary)"
         unit={t("dashboard.home.unitDup")}
         range={dupRange}
         setRange={setDupRange}
@@ -575,7 +557,7 @@ export default function ActivityDashboard() {
         metric="edits"
         startHref="/dashboard/ai-editor"
         title={t("dashboard.home.statsEditTitle")}
-        color="var(--chart-edit)"
+        color="var(--ds-accent)"
         unit={t("dashboard.home.unitEdit")}
         range={editRange}
         setRange={setEditRange}

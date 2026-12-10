@@ -12,10 +12,14 @@
 // in the HTML even when the <details> accordion is collapsed, and
 // SoftwareApplication + FAQPage + BreadcrumbList JSON-LD.
 //
-// Prices are the pricing source of truth (Solo 39€ / Pro 99€ / Agency 249€,
+// DuupFlow displayed prices come from src/lib/pricing-display.ts (Solo 39 € / Pro 99 € / Agency 199 €,
 // see src/lib/plans.ts + pricing/page.tsx) and shown in € across all locales.
 
 import Link from "@/components/LocaleLink";
+import ApiMcpCompare from "@/components/marketing/ApiMcpCompare";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { PLAN_PRICES as P } from "@/lib/pricing-display";
 
 export type Lang = "fr" | "en";
 
@@ -40,9 +44,9 @@ export const META: Record<Lang, { title: string; description: string }> = {
 };
 
 // Pricing source of truth: src/lib/plans.ts (quotas) + pricing/page.tsx (display).
-const PRICE_SOLO = "39€";
-const PRICE_PRO = "99€";
-const PRICE_AGENCY = "249€";
+const PRICE_SOLO = `${P.solo.monthly}€`;
+const PRICE_PRO = `${P.pro.monthly}€`;
+const PRICE_AGENCY = `${P.agency.monthly}€`;
 
 /* ─────────────────────────── Content ─────────────────────────── */
 
@@ -224,7 +228,7 @@ const C: Record<Lang, Content> = {
         {
           label: "Price",
           capcut: "Free / 11,99 € / Pro varies",
-          duupflow: "39–249 €/month",
+          duupflow: `${P.solo.monthly}–${P.agency.monthly} €/month (Cloud API + MCP included from ${P.pro.monthly} €)`,
         },
       ],
     },
@@ -239,7 +243,7 @@ const C: Record<Lang, Content> = {
       h2: "Pricing",
       plans: [
         { name: "Solo", price: `${PRICE_SOLO}/month`, for: "Posting consistently", highlight: true },
-        { name: "Pro", price: `${PRICE_PRO}/month`, for: "Volume and multiple accounts" },
+        { name: "Pro", price: `${PRICE_PRO}/month`, for: "Volume and multiple accounts. Cloud API + MCP included" },
         { name: "Agency", price: `${PRICE_AGENCY}/month`, for: "Agencies managing several creators" },
       ],
       note: "A freelance editor charges between 40 € and 150 € per short-form video. Solo costs less than a single one.",
@@ -412,7 +416,7 @@ const C: Record<Lang, Content> = {
         {
           label: "Prix",
           capcut: "Gratuit / 11,99 € / Pro variable",
-          duupflow: "39–249 €/mois",
+          duupflow: `${P.solo.monthly} à ${P.agency.monthly} €/mois (API Cloud + MCP inclus dès ${P.pro.monthly} €)`,
         },
       ],
     },
@@ -427,7 +431,7 @@ const C: Record<Lang, Content> = {
       h2: "Tarifs",
       plans: [
         { name: "Solo", price: `${PRICE_SOLO}/mois`, for: "Pour publier régulièrement", highlight: true },
-        { name: "Pro", price: `${PRICE_PRO}/mois`, for: "Volume et comptes multiples" },
+        { name: "Pro", price: `${PRICE_PRO}/mois`, for: "Volume et comptes multiples. API Cloud + MCP inclus" },
         { name: "Agence", price: `${PRICE_AGENCY}/mois`, for: "Agences qui gèrent plusieurs créateurs" },
       ],
       note: "Un monteur freelance facture entre 40 € et 150 € la vidéo short-form. Le Solo coûte moins qu'une seule.",
@@ -490,28 +494,17 @@ const C: Record<Lang, Content> = {
 
 /* ─────────────────────────── UI helpers ─────────────────────────── */
 
-const CTA_GRAD = "linear-gradient(135deg,#4f7bff 0%,#7c5cff 100%)";
 
 function Kicker({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="inline-flex items-center rounded-full bg-black/[0.04] px-3.5 py-1.5 text-[13px] font-medium text-[#1a1a1a] ring-1 ring-black/5">
-      {children}
-    </span>
-  );
+  return <Badge variant="primary">{children}</Badge>;
 }
 
+/* CTA majeur de la page = bouton « special » du design system (1 visible à la fois). */
 function PrimaryCta({ href, children, big }: { href: string; children: React.ReactNode; big?: boolean }) {
   return (
-    <Link
-      href={href}
-      className={`inline-flex items-center gap-2 rounded-full font-semibold text-white shadow-[0_14px_34px_rgba(90,90,240,0.35)] transition hover:opacity-90 ${
-        big ? "px-8 py-4 text-base" : "px-6 py-3 text-[15px]"
-      }`}
-      style={{ background: CTA_GRAD }}
-    >
+    <Button href={href} variant="special">
       {children}
-      <span aria-hidden>→</span>
-    </Link>
+    </Button>
   );
 }
 
@@ -523,7 +516,7 @@ function SectionHead({ kicker, title }: { kicker?: string; title: string }) {
           <Kicker>{kicker}</Kicker>
         </div>
       )}
-      <h2 className="text-2xl md:text-4xl font-extrabold tracking-tight text-[#1a1a1a]">{title}</h2>
+      <h2 className="text-3xl font-semibold text-ink">{title}</h2>
     </div>
   );
 }
@@ -564,9 +557,9 @@ export default function CapcutAlternativePage({ lang }: { lang: Lang }) {
           "Multiple variants of the same video",
         ],
     offers: [
-      { "@type": "Offer", name: "Solo", price: "39", priceCurrency: "EUR" },
-      { "@type": "Offer", name: "Pro", price: "99", priceCurrency: "EUR" },
-      { "@type": "Offer", name: "Agency", price: "249", priceCurrency: "EUR" },
+      { "@type": "Offer", name: "Solo", price: String(P.solo.monthly), priceCurrency: "EUR" },
+      { "@type": "Offer", name: "Pro", price: String(P.pro.monthly), priceCurrency: "EUR" },
+      { "@type": "Offer", name: "Agency", price: String(P.agency.monthly), priceCurrency: "EUR" },
     ],
     publisher: {
       "@type": "Organization",
@@ -600,38 +593,40 @@ export default function CapcutAlternativePage({ lang }: { lang: Lang }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
 
-      <main className="text-[#1a1a1a]">
+      <main className="text-ink">
         {/* ── Hero ── */}
         <section className="px-6 pt-6 pb-16 md:pb-24">
           <div className="mx-auto max-w-4xl text-center">
             <div className="mb-6 flex justify-center">
               <Kicker>{c.hero.kicker}</Kicker>
             </div>
-            <h1 className="mx-auto max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-tight md:text-6xl">
+            <h1 className="mx-auto max-w-3xl text-4xl font-semibold text-ink">
               {c.hero.h1}
             </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-[#3f4453] md:text-xl">
+            <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-ink-muted md:text-xl">
               {c.hero.sub}
             </p>
             <div className="mt-9 flex flex-col items-center gap-3">
               <PrimaryCta href="/register" big>
                 {c.hero.cta}
               </PrimaryCta>
-              <span className="text-sm text-[#8a8a8a]">{c.hero.subCta}</span>
+              <span className="text-sm text-ink-muted">{c.hero.subCta}</span>
             </div>
           </div>
+          {/* Above the fold : l'avantage API/MCP en un coup d'œil. */}
+          <ApiMcpCompare lang={lang} className="mx-auto mt-10 max-w-3xl" />
         </section>
 
         {/* ── Why ── */}
         <section className="px-6 py-16 md:py-20">
           <div className="mx-auto max-w-5xl">
             <SectionHead title={c.why.h2} />
-            <p className="mb-10 max-w-3xl text-lg leading-relaxed text-[#3f4453]">{c.why.lead}</p>
+            <p className="mb-10 max-w-3xl text-lg leading-relaxed text-ink-muted">{c.why.lead}</p>
             <div className="grid gap-5 md:grid-cols-2">
               {c.why.reasons.map((r, i) => (
-                <div key={i} className="rounded-2xl bg-[#f5f6fb] p-6 ring-1 ring-black/[0.05]">
-                  <h3 className="mb-2 text-lg font-bold text-[#1a1a1a]">{r.h}</h3>
-                  <p className="text-[15px] leading-relaxed text-[#3f4453]">{r.p}</p>
+                <div key={i} className="rounded-card border border-line bg-surface p-6 shadow-1">
+                  <h3 className="mb-2 text-lg font-semibold text-ink">{r.h}</h3>
+                  <p className="text-base leading-relaxed text-ink-muted">{r.p}</p>
                 </div>
               ))}
             </div>
@@ -642,21 +637,20 @@ export default function CapcutAlternativePage({ lang }: { lang: Lang }) {
         <section className="px-6 py-16 md:py-20">
           <div className="mx-auto max-w-5xl">
             <SectionHead title={c.removes.h2} />
-            <p className="mb-12 max-w-3xl text-lg leading-relaxed text-[#3f4453]">{c.removes.lead}</p>
+            <p className="mb-12 max-w-3xl text-lg leading-relaxed text-ink-muted">{c.removes.lead}</p>
 
-            <h3 className="mb-6 text-xl font-bold text-[#1a1a1a]">{c.removes.stepsTitle}</h3>
+            <h3 className="mb-6 text-xl font-bold text-ink">{c.removes.stepsTitle}</h3>
             <ol className="grid gap-5 md:grid-cols-2">
               {c.removes.steps.map((s, i) => (
-                <li key={i} className="flex gap-4 rounded-2xl border border-black/[0.06] p-6">
+                <li key={i} className="flex gap-4 rounded-card border border-line bg-surface p-6 shadow-1">
                   <span
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
-                    style={{ background: CTA_GRAD }}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-white"
                   >
                     {i + 1}
                   </span>
                   <div>
-                    <h4 className="mb-1.5 font-bold text-[#1a1a1a]">{s.h}</h4>
-                    <p className="text-[15px] leading-relaxed text-[#3f4453]">{s.p}</p>
+                    <h4 className="mb-1.5 font-bold text-ink">{s.h}</h4>
+                    <p className="text-base leading-relaxed text-ink-muted">{s.p}</p>
                   </div>
                 </li>
               ))}
@@ -670,18 +664,17 @@ export default function CapcutAlternativePage({ lang }: { lang: Lang }) {
             <SectionHead title={c.can.h2} />
             <div className="grid gap-4 sm:grid-cols-2">
               {c.can.items.map((it, i) => (
-                <div key={i} className="flex gap-3 rounded-xl bg-[#f5f6fb] p-5 ring-1 ring-black/[0.04]">
+                <div key={i} className="flex gap-3 rounded-control border border-line bg-subtle p-5">
                   <span
                     aria-hidden
-                    className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white"
-                    style={{ background: CTA_GRAD }}
+                    className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-white"
                   >
                     <svg className="h-3 w-3" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="3">
                       <path d="M4 10l4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </span>
-                  <p className="text-[15px] leading-relaxed text-[#3f4453]">
-                    <strong className="text-[#1a1a1a]">{it.h}</strong> — {it.p}
+                  <p className="text-base leading-relaxed text-ink-muted">
+                    <strong className="text-ink">{it.h}</strong> — {it.p}
                   </p>
                 </div>
               ))}
@@ -692,9 +685,9 @@ export default function CapcutAlternativePage({ lang }: { lang: Lang }) {
         {/* ── Volume ── */}
         <section className="px-6 py-16 md:py-20">
           <div className="mx-auto max-w-5xl">
-            <div className="rounded-3xl px-7 py-12 text-white md:px-12" style={{ background: CTA_GRAD }}>
-              <h2 className="max-w-3xl text-2xl font-extrabold tracking-tight md:text-4xl">{c.volume.h2}</h2>
-              <div className="mt-6 max-w-3xl space-y-4 text-[15px] leading-relaxed text-white/90 md:text-base">
+            <div className="rounded-card border-2 border-primary bg-primary/[0.06] px-7 py-12 text-ink md:px-12">
+              <h2 className="max-w-3xl text-3xl font-semibold">{c.volume.h2}</h2>
+              <div className="mt-6 max-w-3xl space-y-4 text-base leading-relaxed text-ink-muted">
                 {c.volume.paras.map((p, i) => (
                   <p key={i}>{p}</p>
                 ))}
@@ -707,16 +700,16 @@ export default function CapcutAlternativePage({ lang }: { lang: Lang }) {
         <section className="px-6 py-16 md:py-20">
           <div className="mx-auto max-w-5xl">
             <SectionHead title={c.better.h2} />
-            <p className="mb-8 max-w-3xl text-lg leading-relaxed text-[#3f4453]">{c.better.lead}</p>
+            <p className="mb-8 max-w-3xl text-lg leading-relaxed text-ink-muted">{c.better.lead}</p>
             <ul className="mb-8 space-y-3">
               {c.better.items.map((it, i) => (
-                <li key={i} className="flex gap-3 text-[15px] leading-relaxed text-[#3f4453]">
-                  <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#4f7bff]" />
+                <li key={i} className="flex gap-3 text-base leading-relaxed text-ink-muted">
+                  <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                   {it}
                 </li>
               ))}
             </ul>
-            <p className="max-w-3xl rounded-2xl bg-[#f5f6fb] p-6 text-[15px] font-medium leading-relaxed text-[#1a1a1a] ring-1 ring-black/[0.05]">
+            <p className="max-w-3xl rounded-card border border-line bg-subtle p-6 text-base font-medium leading-relaxed text-ink">
               {c.better.kicker}
             </p>
           </div>
@@ -726,14 +719,14 @@ export default function CapcutAlternativePage({ lang }: { lang: Lang }) {
         <section className="px-6 py-16 md:py-20">
           <div className="mx-auto max-w-5xl">
             <SectionHead title={c.compare.h2} />
-            <div className="overflow-x-auto rounded-2xl ring-1 ring-black/[0.08]">
+            <div className="overflow-x-auto rounded-card border border-line">
               <table className="w-full min-w-[640px] border-collapse text-left text-sm">
                 <thead>
-                  <tr className="bg-[#f5f6fb]">
+                  <tr className="bg-subtle">
                     {c.compare.cols.map((h, j) => (
                       <th
                         key={j}
-                        className={`px-4 py-3 font-bold text-[#1a1a1a] ${j === 2 ? "text-[#4f7bff]" : ""}`}
+                        className={`px-4 py-3 font-semibold ${j === 2 ? "text-primary" : "text-ink"}`}
                       >
                         {h}
                       </th>
@@ -742,10 +735,10 @@ export default function CapcutAlternativePage({ lang }: { lang: Lang }) {
                 </thead>
                 <tbody>
                   {c.compare.rows.map((row, ri) => (
-                    <tr key={ri} className="border-t border-black/[0.06] align-top">
-                      <td className="px-4 py-3 font-semibold text-[#1a1a1a]">{row.label}</td>
-                      <td className="px-4 py-3 text-[#3f4453]">{row.capcut}</td>
-                      <td className="bg-[#4f7bff]/[0.04] px-4 py-3 font-medium text-[#1a1a1a]">{row.duupflow}</td>
+                    <tr key={ri} className="border-t border-line align-top">
+                      <td className="px-4 py-3 font-semibold text-ink">{row.label}</td>
+                      <td className="px-4 py-3 text-ink-muted">{row.capcut}</td>
+                      <td className="bg-primary/[0.04] px-4 py-3 font-medium text-ink">{row.duupflow}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -758,7 +751,7 @@ export default function CapcutAlternativePage({ lang }: { lang: Lang }) {
         <section className="px-6 py-16 md:py-20">
           <div className="mx-auto max-w-3xl">
             <SectionHead title={c.who.h2} />
-            <div className="space-y-5 text-lg leading-relaxed text-[#3f4453]">
+            <div className="space-y-5 text-lg leading-relaxed text-ink-muted">
               {c.who.paras.map((p, i) => (
                 <p key={i}>{p}</p>
               ))}
@@ -774,30 +767,29 @@ export default function CapcutAlternativePage({ lang }: { lang: Lang }) {
               {c.pricing.plans.map((p, i) => (
                 <div
                   key={i}
-                  className={`rounded-3xl p-7 ${
+                  className={`rounded-card p-7 ${
                     p.highlight
-                      ? "bg-[#0e1120] text-white ring-1 ring-black/10 shadow-[0_20px_50px_rgba(20,40,90,0.15)]"
-                      : "bg-white ring-1 ring-black/[0.08]"
+                      ? "border-2 border-primary bg-surface text-ink shadow-2"
+                      : "border border-line bg-surface text-ink shadow-1"
                   }`}
                 >
-                  <h3 className={`text-sm font-semibold uppercase tracking-wider ${p.highlight ? "text-white/60" : "text-[#8a8a8a]"}`}>
+                  <h3 className={`text-sm font-semibold uppercase tracking-wider ${p.highlight ? "text-primary" : "text-ink-muted"}`}>
                     {p.name}
                   </h3>
-                  <p className="mt-3 text-3xl font-extrabold tracking-tight">{p.price}</p>
-                  <p className={`mt-3 text-[15px] leading-relaxed ${p.highlight ? "text-white/80" : "text-[#3f4453]"}`}>
+                  <p className="mt-3 text-3xl font-bold tracking-tight">{p.price}</p>
+                  <p className={`mt-3 text-base leading-relaxed text-ink-muted`}>
                     {p.for}
                   </p>
                 </div>
               ))}
             </div>
-            <p className="mt-8 text-[15px] leading-relaxed text-[#3f4453]">{c.pricing.note}</p>
+            <p className="mt-8 text-base leading-relaxed text-ink-muted">{c.pricing.note}</p>
             <div className="mt-6">
               <Link
                 href="/pricing"
-                className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#4f7bff] transition hover:opacity-80"
+                className="inline-flex items-center gap-2 text-base font-medium text-primary hover:underline"
               >
                 {c.pricing.cta}
-                <span aria-hidden>→</span>
               </Link>
             </div>
           </div>
@@ -807,21 +799,21 @@ export default function CapcutAlternativePage({ lang }: { lang: Lang }) {
         <section className="px-6 py-16 md:py-20">
           <div className="mx-auto max-w-3xl">
             <SectionHead title={c.faq.h2} />
-            <div className="divide-y divide-black/[0.08] border-y border-black/[0.08]">
+            <div className="divide-y divide-line border-y border-line">
               {c.faq.items.map((item, i) => (
                 <details key={i} className="group py-5">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left">
-                    <span className="text-base font-semibold text-[#1a1a1a] md:text-lg">{item.q}</span>
+                    <span className="text-base font-semibold text-ink md:text-lg">{item.q}</span>
                     <span
                       aria-hidden
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-[#3f4453] transition group-open:rotate-45"
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-subtle text-ink-muted transition group-open:rotate-45"
                     >
                       <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
                         <path d="M10 4v12M4 10h12" strokeLinecap="round" />
                       </svg>
                     </span>
                   </summary>
-                  <p className="mt-3 text-[15px] leading-relaxed text-[#3f4453]">{item.a}</p>
+                  <p className="mt-3 text-base leading-relaxed text-ink-muted">{item.a}</p>
                 </details>
               ))}
             </div>
@@ -830,21 +822,21 @@ export default function CapcutAlternativePage({ lang }: { lang: Lang }) {
 
         {/* ── Final CTA ── */}
         <section className="px-6 py-16 md:py-24">
-          <div className="mx-auto max-w-3xl rounded-3xl bg-[#f5f6fb] px-7 py-14 text-center ring-1 ring-black/[0.05] md:px-12">
-            <h2 className="text-3xl font-extrabold tracking-tight text-[#1a1a1a] md:text-4xl">{c.final.h2}</h2>
-            <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-[#3f4453]">{c.final.p}</p>
+          <div className="mx-auto max-w-3xl rounded-card border border-line bg-subtle px-7 py-14 text-center md:px-12">
+            <h2 className="text-3xl font-semibold text-ink">{c.final.h2}</h2>
+            <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-ink-muted">{c.final.p}</p>
             <div className="mt-8 flex flex-col items-center gap-3">
               <PrimaryCta href="/register" big>
                 {c.final.cta}
               </PrimaryCta>
-              <span className="text-sm text-[#8a8a8a]">{isFr ? `À partir de ${PRICE_SOLO}/mois` : `From ${PRICE_SOLO}/month`}</span>
+              <span className="text-sm text-ink-muted">{isFr ? `À partir de ${PRICE_SOLO}/mois` : `From ${PRICE_SOLO}/month`}</span>
             </div>
 
             {/* Internal links */}
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-black/[0.07] pt-8 text-sm">
-              <span className="text-[#8a8a8a]">{c.seeAlso.label} :</span>
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-line pt-8 text-sm">
+              <span className="text-ink-muted">{c.seeAlso.label} :</span>
               {c.seeAlso.links.map((l, i) => (
-                <Link key={i} href={l.href} className="font-medium text-[#4f7bff] transition hover:opacity-80">
+                <Link key={i} href={l.href} className="font-medium text-primary hover:underline">
                   {l.text}
                 </Link>
               ))}

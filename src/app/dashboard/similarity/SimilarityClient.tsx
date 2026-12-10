@@ -15,6 +15,7 @@ import { useTranslation } from "@/lib/i18n/context";
 import DriveImportButton from "../components/DriveImportButton";
 import { ModuleHelp } from "../components/ModuleHelp";
 import { usePlanGate } from "../components/PlanGate";
+import { Button } from "@/components/ui";
 
 type ProbeResult = Record<string, any> | null;
 type VisualBreakdown = Awaited<ReturnType<typeof compareVisual>>;
@@ -148,9 +149,9 @@ export default function SimilarityClient() {
   const fieldSim = new Map(technical?.fields.map((f) => [f.key, f]) ?? []);
 
   function similarityColor(s: number) {
-    if (s >= 75) return "text-red-400";
-    if (s >= 45) return "text-yellow-400";
-    return "text-emerald-400";
+    if (s >= 75) return "text-danger";
+    if (s >= 45) return "text-warning";
+    return "text-success";
   }
 
   function similarityLabel(s: number) {
@@ -160,9 +161,9 @@ export default function SimilarityClient() {
   }
 
   function similarityBg(s: number) {
-    if (s >= 75) return "border-red-500/20 bg-red-500/[0.06]";
-    if (s >= 45) return "border-yellow-500/20 bg-yellow-500/[0.06]";
-    return "border-emerald-500/20 bg-emerald-500/[0.06]";
+    if (s >= 75) return "border-danger/20 bg-danger/[0.06]";
+    if (s >= 45) return "border-warning/20 bg-warning/[0.06]";
+    return "border-success/20 bg-success/[0.06]";
   }
 
   /** Rend une ligne de tableau, en signalant les champs exclus du score. */
@@ -172,20 +173,20 @@ export default function SimilarityClient() {
     const diff = v1 !== v2;
     const sim = fieldSim.get(fullKey)?.similarity;
     return (
-      <tr key={key} className="border-b border-[var(--app-border)]">
-        <td className="py-1.5 pr-4 font-mono text-[var(--app-text-muted)] whitespace-nowrap">
+      <tr key={key} className="border-b border-line">
+        <td className="py-1.5 pr-4 font-mono text-ink-muted whitespace-nowrap">
           {key}
           {structural && (
-            <span className="ml-2 font-sans text-[10px] uppercase tracking-wide text-[var(--app-text-faint)]">
+            <span className="ml-2 font-sans text-xs uppercase tracking-wide text-ink-muted">
               {t("dashboard.similarity.notCounted")}
             </span>
           )}
           {!structural && diff && typeof sim === "number" && sim > 0 && sim < 100 && (
-            <span className="ml-2 font-sans text-[10px] text-[var(--app-text-faint)]">~{sim}%</span>
+            <span className="ml-2 font-sans text-xs text-ink-muted">~{sim}%</span>
           )}
         </td>
-        <td className={`py-1.5 pr-4 font-mono break-all ${diff ? "text-emerald-300" : "text-[var(--app-text)]"}`}>{v1}</td>
-        <td className={`py-1.5 font-mono break-all ${diff ? "text-emerald-300" : "text-[var(--app-text)]"}`}>{v2}</td>
+        <td className={`py-1.5 pr-4 font-mono break-all ${diff ? "text-success" : "text-ink"}`}>{v1}</td>
+        <td className={`py-1.5 font-mono break-all ${diff ? "text-success" : "text-ink"}`}>{v2}</td>
       </tr>
     );
   }
@@ -193,10 +194,10 @@ export default function SimilarityClient() {
   function tableHead(firstCol: string) {
     return (
       <thead>
-        <tr className="border-b border-[var(--app-border)]">
-          <th className="text-left py-2 pr-4 text-[var(--app-text-muted)] font-medium">{firstCol}</th>
-          <th className="text-left py-2 pr-4 text-[var(--app-text-muted)] font-medium">{t("dashboard.similarity.file1Column")}</th>
-          <th className="text-left py-2 text-[var(--app-text-muted)] font-medium">{t("dashboard.similarity.file2Column")}</th>
+        <tr className="border-b border-line">
+          <th className="text-left py-2 pr-4 text-ink-muted font-medium">{firstCol}</th>
+          <th className="text-left py-2 pr-4 text-ink-muted font-medium">{t("dashboard.similarity.file1Column")}</th>
+          <th className="text-left py-2 text-ink-muted font-medium">{t("dashboard.similarity.file2Column")}</th>
         </tr>
       </thead>
     );
@@ -206,17 +207,17 @@ export default function SimilarityClient() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">{t("dashboard.similarity.title")}</h1>
-          <p className="text-sm text-[var(--app-text-muted)]">{t("dashboard.similarity.subtitle")}</p>
+          <h1 className="text-3xl font-bold tracking-tight">{t("dashboard.similarity.title")}</h1>
+          <p className="text-sm text-ink-muted">{t("dashboard.similarity.subtitle")}</p>
         </div>
         <ModuleHelp slug="comparateur" />
       </div>
-      <div className="h-px bg-[var(--app-surface-2)]" />
+      <div className="h-px bg-line" />
       {/* File inputs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="block text-sm font-medium text-[var(--app-text-muted)]">{t("dashboard.similarity.file1")}</label>
+            <label className="block text-sm font-medium text-ink-muted">{t("dashboard.similarity.file1")}</label>
             <DriveImportButton compact single disabled={loading} onError={setError}
               onFiles={(fs) => { if (fs[0]) { setFile1(fs[0]); reset(); } }} />
           </div>
@@ -225,7 +226,7 @@ export default function SimilarityClient() {
             onClick={() => ref1.current?.click()}
             onDragOver={handleDragOver}
             onDrop={makeDrop(setFile1)}
-            className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-3 cursor-pointer hover:border-emerald-400/30 transition text-sm text-[var(--app-text-muted)]"
+            className="rounded-card border border-dashed border-line bg-surface px-4 py-3 cursor-pointer hover:border-line-strong transition text-sm text-ink-muted"
           >
             {file1 ? file1.name : t("dashboard.similarity.clickOrDrop")}
             <input ref={ref1} type="file" className="hidden" accept="video/*,image/*"
@@ -234,7 +235,7 @@ export default function SimilarityClient() {
         </div>
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="block text-sm font-medium text-[var(--app-text-muted)]">{t("dashboard.similarity.file2")}</label>
+            <label className="block text-sm font-medium text-ink-muted">{t("dashboard.similarity.file2")}</label>
             <DriveImportButton compact single disabled={loading} onError={setError}
               onFiles={(fs) => { if (fs[0]) { setFile2(fs[0]); reset(); } }} />
           </div>
@@ -243,7 +244,7 @@ export default function SimilarityClient() {
             onClick={() => ref2.current?.click()}
             onDragOver={handleDragOver}
             onDrop={makeDrop(setFile2)}
-            className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-3 cursor-pointer hover:border-emerald-400/30 transition text-sm text-[var(--app-text-muted)]"
+            className="rounded-card border border-dashed border-line bg-surface px-4 py-3 cursor-pointer hover:border-line-strong transition text-sm text-ink-muted"
           >
             {file2 ? file2.name : t("dashboard.similarity.clickOrDrop")}
             <input ref={ref2} type="file" className="hidden" accept="video/*,image/*"
@@ -252,22 +253,17 @@ export default function SimilarityClient() {
         </div>
       </div>
 
-      <button
+      <Button
         onClick={handleCompare}
         data-tour-id="sim-submit"
         disabled={loading || !file1 || !file2}
-        className={[
-          "inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold transition-all",
-          loading || !file1 || !file2
-            ? "bg-[var(--app-surface-2)] text-[var(--app-text-muted)] cursor-not-allowed"
-            : "bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:shadow-[0_4px_20px_rgba(16,185,129,.35)]",
-        ].join(" ")}
+        loading={loading}
       >
         {loading ? t("dashboard.similarity.analyzing") : t("dashboard.similarity.compareButton")}
-      </button>
+      </Button>
 
       {error && (
-        <p className="rounded-lg border border-red-500/20 bg-red-500/[0.06] px-4 py-2 text-sm text-red-400">{error}</p>
+        <p className="rounded-card border border-danger/20 bg-danger/[0.06] px-4 py-2 text-sm text-danger">{error}</p>
       )}
 
       {/* Results side by side */}
@@ -275,12 +271,12 @@ export default function SimilarityClient() {
         <div className="space-y-4">
           {/* ── Score unique ── */}
           {score !== null && (
-            <div className={`rounded-xl border px-4 py-3 ${similarityBg(score)}`}>
+            <div className={`rounded-card border px-4 py-3 ${similarityBg(score)}`}>
               <div className="flex items-center gap-3">
                 <span className={`text-3xl font-bold ${similarityColor(score)}`}>{score}%</span>
                 <div>
                   <span className={`text-sm font-semibold ${similarityColor(score)}`}>{similarityLabel(score)}</span>
-                  <p className="text-xs text-[var(--app-text-muted)]">
+                  <p className="text-xs text-ink-muted">
                     {visualScore !== null && technical
                       ? t("dashboard.similarity.scoreParts", {
                           visual: String(Math.round(visualScore)),
@@ -293,7 +289,7 @@ export default function SimilarityClient() {
                         : t("dashboard.similarity.technicalUnavailable")}
                   </p>
                   {technical && (
-                    <p className="text-xs text-[var(--app-text-faint)] mt-0.5">
+                    <p className="text-xs text-ink-muted mt-0.5">
                       {t("dashboard.similarity.identicalFields", {
                         matches: String(technical.identicalCount),
                         total: String(technical.scoredCount),
@@ -303,9 +299,9 @@ export default function SimilarityClient() {
                 </div>
               </div>
               {visual && !("error" in visual) && visual.breakdown.mirrored && (
-                <p className="mt-2 text-xs font-medium text-amber-400">{t("dashboard.similarity.mirrorDetected")}</p>
+                <p className="mt-2 text-xs font-medium text-warning">{t("dashboard.similarity.mirrorDetected")}</p>
               )}
-              <p className="mt-2 text-[11px] leading-relaxed text-[var(--app-text-faint)]">
+              <p className="mt-2 text-xs leading-relaxed text-ink-muted">
                 {t("dashboard.similarity.structuralNote")}
               </p>
             </div>
@@ -314,31 +310,31 @@ export default function SimilarityClient() {
           {/* ── Détail de l'analyse d'image ── */}
           {visual && !("error" in visual) && (
             <div>
-              <h3 className="text-sm font-semibold text-[var(--app-text)] mb-2">{t("dashboard.similarity.visualSection")}</h3>
+              <h3 className="text-sm font-semibold text-ink mb-2">{t("dashboard.similarity.visualSection")}</h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--app-border)]">
-                      <th className="text-left py-2 pr-4 text-[var(--app-text-muted)] font-medium">{t("dashboard.similarity.algoColumn")}</th>
-                      <th className="text-left py-2 pr-4 text-[var(--app-text-muted)] font-medium">{t("dashboard.similarity.weightColumn")}</th>
-                      <th className="text-left py-2 text-[var(--app-text-muted)] font-medium">{t("dashboard.similarity.scoreColumn")}</th>
+                    <tr className="border-b border-line">
+                      <th className="text-left py-2 pr-4 text-ink-muted font-medium">{t("dashboard.similarity.algoColumn")}</th>
+                      <th className="text-left py-2 pr-4 text-ink-muted font-medium">{t("dashboard.similarity.weightColumn")}</th>
+                      <th className="text-left py-2 text-ink-muted font-medium">{t("dashboard.similarity.scoreColumn")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {VISUAL_ALGOS.map(({ key, weight }) => {
                       const v = (visual.breakdown as Record<string, any>)[key] as number;
                       return (
-                        <tr key={key} className="border-b border-[var(--app-border)]">
-                          <td className="py-1.5 pr-4 text-[var(--app-text-muted)]">
+                        <tr key={key} className="border-b border-line">
+                          <td className="py-1.5 pr-4 text-ink-muted">
                             {t(`dashboard.similarity.algo.${key}`)}
                             {weight === 0 && (
-                              <span className="ml-2 text-[10px] uppercase tracking-wide text-[var(--app-text-faint)]">
+                              <span className="ml-2 text-xs uppercase tracking-wide text-ink-muted">
                                 {t("dashboard.similarity.notCounted")}
                               </span>
                             )}
                           </td>
-                          <td className="py-1.5 pr-4 font-mono text-[var(--app-text-faint)]">{weight > 0 ? `${weight}%` : "—"}</td>
-                          <td className={`py-1.5 font-mono ${v < 100 ? "text-emerald-300" : "text-[var(--app-text)]"}`}>{v}%</td>
+                          <td className="py-1.5 pr-4 font-mono text-ink-muted">{weight > 0 ? `${weight}%` : "—"}</td>
+                          <td className={`py-1.5 font-mono ${v < 100 ? "text-success" : "text-ink"}`}>{v}%</td>
                         </tr>
                       );
                     })}
@@ -348,16 +344,16 @@ export default function SimilarityClient() {
             </div>
           )}
           {visual && "error" in visual && (
-            <p className="rounded-lg border border-amber-500/20 bg-amber-500/[0.06] px-4 py-2 text-xs text-amber-400">
+            <p className="rounded-card border border-warning/20 bg-warning/[0.06] px-4 py-2 text-xs text-warning">
               {t("dashboard.similarity.visualError", { error: visual.error })}
             </p>
           )}
 
-          <div className="h-px bg-[var(--app-surface-2)]" />
+          <div className="h-px bg-line" />
 
           {/* Format info */}
           <div>
-            <h3 className="text-sm font-semibold text-[var(--app-text)] mb-2">{t("dashboard.similarity.formatSection")}</h3>
+            <h3 className="text-sm font-semibold text-ink mb-2">{t("dashboard.similarity.formatSection")}</h3>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 {tableHead(t("dashboard.similarity.fieldColumn"))}
@@ -370,11 +366,11 @@ export default function SimilarityClient() {
             </div>
           </div>
 
-          <div className="h-px bg-[var(--app-surface-2)]" />
+          <div className="h-px bg-line" />
 
           {/* Tags comparison */}
           <div>
-            <h3 className="text-sm font-semibold text-[var(--app-text)] mb-2">{t("dashboard.similarity.tagsSection")}</h3>
+            <h3 className="text-sm font-semibold text-ink mb-2">{t("dashboard.similarity.tagsSection")}</h3>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 {tableHead(t("dashboard.similarity.tagColumn"))}
@@ -383,7 +379,7 @@ export default function SimilarityClient() {
                     fieldRow("tag", key, String(tags1[key] ?? "—"), String(tags2[key] ?? "—")),
                   )}
                   {allTagKeys.length === 0 && (
-                    <tr><td colSpan={3} className="py-3 text-[var(--app-text-faint)] text-center">{t("dashboard.similarity.noTagsFound")}</td></tr>
+                    <tr><td colSpan={3} className="py-3 text-ink-muted text-center">{t("dashboard.similarity.noTagsFound")}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -393,9 +389,9 @@ export default function SimilarityClient() {
           {/* Video stream comparison */}
           {(videoStream1 || videoStream2) && (
             <>
-              <div className="h-px bg-[var(--app-surface-2)]" />
+              <div className="h-px bg-line" />
               <div>
-                <h3 className="text-sm font-semibold text-[var(--app-text)] mb-2">{t("dashboard.similarity.videoStreamSection")}</h3>
+                <h3 className="text-sm font-semibold text-ink mb-2">{t("dashboard.similarity.videoStreamSection")}</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     {tableHead(t("dashboard.similarity.fieldColumn"))}
@@ -413,9 +409,9 @@ export default function SimilarityClient() {
           {/* Audio stream comparison */}
           {(audioStream1 || audioStream2) && (
             <>
-              <div className="h-px bg-[var(--app-surface-2)]" />
+              <div className="h-px bg-line" />
               <div>
-                <h3 className="text-sm font-semibold text-[var(--app-text)] mb-2">{t("dashboard.similarity.audioStreamSection")}</h3>
+                <h3 className="text-sm font-semibold text-ink mb-2">{t("dashboard.similarity.audioStreamSection")}</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     {tableHead(t("dashboard.similarity.fieldColumn"))}

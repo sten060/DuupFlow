@@ -8,7 +8,7 @@ import { useState } from "react";
  * Renders only the thumbnail + a play button until the user clicks — the heavy
  * YouTube iframe is loaded on demand, so the page stays fast (good for SEO /
  * Core Web Vitals). Uses youtube-nocookie for a lighter privacy footprint.
- * Responsive 16:9 via aspect-ratio; border + rounded corners match the article.
+ * Responsive 16:9 via aspect-ratio; border + rounded-field corners match the article.
  */
 export default function YouTubeLazy({
   videoId,
@@ -24,7 +24,7 @@ export default function YouTubeLazy({
 
   return (
     <div
-      className="relative w-full overflow-hidden rounded-xl border border-white/10 bg-black"
+      className="relative w-full overflow-hidden rounded-card border border-line bg-black shadow-1"
       style={{ aspectRatio: "16 / 9" }}
     >
       {open ? (
@@ -58,8 +58,7 @@ export default function YouTubeLazy({
           />
           <span className="absolute inset-0 bg-black/30 transition group-hover:bg-black/20" />
           <span
-            className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full shadow-xl transition group-hover:scale-105"
-            style={{ background: "linear-gradient(135deg,#6366F1,#38BDF8)" }}
+            className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary shadow-2 transition group-hover:scale-105"
           >
             <svg viewBox="0 0 24 24" className="ml-1 h-7 w-7 text-white" fill="currentColor">
               <path d="M8 5v14l11-7z" />

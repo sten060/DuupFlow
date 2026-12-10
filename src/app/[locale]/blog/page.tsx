@@ -12,7 +12,8 @@ import type { Metadata } from "next";
 import { asLocale, pageMetadata } from "@/lib/i18n/seo";
 import Link from "@/components/LocaleLink";
 import { notFound } from "next/navigation";
-import { Label, BLUE } from "@/components/landing/shell";
+import { Label } from "@/components/landing/shell";
+import { Badge, cardClasses } from "@/components/ui";
 
 type Article = {
   slug: string;          // FR / default slug
@@ -29,6 +30,30 @@ type Article = {
 };
 
 const ARTICLES: Article[] = [
+  {
+    slug: "fancrm-x-duupflow",
+    locale: "fr",
+    title: "FanCRM x DuupFlow : du contenu publié aux fans qui répondent",
+    titleEn: "FanCRM x DuupFlow: from published content to fans who reply",
+    excerpt:
+      "DuupFlow produit des variantes uniques pour tous vos comptes, FanCRM répond aux DM avec un chatbot IA et gère l'agence. Comment les deux outils s'enchaînent.",
+    excerptEn:
+      "DuupFlow makes unique variants for every account, FanCRM answers DMs with an AI chatbot and runs the agency. How the two tools fit together.",
+    publishedAt: "2026-12-10",
+    readingMinutes: 5,
+  },
+  {
+    slug: "dropp-x-duupflow",
+    locale: "fr",
+    title: "Dropp x DuupFlow : le système complet, du reel au paiement",
+    titleEn: "Dropp x DuupFlow: the complete system, from reel to payment",
+    excerpt:
+      "DuupFlow produit des variantes uniques pour tous vos comptes, Dropp encaisse les ventes directement dans Telegram. Comment les deux outils s'enchaînent.",
+    excerptEn:
+      "DuupFlow makes unique variants for every account, Dropp collects sales right inside Telegram. How the two tools fit together.",
+    publishedAt: "2026-12-10",
+    readingMinutes: 6,
+  },
   {
     slug: "meilleur-outil-uniquifier-videos-en-masse",
     slugEn: "best-bulk-video-uniquifier",
@@ -184,11 +209,11 @@ export default async function BlogIndex({
   const isFr = locale === "fr";
 
   const THUMBS = [
-    "from-[#d9e6ff] to-[#e6ddff]",
-    "from-[#e6ddff] to-[#d9e6ff]",
-    "from-[#d4e8ff] to-[#dde2ff]",
-    "from-[#e2e0ff] to-[#d9ecff]",
-    "from-[#dbe4ff] to-[#ecdcff]",
+    "from-primary/10 to-accent/15",
+    "from-accent/15 to-primary/10",
+    "from-primary/15 to-primary/5",
+    "from-accent/10 to-primary/10",
+    "from-primary/10 to-accent/20",
   ];
   const fmt = (iso: string) =>
     new Date(iso).toLocaleDateString(isFr ? "fr-FR" : "en-US", { day: "numeric", month: "long", year: "numeric" });
@@ -206,14 +231,13 @@ export default async function BlogIndex({
       {/* En-tête */}
       <section className="relative overflow-hidden px-6 pb-14 pt-12 sm:pt-16">
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[520px]"
-          style={{ background: "radial-gradient(60% 100% at 50% 0%, rgba(99,102,241,0.10), transparent 70%)" }} />
+          style={{ background: "radial-gradient(60% 100% at 50% 0%, rgb(var(--ds-primary-rgb) / 0.10), transparent 70%)" }} />
         <div className="relative mx-auto max-w-3xl text-center">
           <Label>{isFr ? "Blog" : "Blog"}</Label>
-          <h1 className="mx-auto mt-6 max-w-2xl font-semibold tracking-[-0.03em] text-[#1a1a1a]"
-            style={{ fontSize: "clamp(34px, 5vw, 58px)", lineHeight: 1.06 }}>
+          <h1 className="mx-auto mt-6 max-w-2xl text-4xl font-semibold text-ink">
             {isFr ? "Reposter plus intelligemment." : "Repost smarter."}
           </h1>
-          <p className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-[#3a3f4b] sm:text-[18px]">
+          <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-ink-muted sm:text-lg">
             {isFr
               ? "Analyses, mises à jour algo et stratégies de diffusion pour les créateurs et agences multi-comptes."
               : "Algorithm updates and distribution strategies for multi-account creators and agencies."}
@@ -226,20 +250,20 @@ export default async function BlogIndex({
         <div className="mx-auto max-w-6xl">
           {/* À la une */}
           <Link href={`/blog/${f.slug}`}
-            className="group grid overflow-hidden rounded-[32px] bg-white ring-1 ring-black/[0.06] shadow-[0_20px_60px_rgba(20,40,90,0.08)] transition hover:shadow-[0_28px_80px_rgba(20,40,90,0.12)] md:grid-cols-2">
+            className={cardClasses({ variant: "featured", padding: "none", interactive: true, className: "group grid overflow-hidden md:grid-cols-2" })}>
             <div className={`relative min-h-[240px] bg-gradient-to-br ${THUMBS[0]} md:min-h-[360px]`}>
-              <span className="absolute left-5 top-5 inline-flex items-center rounded-full bg-white/85 px-3 py-1 text-[12px] font-medium text-[#1a1a1a] shadow ring-1 ring-black/5 backdrop-blur">
+              <Badge variant="primary" className="absolute left-5 top-5">
                 {isFr ? "À la une" : "Featured"}
-              </span>
+              </Badge>
             </div>
             <div className="flex flex-col justify-center p-8 sm:p-10">
-              <div className="flex items-center gap-2.5 text-[12px] text-[#8a8a8a]">
-                <span>{fmt(featured.publishedAt)}</span><span className="text-black/20">•</span>
+              <div className="flex items-center gap-2.5 text-xs text-ink-muted">
+                <span>{fmt(featured.publishedAt)}</span><span className="text-line-strong">•</span>
                 <span>{featured.readingMinutes} min</span>
               </div>
-              <h2 className="mt-3 text-[24px] font-semibold leading-snug tracking-tight text-[#1a1a1a] sm:text-[28px]">{f.title}</h2>
-              <p className="mt-3 text-[15px] leading-relaxed text-[#605f5f]">{f.excerpt}</p>
-              <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium" style={{ color: BLUE }}>
+              <h2 className="mt-3 text-2xl font-semibold leading-snug tracking-tight text-ink sm:text-3xl">{f.title}</h2>
+              <p className="mt-3 text-base leading-relaxed text-ink-muted">{f.excerpt}</p>
+              <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
                 {isFr ? "Lire l'article" : "Read article"}
                 <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
               </span>
@@ -252,16 +276,16 @@ export default async function BlogIndex({
               const p = pick(a);
               return (
                 <Link key={a.slug} href={`/blog/${p.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-[28px] bg-white ring-1 ring-black/[0.06] transition hover:shadow-[0_20px_50px_rgba(20,40,90,0.10)]">
+                  className={cardClasses({ padding: "none", interactive: true, className: "group flex flex-col overflow-hidden" })}>
                   <div className={`aspect-[16/10] bg-gradient-to-br ${THUMBS[(i + 1) % THUMBS.length]}`} />
                   <div className="flex flex-1 flex-col p-6">
-                    <div className="flex items-center gap-2.5 text-[12px] text-[#8a8a8a]">
-                      <span>{fmt(a.publishedAt)}</span><span className="text-black/20">•</span>
+                    <div className="flex items-center gap-2.5 text-xs text-ink-muted">
+                      <span>{fmt(a.publishedAt)}</span><span className="text-line-strong">•</span>
                       <span>{a.readingMinutes} min</span>
                     </div>
-                    <h3 className="mt-2.5 text-[18px] font-semibold leading-snug tracking-tight text-[#1a1a1a]">{p.title}</h3>
-                    <p className="mt-2 line-clamp-3 text-[14px] leading-relaxed text-[#605f5f]">{p.excerpt}</p>
-                    <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium" style={{ color: BLUE }}>
+                    <h3 className="mt-2.5 text-lg font-semibold leading-snug tracking-tight text-ink">{p.title}</h3>
+                    <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink-muted">{p.excerpt}</p>
+                    <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
                       {isFr ? "Lire l'article" : "Read article"}
                       <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
                     </span>

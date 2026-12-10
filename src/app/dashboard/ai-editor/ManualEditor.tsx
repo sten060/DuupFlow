@@ -22,8 +22,8 @@ import type { EditPlan, EditSegment, EditCaption } from "@/lib/ai-editor/plan-ty
 import { CAPTION_FONTS, FONT_CATALOG, type CaptionFont } from "@/lib/ai-editor/font-catalog";
 import { usePlanGate } from "../components/PlanGate";
 import { wsParam } from "../components/WorkspaceSwitcher";
+import { Badge, Button, fieldClasses } from "@/components/ui";
 
-const BRAND = "linear-gradient(135deg,#6366F1,#38BDF8)";
 const CANVAS: Record<string, [number, number]> = { "9:16": [1080, 1920], "1:1": [1080, 1080], "16:9": [1920, 1080] };
 
 /* ── Types minimaux côté client ── */
@@ -205,7 +205,7 @@ function captionStyleKey(c: EditCaption): string {
   if (c.style === "box" || (typeof c.background === "string" && c.background.toLowerCase() !== "none")) return "box";
   if (c.glow) return "neon";
   const noStroke = String(c.strokeColor ?? "").toLowerCase() === "none" || (c.strokeWidth != null && c.strokeWidth <= 0);
-  if (noStroke && c.shadowColor) return "shadow";
+  if (noStroke && c.shadowColor) return "shadow-1";
   return "outline";
 }
 function applyCaptionStyle(cc: EditCaption, key: string): void {
@@ -217,7 +217,7 @@ function applyCaptionStyle(cc: EditCaption, key: string): void {
   else {
     cc.style = "outline"; cc.background = undefined;
     if (key === "neon") { cc.glow = { color: /^#[0-9a-f]{6}$/i.test(cc.color ?? "") ? cc.color! : "#22d3ee", intensity: 0.9 }; cc.strokeColor = "none"; }
-    else if (key === "shadow") { cc.strokeColor = "none"; cc.shadowColor = "#000000"; cc.shadowBlur = 14; cc.shadowOffset = 5; }
+    else if (key === "shadow-1") { cc.strokeColor = "none"; cc.shadowColor = "#000000"; cc.shadowBlur = 14; cc.shadowOffset = 5; }
   }
 }
 
@@ -810,8 +810,8 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
       <Overlay onClose={onClose}>
         <div className="grid h-full place-items-center p-10 text-center">
           <div>
-            <div className="text-[15px] font-bold text-[var(--app-text)]">{loadErr}</div>
-            <button onClick={onClose} className="mt-4 rounded-lg border border-[var(--app-border-strong)] px-4 py-2 text-sm text-[var(--app-text)]">{t("dashboard.aiEditor.drawer.close")}</button>
+            <div className="text-base font-bold text-ink">{loadErr}</div>
+            <Button variant="secondary" onClick={onClose} className="mt-4">{t("dashboard.aiEditor.drawer.close")}</Button>
           </div>
         </div>
       </Overlay>
@@ -820,7 +820,7 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
   if (!plan || !project) {
     return (
       <Overlay onClose={onClose}>
-        <div className="grid h-full place-items-center text-[13px] text-[var(--app-text-muted)]">{t("dashboard.aiEditor.editor.loading")}</div>
+        <div className="grid h-full place-items-center text-sm text-ink-muted">{t("dashboard.aiEditor.editor.loading")}</div>
       </Overlay>
     );
   }
@@ -840,45 +840,43 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
   return (
     <Overlay onClose={onClose}>
       {/* ── Barre haute ── */}
-      <div className="flex shrink-0 items-center gap-3 border-b border-[var(--app-border)] px-4 py-3">
+      <div className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
         {/* Pas de titre : l'espace respire, l'aperçu parle de lui-même. La note
             « transitions/effets en étiquettes » vit dans le ⓘ au survol. */}
-        <span title={t("dashboard.aiEditor.editor.approxNote")} className="cursor-help text-[13px] text-[var(--app-text-faint)]">ⓘ</span>
-        <button onClick={addCaption} className="duup-btn rounded-lg px-2.5 py-1.5 text-[12px] font-semibold text-[var(--app-text)]">+ {t("dashboard.aiEditor.editor.addText")}</button>
-        <button onClick={() => setSel({ kind: "audio", idx: 0 })} className={`duup-btn rounded-lg px-2.5 py-1.5 text-[12px] font-semibold ${sel?.kind === "audio" ? "text-indigo-400" : "text-[var(--app-text)]"}`}>
+        <span title={t("dashboard.aiEditor.editor.approxNote")} className="cursor-help text-sm text-ink-muted">ⓘ</span>
+        <Button variant="secondary" onClick={addCaption}>+ {t("dashboard.aiEditor.editor.addText")}</Button>
+        <Button variant="secondary" onClick={() => setSel({ kind: "audio", idx: 0 })} className={sel?.kind === "audio" ? "!border-primary !text-primary" : undefined}>
           🎵 {t("dashboard.aiEditor.editor.music")}
-        </button>
+        </Button>
         <div className="flex-1" />
         {draftRestored && (
-          <span className="rounded-full bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-400">{t("dashboard.aiEditor.editor.draftRestored")}</span>
+          <Badge variant="warning">{t("dashboard.aiEditor.editor.draftRestored")}</Badge>
         )}
-        <button onClick={reset} className="duup-btn rounded-lg px-3 py-1.5 text-[12px] font-semibold text-[var(--app-text-muted)] hover:text-[var(--app-text)]">{t("dashboard.aiEditor.editor.reset")}</button>
+        <Button variant="secondary" onClick={reset}>{t("dashboard.aiEditor.editor.reset")}</Button>
         <input
           value={exportLabel}
           onChange={(e) => setExportLabel(e.target.value)}
           placeholder={t("dashboard.aiEditor.editor.labelPlaceholder")}
-          className="hidden w-44 rounded-lg border border-[var(--app-border)] bg-[var(--app-bg-2)] px-2.5 py-1.5 text-[12px] text-[var(--app-text)] placeholder:text-[var(--app-text-faint)] md:block"
+          className={fieldClasses({ className: "hidden h-8 !w-44 !text-xs md:block" })}
         />
-        <button
+        <Button
           onClick={doExport}
           disabled={!!exportState && "jobId" in exportState}
-          className="rounded-lg px-4 py-2 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
-          style={{ background: BRAND }}
-        >
+       >
           {exportState && "jobId" in exportState ? t("dashboard.aiEditor.editor.exporting") : t("dashboard.aiEditor.editor.exportBtn")}
-        </button>
-        <button onClick={onClose} className="ml-1 text-xl leading-none text-[var(--app-text-muted)] hover:text-[var(--app-text)]">✕</button>
+        </Button>
+        <Button variant="secondary" iconOnly onClick={onClose} aria-label={t("dashboard.aiEditor.drawer.close")} className="ml-1">✕</Button>
       </div>
 
       {/* ── Corps : lecteur | panneau ── */}
       <div className="grid min-h-0 flex-1" style={{ gridTemplateColumns: "1fr 320px" }}>
         {/* Scène */}
-        <div className="flex min-h-0 flex-col items-center justify-center gap-3 overflow-hidden bg-[var(--app-bg-2)] p-4">
+        <div className="flex min-h-0 flex-col items-center justify-center gap-3 overflow-hidden bg-canvas p-4">
           <div
             ref={stageRef}
-            className="relative max-h-full overflow-hidden rounded-xl"
+            className="relative max-h-full overflow-hidden rounded-control"
             style={{ aspectRatio: `${W} / ${H}`, background: plan.background ?? "#000", maxWidth: "100%", height: "min(100%, 62vh)", filter: filter || undefined }}
-          >
+         >
             {/* blurFill : fond flouté derrière un plan « contain » */}
             {activeSeg?.fit === "blurFill" && activeMat?.analysis?.thumb && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -924,12 +922,12 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
                     opacity: o.opacity ?? 1,
                     zIndex: 2 + (o.zIndex ?? 0),
                   }}
-                >
+               >
                   {om?.analysis?.thumb ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={om.analysis.thumb} alt="" className="h-full w-full object-cover" />
                   ) : om ? (
-                    <div className="grid h-full w-full place-items-center bg-black/40 text-[11px] text-white/80">{om.kind === "audio" ? "🎵" : "🎬"}</div>
+                    <div className="grid h-full w-full place-items-center bg-black/40 text-xs text-white/80">{om.kind === "audio" ? "🎵" : "🎬"}</div>
                   ) : null}
                 </div>
               );
@@ -969,18 +967,18 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
                   key={`h${i}`}
                   onPointerDown={(e) => startStageDrag(e, i)}
                   title={captionDisplayText(c)}
-                  className="absolute z-40 -translate-x-1/2 -translate-y-1/2 cursor-move rounded-xl"
+                  className="absolute z-40 -translate-x-1/2 -translate-y-1/2 cursor-move rounded-control"
                   style={{
                     left: `${capX(c)}%`, top: `${capY(c)}%`, width: "80%", height: "13%",
-                    outline: selected ? "1.5px dashed rgba(99,102,241,.9)" : undefined,
+                    outline: selected ? "1.5px dashed rgb(var(--ds-primary-rgb) / .9)" : undefined,
                   }}
-                >
+               >
                   {/* Pastille bas-droite : tirer vers l'extérieur = agrandir le texte. */}
                   {selected && (
                     <span
                       onPointerDown={(e) => startStageResize(e, i)}
                       title={t("dashboard.aiEditor.editor.resizeTitle")}
-                      className="absolute -bottom-2 -right-2 h-4 w-4 cursor-nwse-resize rounded-full border-2 border-white bg-indigo-500 shadow"
+                      className="absolute -bottom-2 -right-2 h-4 w-4 cursor-nwse-resize rounded-full border-2 border-white bg-primary shadow-1"
                     />
                   )}
                 </div>
@@ -990,22 +988,21 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
 
           {/* Transport */}
           <div className="flex w-full max-w-[560px] items-center gap-3">
-            <button onClick={playPause} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-white transition hover:brightness-110" style={{ background: BRAND }} title={playing ? t("dashboard.aiEditor.editor.pause") : t("dashboard.aiEditor.editor.play")}>
+            <Button iconOnly onClick={playPause} className="shrink-0 !rounded-full" title={playing ? t("dashboard.aiEditor.editor.pause") : t("dashboard.aiEditor.editor.play")} aria-label={playing ? t("dashboard.aiEditor.editor.pause") : t("dashboard.aiEditor.editor.play")}>
               {playing ? "❚❚" : "▶"}
-            </button>
-            <span className="w-[52px] shrink-0 text-right font-mono text-[12px] tabular-nums text-[var(--app-text-muted)]">{fmt(tNow)}</span>
+            </Button>
+            <span className="w-[52px] shrink-0 text-right font-mono text-xs tabular-nums text-ink-muted">{fmt(tNow)}</span>
             <input
               type="range" min={0} max={Math.max(0.1, total)} step={0.05} value={Math.min(tNow, total)}
               onChange={(e) => seek(Number(e.target.value))}
-              className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full accent-indigo-500"
-              style={{ background: "var(--app-border-strong)" }}
+              className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-line-strong accent-primary"
             />
-            <span className="w-[52px] shrink-0 font-mono text-[12px] tabular-nums text-[var(--app-text-faint)]">{fmt(total)}</span>
+            <span className="w-[52px] shrink-0 font-mono text-xs tabular-nums text-ink-muted">{fmt(total)}</span>
           </div>
         </div>
 
         {/* Panneau contextuel */}
-        <aside className="min-h-0 overflow-y-auto border-l border-[var(--app-border)] bg-[var(--app-surface)] p-4">
+        <aside className="min-h-0 overflow-y-auto border-l border-line bg-surface p-4">
           {sel?.kind === "caption" && plan.captions?.[sel.idx] ? (
             <CaptionPanel
               c={plan.captions[sel.idx]} idx={sel.idx} total={total} mutate={mutate}
@@ -1030,38 +1027,37 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
           ) : sel?.kind === "audio" ? (
             <AudioPanel plan={plan} materials={project.materials} total={total} mutate={mutate} onRemoved={() => setSel(null)} />
           ) : (
-            <div className="text-[12.5px] leading-relaxed text-[var(--app-text-muted)]">
-              <div className="mb-2 text-[13px] font-bold text-[var(--app-text)]">{t("dashboard.aiEditor.editor.hintTitle")}</div>
+            <div className="text-xs leading-relaxed text-ink-muted">
+              <div className="mb-2 text-sm font-bold text-ink">{t("dashboard.aiEditor.editor.hintTitle")}</div>
               {t("dashboard.aiEditor.editor.hintBody")}
-              <div className="mt-4 rounded-xl border border-[var(--app-border)] bg-[var(--app-bg-2)] px-3 py-2.5 text-[11.5px] text-[var(--app-text-faint)]">{t("dashboard.aiEditor.editor.freeNote")}</div>
+              <div className="mt-4 rounded-card border border-line bg-subtle px-3 py-2.5 text-xs text-ink-muted">{t("dashboard.aiEditor.editor.freeNote")}</div>
             </div>
           )}
         </aside>
       </div>
 
       {/* ── Timeline ── */}
-      <div className="shrink-0 select-none border-t border-[var(--app-border)] bg-[var(--app-surface)] px-4 pb-4 pt-3">
+      <div className="shrink-0 select-none border-t border-line bg-surface px-4 pb-4 pt-3">
         {/* Barre d'outils façon CapCut : annuler/refaire · scinder/rogner à la
             tête de lecture · supprimer — puis le zoom à droite. */}
         <div className="mb-2 flex items-center gap-1">
           <IconBtn onClick={undo} title={t("dashboard.aiEditor.editor.undo")}>↩︎</IconBtn>
           <IconBtn onClick={redo} title={t("dashboard.aiEditor.editor.redo")}>↪︎</IconBtn>
-          <span className="mx-1.5 h-4 w-px bg-[var(--app-border-strong)]" />
+          <span className="mx-1.5 h-4 w-px bg-line-strong" />
           <IconBtn onClick={() => cutSelection("both")} disabled={!cuttable.split} title={t("dashboard.aiEditor.editor.splitLbl")}><SplitIcon /></IconBtn>
           <IconBtn onClick={() => cutSelection("right")} disabled={!cuttable.right} title={t("dashboard.aiEditor.editor.trimLeftLbl")}><SplitIcon side="left" /></IconBtn>
           <IconBtn onClick={() => cutSelection("left")} disabled={!cuttable.left} title={t("dashboard.aiEditor.editor.trimRightLbl")}><SplitIcon side="right" /></IconBtn>
           <IconBtn onClick={deleteSelection} disabled={!sel} title={t("dashboard.aiEditor.editor.deleteSelLbl")}>🗑</IconBtn>
           {/* Zoom de la timeline (aussi au trackpad : pincer, ou ⌘+molette). */}
           <div className="ml-auto flex items-center gap-1.5">
-            <button onClick={() => setTlZoom((z) => clampN(z / 1.25, 1, 8))} className="grid h-5 w-5 place-items-center rounded text-[13px] leading-none text-[var(--app-text-faint)] hover:text-[var(--app-text)]" title={t("dashboard.aiEditor.editor.zoomOut")}>−</button>
+            <Button variant="secondary" iconOnly onClick={() => setTlZoom((z) => clampN(z / 1.25, 1, 8))} title={t("dashboard.aiEditor.editor.zoomOut")} aria-label={t("dashboard.aiEditor.editor.zoomOut")}>−</Button>
             <input
               type="range" min={1} max={8} step={0.1} value={tlZoom}
               onChange={(e) => setTlZoom(Number(e.target.value))}
-              className="h-1 w-28 cursor-pointer appearance-none rounded-full accent-indigo-500"
-              style={{ background: "var(--app-border-strong)" }}
+              className="h-1 w-28 cursor-pointer appearance-none rounded-full bg-line-strong accent-primary"
               title={t("dashboard.aiEditor.editor.zoomLbl")}
             />
-            <button onClick={() => setTlZoom((z) => clampN(z * 1.25, 1, 8))} className="grid h-5 w-5 place-items-center rounded text-[13px] leading-none text-[var(--app-text-faint)] hover:text-[var(--app-text)]" title={t("dashboard.aiEditor.editor.zoomIn")}>+</button>
+            <Button variant="secondary" iconOnly onClick={() => setTlZoom((z) => clampN(z * 1.25, 1, 8))} title={t("dashboard.aiEditor.editor.zoomIn")} aria-label={t("dashboard.aiEditor.editor.zoomIn")}>+</Button>
           </div>
         </div>
 
@@ -1077,20 +1073,20 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
                 <button
                   key={i}
                   onPointerDown={(e) => startSegTimelineDrag(e, i)}
-                  className={`absolute inset-y-0 overflow-hidden rounded-md border text-left transition ${sel?.kind === "segment" && sel.idx === i ? "border-indigo-500 ring-1 ring-indigo-500" : "border-[var(--app-border-strong)] hover:border-indigo-400/60"}`}
-                  style={{ left: `${(starts[i] / Math.max(0.1, total)) * 100}%`, width: `calc(${(timings[i].dur / Math.max(0.1, total)) * 100}% - 2px)`, background: "var(--app-bg-2)" }}
+                  className={`absolute inset-y-0 overflow-hidden rounded-field border text-left transition ${sel?.kind === "segment" && sel.idx === i ? "border-primary ring-1 ring-primary" : "border-line-strong hover:border-primary/60"}`}
+                  style={{ left: `${(starts[i] / Math.max(0.1, total)) * 100}%`, width: `calc(${(timings[i].dur / Math.max(0.1, total)) * 100}% - 2px)`, background: "var(--ds-bg)" }}
                   title={m?.name}
-                >
+               >
                   {m?.analysis?.thumb && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={m.analysis.thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
                   )}
-                  <span className="absolute bottom-0.5 left-1 rounded bg-black/55 px-1 font-mono text-[9.5px] text-white">{timings[i].dur.toFixed(1)}s</span>
+                  <span className="absolute bottom-0.5 left-1 rounded-field bg-black/55 px-1 font-mono text-xs text-white">{timings[i].dur.toFixed(1)}s</span>
                   {s.transition && s.transition !== "cut" && (
-                    <span className="absolute left-0.5 top-0.5 rounded bg-indigo-500/85 px-1 text-[9px] font-bold text-white" title={t("dashboard.aiEditor.editor.transitionChip")}>{s.transition}</span>
+                    <span className="absolute left-0.5 top-0.5 rounded-field bg-primary/85 px-1 text-xs font-bold text-white" title={t("dashboard.aiEditor.editor.transitionChip")}>{s.transition}</span>
                   )}
                   {fx > 0 && (
-                    <span className="absolute right-0.5 top-0.5 rounded bg-black/55 px-1 text-[9px] text-white" title={t("dashboard.aiEditor.editor.effectsChip")}>✨{fx}</span>
+                    <span className="absolute right-0.5 top-0.5 rounded-field bg-black/55 px-1 text-xs text-white" title={t("dashboard.aiEditor.editor.effectsChip")}>✨{fx}</span>
                   )}
                   {/* Bords = rognage entrée/sortie du plan (détectés dans startSegTimelineDrag).
                       Sélectionné → poignées visibles ; sinon zones invisibles. */}
@@ -1112,9 +1108,9 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
               <button
                 key={i}
                 onPointerDown={(e) => startCapTimelineDrag(e, i)}
-                className={`absolute cursor-grab truncate rounded-md border px-2 text-left text-[10px] font-semibold transition active:cursor-grabbing ${sel?.kind === "caption" && sel.idx === i ? "border-indigo-500 bg-indigo-500/30 text-[var(--app-text)]" : "border-indigo-400/35 bg-indigo-500/12 text-[var(--app-text-muted)] hover:border-indigo-400/70"}`}
+                className={`absolute cursor-grab truncate rounded-field border px-2 text-left text-xs font-semibold transition active:cursor-grabbing ${sel?.kind === "caption" && sel.idx === i ? "border-primary bg-primary/30 text-ink" : "border-primary/35 bg-primary/10 text-ink-muted hover:border-primary/70"}`}
                 style={{ top: capLaneInfo.lanes[i] * LANE_H, height: LANE_H - 2, left: `${(clampN(c.startSec, 0, total) / Math.max(0.1, total)) * 100}%`, width: `calc(${((clampN(c.endSec, 0, total) - clampN(c.startSec, 0, total)) / Math.max(0.1, total)) * 100}% - 2px)` }}
-              >
+             >
                 💬 {captionDisplayText(c)}
                 {sel?.kind === "caption" && sel.idx === i ? <TrimHandles /> : (
                   <>
@@ -1131,13 +1127,13 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
             <div className="relative mt-1.5 h-6">
               <button
                 onPointerDown={startMusicDrag}
-                className={`absolute inset-y-0 cursor-grab overflow-hidden truncate rounded-md border text-left text-[9.5px] font-semibold active:cursor-grabbing ${sel?.kind === "audio" ? "border-teal-500 bg-teal-500/30" : "border-teal-500/35 bg-teal-500/12 hover:border-teal-500/70"}`}
+                className={`absolute inset-y-0 cursor-grab overflow-hidden truncate rounded-field border text-left text-xs font-semibold active:cursor-grabbing ${sel?.kind === "audio" ? "border-primary bg-primary/30" : "border-primary/35 bg-primary/10 hover:border-primary/70"}`}
                 style={{ left: 0, width: `${(clampN(plan.audio.endSec ?? total, 1, Math.max(1, total)) / Math.max(0.1, total)) * 100}%` }}
-              >
-                <span className="px-2 text-[var(--app-text-muted)]">🎵 {mats.get(plan.audio.materialId)?.name ?? t("dashboard.aiEditor.editor.music")} · {plan.audio.mode === "replace" ? t("dashboard.aiEditor.editor.modeReplace") : t("dashboard.aiEditor.editor.modeMix")}{plan.audio.endSec != null ? ` · ⇥ ${plan.audio.endSec.toFixed(1)}s` : ""}</span>
+             >
+                <span className="px-2 text-ink-muted">🎵 {mats.get(plan.audio.materialId)?.name ?? t("dashboard.aiEditor.editor.music")} · {plan.audio.mode === "replace" ? t("dashboard.aiEditor.editor.modeReplace") : t("dashboard.aiEditor.editor.modeMix")}{plan.audio.endSec != null ? ` · ⇥ ${plan.audio.endSec.toFixed(1)}s` : ""}</span>
                 {sel?.kind === "audio" ? (
-                  <span aria-hidden className="absolute inset-y-0 right-0 z-10 flex w-[7px] cursor-col-resize items-center justify-center rounded-r-md bg-teal-500">
-                    <span className="h-2/5 w-[1.5px] rounded bg-white/90" />
+                  <span aria-hidden className="absolute inset-y-0 right-0 z-10 flex w-[7px] cursor-col-resize items-center justify-center rounded-r-field bg-primary">
+                    <span className="h-2/5 w-[1.5px] rounded-field bg-white/90" />
                   </span>
                 ) : (
                   <span aria-hidden className="absolute inset-y-0 right-0 w-2 cursor-col-resize" />
@@ -1153,46 +1149,47 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
 
       {/* ── Modale d'export ── */}
       {exportState && (
-        <div className="absolute inset-0 z-[60] grid place-items-center bg-black/55 backdrop-blur-sm" onClick={() => { if (!("jobId" in exportState)) setExportState(null); }}>
-          <div className="w-[440px] max-w-[92%] rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-7 text-center" onClick={(e) => e.stopPropagation()}>
+        <div className="absolute inset-0 z-[60] grid place-items-center bg-black/50 backdrop-blur-sm" onClick={() => { if (!("jobId" in exportState)) setExportState(null); }}>
+          <div className="w-[440px] max-w-[92%] rounded-card border border-line bg-surface p-7 text-center shadow-2" onClick={(e) => e.stopPropagation()}>
             {"jobId" in exportState ? (
               <>
-                <div className="mx-auto mb-4 h-9 w-9 animate-spin rounded-full border-[3px] border-indigo-500 border-t-transparent" />
-                <div className="text-[15px] font-bold text-[var(--app-text)]">{exportState.queued ? t("dashboard.aiEditor.editor.queued") : t("dashboard.aiEditor.editor.rendering")}</div>
+                <div className="mx-auto mb-4 h-9 w-9 animate-spin rounded-full border-[3px] border-primary border-t-transparent" />
+                <div className="text-base font-bold text-ink">{exportState.queued ? t("dashboard.aiEditor.editor.queued") : t("dashboard.aiEditor.editor.rendering")}</div>
                 {/* Chrono : le user voit que ça avance (le moteur coupe de
                     lui-même à 8 min avec un message clair). exportTick = tick 1 s. */}
-                <div className="mt-1.5 font-mono text-[13px] tabular-nums text-[var(--app-text-muted)]" data-tick={exportTick}>
+                <div className="mt-1.5 font-mono text-sm tabular-nums text-ink-muted" data-tick={exportTick}>
                   {(() => { const s = Math.max(0, Math.floor((Date.now() - exportState.startedAt) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; })()}
                 </div>
-                <p className="mt-2 text-[12.5px] text-[var(--app-text-muted)]">{t("dashboard.aiEditor.editor.renderNote")}</p>
-                <button
+                <p className="mt-2 text-xs text-ink-muted">{t("dashboard.aiEditor.editor.renderNote")}</p>
+                <Button
+                  variant="secondary"
                   onClick={() => {
                     void fetch(`/api/ai-editor/edit?jobId=${encodeURIComponent(exportState.jobId)}`, { method: "DELETE" }).catch(() => {});
                     setExportState(null);
                   }}
-                  className="mt-5 rounded-lg border border-[var(--app-border-strong)] px-4 py-2 text-sm font-medium text-[var(--app-text-muted)] hover:text-[var(--app-text)]"
-                >
+                  className="mt-5"
+               >
                   {t("dashboard.aiEditor.editor.cancelRender")}
-                </button>
+                </Button>
               </>
             ) : "done" in exportState ? (
               <>
-                <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-full bg-emerald-400/15 text-xl">✅</div>
-                <div className="text-[15px] font-bold text-[var(--app-text)]">{t("dashboard.aiEditor.editor.done")}</div>
-                <p className="mt-2 text-[12.5px] text-[var(--app-text-muted)]">{t("dashboard.aiEditor.editor.doneNote")}</p>
+                <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-full bg-success/15 text-xl">✅</div>
+                <div className="text-base font-bold text-ink">{t("dashboard.aiEditor.editor.done")}</div>
+                <p className="mt-2 text-xs text-ink-muted">{t("dashboard.aiEditor.editor.doneNote")}</p>
                 <div className="mt-5 flex justify-center gap-2.5">
-                  <button onClick={() => setExportState(null)} className="rounded-lg border border-[var(--app-border-strong)] px-4 py-2 text-sm font-medium text-[var(--app-text)]">{t("dashboard.aiEditor.editor.keepEditing")}</button>
-                  <button onClick={onClose} className="rounded-lg px-4 py-2 text-sm font-semibold text-white" style={{ background: BRAND }}>{t("dashboard.aiEditor.editor.seeVariant")}</button>
+                  <Button variant="secondary" onClick={() => setExportState(null)}>{t("dashboard.aiEditor.editor.keepEditing")}</Button>
+                  <Button onClick={onClose}>{t("dashboard.aiEditor.editor.seeVariant")}</Button>
                 </div>
               </>
             ) : (
               <>
-                <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-full bg-red-400/15 text-xl">⚠️</div>
-                <div className="text-[15px] font-bold text-[var(--app-text)]">{t("dashboard.aiEditor.editor.exportError")}</div>
-                <p className="mt-2 break-words text-[12.5px] text-[var(--app-text-muted)]">{exportState.error}</p>
+                <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-full bg-danger/15 text-xl">⚠️</div>
+                <div className="text-base font-bold text-ink">{t("dashboard.aiEditor.editor.exportError")}</div>
+                <p className="mt-2 break-words text-xs text-ink-muted">{exportState.error}</p>
                 <div className="mt-5 flex justify-center gap-2.5">
-                  <button onClick={() => setExportState(null)} className="rounded-lg border border-[var(--app-border-strong)] px-4 py-2 text-sm font-medium text-[var(--app-text)]">{t("dashboard.aiEditor.drawer.close")}</button>
-                  <button onClick={doExport} className="rounded-lg px-4 py-2 text-sm font-semibold text-white" style={{ background: BRAND }}>{t("dashboard.aiEditor.editor.retry")}</button>
+                  <Button variant="secondary" onClick={() => setExportState(null)}>{t("dashboard.aiEditor.drawer.close")}</Button>
+                  <Button onClick={doExport}>{t("dashboard.aiEditor.editor.retry")}</Button>
                 </div>
               </>
             )}
@@ -1211,7 +1208,7 @@ function Overlay({ children, onClose }: { children: React.ReactNode; onClose: ()
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[90] flex flex-col bg-[var(--app-bg)]">
+    <div className="fixed inset-0 z-[90] flex flex-col bg-subtle">
       {children}
     </div>
   );
@@ -1226,9 +1223,9 @@ function TimeRuler({ total }: { total: number }) {
     <div className="relative h-6">
       {ticks.map((s) => (
         <div key={s} className="absolute bottom-0" style={{ left: `${(s / Math.max(0.1, total)) * 100}%` }}>
-          <div className={`w-px ${s % label === 0 ? "h-2 bg-[var(--app-border-strong)]" : "h-1 bg-[var(--app-border)]"}`} />
+          <div className={`w-px ${s % label === 0 ? "h-2 bg-line-strong" : "h-1 bg-line"}`} />
           {s % label === 0 && (
-            <span className="absolute bottom-2.5 -translate-x-1/2 font-mono text-[9px] tabular-nums text-[var(--app-text-faint)]">
+            <span className="absolute bottom-2.5 -translate-x-1/2 font-mono text-xs tabular-nums text-ink-muted">
               {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}
             </span>
           )}
@@ -1243,11 +1240,11 @@ function TimeRuler({ total }: { total: number }) {
 function TrimHandles() {
   return (
     <>
-      <span aria-hidden className="absolute inset-y-0 left-0 z-10 flex w-[7px] cursor-col-resize items-center justify-center rounded-l-md bg-indigo-500">
-        <span className="h-2/5 w-[1.5px] rounded bg-white/90" />
+      <span aria-hidden className="absolute inset-y-0 left-0 z-10 flex w-[7px] cursor-col-resize items-center justify-center rounded-l-field bg-primary">
+        <span className="h-2/5 w-[1.5px] rounded-field bg-white/90" />
       </span>
-      <span aria-hidden className="absolute inset-y-0 right-0 z-10 flex w-[7px] cursor-col-resize items-center justify-center rounded-r-md bg-indigo-500">
-        <span className="h-2/5 w-[1.5px] rounded bg-white/90" />
+      <span aria-hidden className="absolute inset-y-0 right-0 z-10 flex w-[7px] cursor-col-resize items-center justify-center rounded-r-field bg-primary">
+        <span className="h-2/5 w-[1.5px] rounded-field bg-white/90" />
       </span>
     </>
   );
@@ -1311,11 +1308,11 @@ function TimelineArea({ total, tNow, zoom, onZoom, onSeek, children }: {
           onSeek(toT(e.clientX));
         }}
         onPointerMove={(e) => { if (e.buttons & 1) onSeek(toT(e.clientX)); }}
-      >
+     >
         {children}
         {/* Tête de lecture */}
-        <div className="pointer-events-none absolute inset-y-0 z-20 w-[2px] bg-red-500" style={{ left: `${(clampN(tNow, 0, total) / Math.max(0.1, total)) * 100}%` }}>
-          <div className="absolute -left-[5px] -top-1 h-3 w-3 rounded-full bg-red-500" />
+        <div className="pointer-events-none absolute inset-y-0 z-20 w-[2px] bg-danger" style={{ left: `${(clampN(tNow, 0, total) / Math.max(0.1, total)) * 100}%` }}>
+          <div className="absolute -left-[5px] -top-1 h-3 w-3 rounded-full bg-danger" />
         </div>
       </div>
     </div>
@@ -1327,7 +1324,7 @@ function TimelineArea({ total, tNow, zoom, onZoom, onSeek, children }: {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-0.5 block text-[9.5px] font-semibold uppercase tracking-wide text-[var(--app-text-faint)]">{label}</span>
+      <span className="mb-0.5 block text-xs font-semibold uppercase tracking-wide text-ink-muted">{label}</span>
       {children}
     </label>
   );
@@ -1338,12 +1335,13 @@ function NumField({ label, value, step = 0.1, min, max, onChange }: { label: str
       <input
         type="number" value={Math.round(value * 100) / 100} step={step} min={min} max={max}
         onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) onChange(v); }}
-        className="h-8 w-full rounded-md border border-[var(--app-border)] bg-[var(--app-bg-2)] px-2 text-[12.5px] tabular-nums text-[var(--app-text)]"
+        className={fieldClasses({ className: "h-8 !px-2 !text-xs tabular-nums" })}
       />
     </Field>
   );
 }
-const inputCls = "h-8 w-full rounded-md border border-[var(--app-border)] bg-[var(--app-bg-2)] px-2 text-[12.5px] text-[var(--app-text)] placeholder:text-[var(--app-text-faint)]";
+// Inspecteur compact : même champ que partout (fieldClasses), en 32 px / 12 px.
+const inputCls = fieldClasses({ className: "h-8 !px-2 !text-xs" });
 
 /* Petit bouton-bascule (B/U/I, casse, alignement). */
 function ToggleBtn({ active, onClick, label, bold, italic, underline }: { active: boolean; onClick: () => void; label: React.ReactNode; bold?: boolean; italic?: boolean; underline?: boolean }) {
@@ -1351,9 +1349,8 @@ function ToggleBtn({ active, onClick, label, bold, italic, underline }: { active
     <button
       type="button"
       onClick={onClick}
-      className={`h-8 flex-1 rounded-md border text-[12.5px] transition ${active ? "border-indigo-500 bg-indigo-500/15 text-indigo-400" : "border-[var(--app-border)] text-[var(--app-text-muted)] hover:text-[var(--app-text)]"}`}
-      style={{ fontWeight: bold ? 800 : 600, fontStyle: italic ? "italic" : undefined, textDecoration: underline ? "underline" : undefined }}
-    >
+      className={`h-8 flex-1 rounded-field border text-xs transition ${bold ? "font-bold" : "font-semibold"} ${italic ? "italic" : ""} ${underline ? "underline" : ""} ${active ? "border-primary bg-primary/10 text-primary" : "border-line bg-surface text-ink-muted hover:text-ink"}`}
+   >
       {label}
     </button>
   );
@@ -1362,15 +1359,9 @@ function ToggleBtn({ active, onClick, label, bold, italic, underline }: { active
 /* Bouton d'icône de la barre d'outils timeline. */
 function IconBtn({ onClick, disabled, title, children }: { onClick: () => void; disabled?: boolean; title: string; children: React.ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      title={title}
-      className="grid h-7 w-8 place-items-center rounded-md text-[13px] text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-2)] hover:text-[var(--app-text)] disabled:pointer-events-none disabled:opacity-30"
-    >
+    <Button variant="secondary" iconOnly onClick={onClick} disabled={disabled} title={title} aria-label={title}>
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -1409,10 +1400,10 @@ function CaptionPanel({ c, idx, total, mutate, onDelete }: {
 
   return (
     <div className="space-y-2.5">
-      <div className="text-[13px] font-bold text-[var(--app-text)]">💬 {t("dashboard.aiEditor.editor.panelCaption")}</div>
+      <div className="text-sm font-bold text-ink">💬 {t("dashboard.aiEditor.editor.panelCaption")}</div>
 
       {c.counter ? (
-        <p className="rounded-lg border border-[var(--app-border)] bg-[var(--app-bg-2)] px-2.5 py-2 text-[11.5px] text-[var(--app-text-faint)]">{t("dashboard.aiEditor.editor.counterNote")}</p>
+        <p className="rounded-card border border-line bg-subtle px-2.5 py-2 text-xs text-ink-muted">{t("dashboard.aiEditor.editor.counterNote")}</p>
       ) : hasSpans ? (
         <Field label={t("dashboard.aiEditor.editor.text")}>
           <div className="space-y-1.5">
@@ -1426,7 +1417,7 @@ function CaptionPanel({ c, idx, total, mutate, onDelete }: {
               />
             ))}
           </div>
-          <p className="mt-1 text-[10.5px] text-[var(--app-text-faint)]">{t("dashboard.aiEditor.editor.spanNote")}</p>
+          <p className="mt-1 text-xs text-ink-muted">{t("dashboard.aiEditor.editor.spanNote")}</p>
         </Field>
       ) : (
         <Field label={t("dashboard.aiEditor.editor.text")}>
@@ -1439,9 +1430,9 @@ function CaptionPanel({ c, idx, total, mutate, onDelete }: {
               // on repasse en fondu simple plutôt que d'exporter un karaoké faux.
               if (Array.isArray(cc.words) && cc.words.length) { cc.words = undefined; if (cc.animation === "wordByWord" || cc.animation === "karaoke") cc.animation = "fade"; }
             }, `cap${idx}-text`)}
-            className={`${inputCls} resize-none`}
+            className={`${inputCls} !h-auto resize-none py-1.5`}
           />
-          {hasWords && <p className="mt-1 text-[10.5px] text-amber-400/90">{t("dashboard.aiEditor.editor.wordAnimNote")}</p>}
+          {hasWords && <p className="mt-1 text-xs text-warning/90">{t("dashboard.aiEditor.editor.wordAnimNote")}</p>}
         </Field>
       )}
 
@@ -1451,7 +1442,7 @@ function CaptionPanel({ c, idx, total, mutate, onDelete }: {
             type="color"
             value={/^#[0-9a-f]{6}$/i.test(c.color ?? "") ? c.color : "#ffffff"}
             onChange={(e) => set((cc) => { cc.color = e.target.value; if (cc.fill) cc.fill = { type: "solid", color: e.target.value }; }, `cap${idx}-color`)}
-            className="h-9 w-full cursor-pointer rounded-lg border border-[var(--app-border)] bg-[var(--app-bg-2)]"
+            className="h-9 w-full cursor-pointer rounded-field border border-line bg-surface"
           />
         </Field>
         <NumField
@@ -1467,7 +1458,7 @@ function CaptionPanel({ c, idx, total, mutate, onDelete }: {
           value={(c.font as string) ?? "sans"}
           onChange={(e) => set((cc) => { cc.font = e.target.value as CaptionFont; })}
           className={inputCls}
-        >
+       >
           {CAPTION_FONTS.map((k) => <option key={k} value={k}>{FONT_CATALOG[k].family}</option>)}
         </select>
       </Field>
@@ -1520,12 +1511,12 @@ function CaptionPanel({ c, idx, total, mutate, onDelete }: {
             value={captionStyleKey(c)}
             onChange={(e) => set((cc) => applyCaptionStyle(cc, e.target.value))}
             className={inputCls}
-          >
+         >
             <option value="outline">{t("dashboard.aiEditor.editor.styleOutline")}</option>
             <option value="box">{t("dashboard.aiEditor.editor.styleBox")}</option>
             <option value="sticker">{t("dashboard.aiEditor.editor.styleSticker")}</option>
             <option value="neon">{t("dashboard.aiEditor.editor.styleNeon")}</option>
-            <option value="shadow">{t("dashboard.aiEditor.editor.styleShadow")}</option>
+            <option value="shadow-1">{t("dashboard.aiEditor.editor.styleShadow")}</option>
           </select>
         </Field>
         {(captionStyleKey(c) === "box" || captionStyleKey(c) === "sticker") && (
@@ -1534,7 +1525,7 @@ function CaptionPanel({ c, idx, total, mutate, onDelete }: {
               type="color"
               value={/^#[0-9a-f]{6}$/i.test(c.background ?? "") ? c.background : c.style === "sticker" ? "#ffffff" : "#000000"}
               onChange={(e) => set((cc) => { cc.background = e.target.value; }, `cap${idx}-bg`)}
-              className="h-8 w-full cursor-pointer rounded-md border border-[var(--app-border)] bg-[var(--app-bg-2)]"
+              className="h-8 w-full cursor-pointer rounded-field border border-line bg-surface"
             />
           </Field>
         )}
@@ -1544,7 +1535,7 @@ function CaptionPanel({ c, idx, total, mutate, onDelete }: {
               type="color"
               value={/^#[0-9a-f]{6}$/i.test(c.glow?.color ?? "") ? c.glow!.color : "#22d3ee"}
               onChange={(e) => set((cc) => { cc.glow = { color: e.target.value, intensity: cc.glow?.intensity ?? 0.9 }; }, `cap${idx}-glow`)}
-              className="h-8 w-full cursor-pointer rounded-md border border-[var(--app-border)] bg-[var(--app-bg-2)]"
+              className="h-8 w-full cursor-pointer rounded-field border border-line bg-surface"
             />
           </Field>
         )}
@@ -1555,9 +1546,9 @@ function CaptionPanel({ c, idx, total, mutate, onDelete }: {
         <NumField label={t("dashboard.aiEditor.editor.to")} value={c.endSec} min={0} max={total} onChange={(v) => set((cc) => { cc.endSec = clampN(v, cc.startSec + 0.1, total); }, `cap${idx}-end`)} />
       </div>
 
-      <button onClick={onDelete} className="w-full rounded-lg border border-red-500/40 px-3 py-2 text-[12.5px] font-semibold text-red-400 transition hover:bg-red-500/10">
+      <Button variant="danger" fullWidth onClick={onDelete}>
         🗑 {t("dashboard.aiEditor.editor.deleteCaption")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -1578,15 +1569,15 @@ function SegmentPanel({ seg, idx, count, mat, mutate, onMove, onDelete }: {
   return (
     <div className="space-y-2.5">
       <div className="flex items-center gap-2.5">
-        <div className="h-12 w-9 shrink-0 overflow-hidden rounded-md bg-black/30">
+        <div className="h-12 w-9 shrink-0 overflow-hidden rounded-field bg-black/30">
           {mat?.analysis?.thumb && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={mat.analysis.thumb} alt="" className="h-full w-full object-cover" />
           )}
         </div>
         <div className="min-w-0">
-          <div className="text-[13px] font-bold text-[var(--app-text)]">🎬 {t("dashboard.aiEditor.editor.panelSegment", { n: idx + 1 })}</div>
-          <div className="truncate text-[11px] text-[var(--app-text-faint)]">{mat?.name}</div>
+          <div className="text-sm font-bold text-ink">🎬 {t("dashboard.aiEditor.editor.panelSegment", { n: idx + 1 })}</div>
+          <div className="truncate text-xs text-ink-muted">{mat?.name}</div>
         </div>
       </div>
 
@@ -1602,7 +1593,7 @@ function SegmentPanel({ seg, idx, count, mat, mutate, onMove, onDelete }: {
           onChange={(v) => set((s) => { s.endSec = Math.max((s.startSec ?? 0) + 0.1, matDur != null ? Math.min(v, matDur) : v); }, `seg${idx}-end`)}
         />
       </div>
-      {matDur != null && <p className="text-[10.5px] text-[var(--app-text-faint)]">{t("dashboard.aiEditor.editor.matDur", { d: matDur.toFixed(1) })}</p>}
+      {matDur != null && <p className="text-xs text-ink-muted">{t("dashboard.aiEditor.editor.matDur", { d: matDur.toFixed(1) })}</p>}
 
       {isVideo && (
         <Field label={t("dashboard.aiEditor.editor.speed")}>
@@ -1610,7 +1601,7 @@ function SegmentPanel({ seg, idx, count, mat, mutate, onMove, onDelete }: {
             value={String(seg.speed ?? 1)}
             onChange={(e) => set((s) => { s.speed = Number(e.target.value); s.speedRamp = undefined; })}
             className={inputCls}
-          >
+         >
             {[0.5, 0.75, 1, 1.25, 1.5, 2].map((v) => <option key={v} value={v}>{v}×</option>)}
             {seg.speed != null && ![0.5, 0.75, 1, 1.25, 1.5, 2].includes(seg.speed) && <option value={seg.speed}>{seg.speed}×</option>}
           </select>
@@ -1624,14 +1615,13 @@ function SegmentPanel({ seg, idx, count, mat, mutate, onMove, onDelete }: {
               type="range" min={0} max={2} step={0.05}
               value={seg.mute ? 0 : seg.volume ?? 1}
               onChange={(e) => set((s) => { const v = Number(e.target.value); s.volume = v; s.mute = v === 0; }, `seg${idx}-vol`)}
-              className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full accent-indigo-500"
-              style={{ background: "var(--app-border-strong)" }}
+              className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-line-strong accent-primary"
             />
             <button
               onClick={() => set((s) => { s.mute = !s.mute; })}
-              className={`shrink-0 rounded-lg border px-2 py-1 text-[12px] ${seg.mute ? "border-red-500/50 text-red-400" : "border-[var(--app-border)] text-[var(--app-text-muted)]"}`}
+              className={`shrink-0 rounded-field border px-2 py-1 text-xs ${seg.mute ? "border-danger/50 bg-danger/10 text-danger" : "border-line bg-surface text-ink-muted"}`}
               title={t("dashboard.aiEditor.editor.muteLbl")}
-            >
+           >
               {seg.mute ? "🔇" : "🔊"}
             </button>
           </div>
@@ -1639,19 +1629,19 @@ function SegmentPanel({ seg, idx, count, mat, mutate, onMove, onDelete }: {
       )}
 
       {(seg.transition && seg.transition !== "cut") || fx > 0 ? (
-        <p className="rounded-lg border border-[var(--app-border)] bg-[var(--app-bg-2)] px-2.5 py-2 text-[11px] leading-relaxed text-[var(--app-text-faint)]">
+        <p className="rounded-card border border-line bg-subtle px-2.5 py-2 text-xs leading-relaxed text-ink-muted">
           {seg.transition && seg.transition !== "cut" ? `${t("dashboard.aiEditor.editor.transitionChip")} : ${seg.transition}. ` : ""}
           {fx > 0 ? t("dashboard.aiEditor.editor.effectsNote", { n: fx }) : ""}
         </p>
       ) : null}
 
       <div className="flex gap-2">
-        <button onClick={() => onMove(-1)} disabled={idx === 0} className="duup-btn flex-1 rounded-lg px-2 py-2 text-[12.5px] font-semibold text-[var(--app-text)] disabled:opacity-40">← {t("dashboard.aiEditor.editor.moveLeft")}</button>
-        <button onClick={() => onMove(1)} disabled={idx === count - 1} className="duup-btn flex-1 rounded-lg px-2 py-2 text-[12.5px] font-semibold text-[var(--app-text)] disabled:opacity-40">{t("dashboard.aiEditor.editor.moveRight")} →</button>
+        <Button variant="secondary" onClick={() => onMove(-1)} disabled={idx === 0} className="flex-1">← {t("dashboard.aiEditor.editor.moveLeft")}</Button>
+        <Button variant="secondary" onClick={() => onMove(1)} disabled={idx === count - 1} className="flex-1">{t("dashboard.aiEditor.editor.moveRight")} →</Button>
       </div>
-      <button onClick={onDelete} disabled={count <= 1} className="w-full rounded-lg border border-red-500/40 px-3 py-2 text-[12.5px] font-semibold text-red-400 transition hover:bg-red-500/10 disabled:opacity-40">
+      <Button variant="danger" fullWidth onClick={onDelete} disabled={count <= 1}>
         🗑 {t("dashboard.aiEditor.editor.deleteSegment")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -1668,17 +1658,17 @@ function AudioPanel({ plan, materials, total, mutate, onRemoved }: {
 
   return (
     <div className="space-y-2.5">
-      <div className="text-[13px] font-bold text-[var(--app-text)]">🎵 {t("dashboard.aiEditor.editor.panelAudio")}</div>
+      <div className="text-sm font-bold text-ink">🎵 {t("dashboard.aiEditor.editor.panelAudio")}</div>
 
       {!a ? (
         <>
-          <p className="text-[12px] text-[var(--app-text-muted)]">{t("dashboard.aiEditor.editor.noMusic")}</p>
+          <p className="text-xs text-ink-muted">{t("dashboard.aiEditor.editor.noMusic")}</p>
           <Field label={t("dashboard.aiEditor.editor.addMusic")}>
             <select
               value=""
               onChange={(e) => { if (e.target.value) mutate((d) => { d.audio = { materialId: e.target.value, mode: "mix", volume: 0.8, duck: true }; }); }}
               className={inputCls}
-            >
+           >
               <option value="">—</option>
               {candidates.map((m) => <option key={m.id} value={m.id}>{m.kind === "audio" ? "🎵" : "🎬"} {m.name}</option>)}
             </select>
@@ -1691,7 +1681,7 @@ function AudioPanel({ plan, materials, total, mutate, onRemoved }: {
               value={a.materialId}
               onChange={(e) => mutate((d) => { if (d.audio) d.audio.materialId = e.target.value; })}
               className={inputCls}
-            >
+           >
               {candidates.map((m) => <option key={m.id} value={m.id}>{m.kind === "audio" ? "🎵" : "🎬"} {m.name}</option>)}
             </select>
           </Field>
@@ -1699,8 +1689,7 @@ function AudioPanel({ plan, materials, total, mutate, onRemoved }: {
             <input
               type="range" min={0} max={2} step={0.05} value={a.volume ?? 1}
               onChange={(e) => mutate((d) => { if (d.audio) d.audio.volume = Number(e.target.value); }, "audio-vol")}
-              className="h-1.5 w-full cursor-pointer appearance-none rounded-full accent-indigo-500"
-              style={{ background: "var(--app-border-strong)" }}
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-line-strong accent-primary"
             />
           </Field>
           <NumField
@@ -1714,19 +1703,20 @@ function AudioPanel({ plan, materials, total, mutate, onRemoved }: {
                 <button
                   key={m}
                   onClick={() => mutate((d) => { if (d.audio) d.audio.mode = m; })}
-                  className={`flex-1 rounded-lg border px-2 py-1.5 text-[11.5px] font-semibold transition ${(a.mode ?? "mix") === m ? "border-indigo-500 text-indigo-400" : "border-[var(--app-border)] text-[var(--app-text-muted)] hover:text-[var(--app-text)]"}`}
-                >
+                  className={`flex-1 rounded-control border px-2 py-1.5 text-xs font-semibold transition ${(a.mode ?? "mix") === m ? "border-primary bg-primary/10 text-primary" : "border-line bg-surface text-ink-muted hover:text-ink"}`}
+               >
                   {m === "mix" ? t("dashboard.aiEditor.editor.modeMix") : t("dashboard.aiEditor.editor.modeReplace")}
                 </button>
               ))}
             </div>
           </Field>
-          <button
+          <Button
+            variant="danger"
+            fullWidth
             onClick={() => { mutate((d) => { d.audio = undefined; }); onRemoved(); }}
-            className="w-full rounded-lg border border-red-500/40 px-3 py-2 text-[12.5px] font-semibold text-red-400 transition hover:bg-red-500/10"
-          >
+         >
             🗑 {t("dashboard.aiEditor.editor.removeMusic")}
-          </button>
+          </Button>
         </>
       )}
     </div>

@@ -11,11 +11,11 @@ export const dynamic = "force-dynamic";
 
 function Bar({ value, max, label, detail }: { value: number; max: number; label: string; detail: string }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
-  const color = pct >= 90 ? "#ef4444" : pct >= 70 ? "#f59e0b" : "#10b981";
+  const color = pct >= 90 ? "bg-danger" : pct >= 70 ? "bg-warning" : "bg-success";
   return (
     <div>
-      <div className="flex justify-between text-sm"><span className="text-[var(--app-text-muted)]">{label}</span><span className="font-medium text-[var(--app-text)]">{detail}</span></div>
-      <div className="mt-1.5 h-2.5 rounded-full bg-[var(--app-surface-2)] overflow-hidden"><div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: color }} /></div>
+      <div className="flex justify-between text-sm"><span className="text-ink-muted">{label}</span><span className="font-medium text-ink">{detail}</span></div>
+      <div className="mt-1.5 h-2.5 rounded-full bg-subtle overflow-hidden"><div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} /></div>
     </div>
   );
 }
@@ -56,7 +56,7 @@ export default async function HealthPage() {
             <Bar label="Charge (1 min)" value={l1} max={cpus} detail={`${l1.toFixed(1)} / ${cpus}`} />
             <Bar label="Charge (15 min)" value={l15} max={cpus} detail={`${l15.toFixed(1)} / ${cpus}`} />
             <Bar label="Mémoire de la machine" value={memUsed} max={os.totalmem()} detail={`${(memUsed / 1e9).toFixed(1)} / ${(os.totalmem() / 1e9).toFixed(1)} Go`} />
-            <p className="text-xs text-[var(--app-text-faint)]">Mémoire de l&apos;app DuupFlow : {(mem.rss / 1e6).toFixed(0)} Mo.</p>
+            <p className="text-xs text-ink-muted">Mémoire de l&apos;app DuupFlow : {(mem.rss / 1e6).toFixed(0)} Mo.</p>
           </div>
         </Card>
 
@@ -65,27 +65,27 @@ export default async function HealthPage() {
             <Bar label="Traitements ffmpeg" value={g.active} max={g.max} detail={`${g.active} / ${g.max} · ${g.waiting} en attente`} />
             <Bar label="Encodages lourds" value={h.encode.active} max={h.encode.max} detail={`${h.encode.active} / ${h.encode.max} · ${h.encode.waiting} en attente`} />
             <Bar label="Rendus Éditeur IA" value={h.render.active} max={h.render.max} detail={`${h.render.active} / ${h.render.max} · ${h.render.waiting} en attente`} />
-            <p className="text-xs text-[var(--app-text-faint)]">Réglages Railway : FFMPEG_MAX_PROCS = {g.max}, FFMPEG_THREADS = {g.threads}.</p>
+            <p className="text-xs text-ink-muted">Réglages Railway : FFMPEG_MAX_PROCS = {g.max}, FFMPEG_THREADS = {g.threads}.</p>
           </div>
         </Card>
 
         <Card title="Disque">
           <div className="space-y-5">
             {disks.map((d) => <Bar key={d.path} label={d.path} value={d.totalGb - d.freeGb} max={d.totalGb} detail={`${d.freeGb} Go libres sur ${d.totalGb} Go`} />)}
-            <p className="text-xs text-[var(--app-text-faint)]">Ménage automatique toutes les 6 h. Dernier passage : {jan.lastRunAt ? `${ago(jan.lastRunAt)} (${jan.lastDeleted} éléments supprimés)` : "pas encore depuis le démarrage"}.</p>
+            <p className="text-xs text-ink-muted">Ménage automatique toutes les 6 h. Dernier passage : {jan.lastRunAt ? `${ago(jan.lastRunAt)} (${jan.lastDeleted} éléments supprimés)` : "pas encore depuis le démarrage"}.</p>
           </div>
         </Card>
 
         <Card title="Alertes email">
-          <p className="text-sm text-[var(--app-text-muted)] leading-relaxed">
-            Un veilleur vérifie toutes les 10 min et écrit à <strong className="text-[var(--app-text)]">{process.env.ALERT_EMAIL || "hello@duupflow.com"}</strong> si :
+          <p className="text-sm text-ink-muted leading-relaxed">
+            Un veilleur vérifie toutes les 10 min et écrit à <strong className="text-ink">{process.env.ALERT_EMAIL || "hello@duupflow.com"}</strong> si :
           </p>
-          <ul className="mt-3 space-y-1.5 text-sm text-[var(--app-text-muted)]">
+          <ul className="mt-3 space-y-1.5 text-sm text-ink-muted">
             <li>❌ beaucoup de tâches échouent d&apos;un coup (≥ 5 et ≥ 30 % en 30 min)</li>
             <li>💾 le disque passe sous 15 % de place libre</li>
             <li>🔥 la file vidéo reste pleine plus de 10 min</li>
           </ul>
-          <p className="mt-3 text-xs text-[var(--app-text-faint)]">Au plus un email par heure pour un même problème. Page générée le {fmtDate(new Date().toISOString())}.</p>
+          <p className="mt-3 text-xs text-ink-muted">Au plus un email par heure pour un même problème. Page générée le {fmtDate(new Date().toISOString())}.</p>
         </Card>
       </div>
     </main>

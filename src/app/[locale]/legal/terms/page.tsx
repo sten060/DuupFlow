@@ -2,7 +2,8 @@
 
 import Link from "@/components/LocaleLink";
 import { useTranslation } from "@/lib/i18n/context";
-import LanguageSwitch from "@/components/LanguageSwitch";
+import { Badge } from "@/components/ui";
+import { NavPill, Footer } from "@/components/landing/shell";
 
 const LAST_UPDATED = { fr: "19 mars 2026", en: "March 19, 2026" } as const;
 
@@ -10,32 +11,17 @@ export default function TermsPage() {
   const { t, locale } = useTranslation();
 
   return (
-    <div className="min-h-screen bg-[#0B0F1A] text-white">
-      {/* Header */}
-      <header className="border-b border-white/[0.08] px-6 py-4">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <Link href="/" className="text-xl font-extrabold tracking-tight">
-            <span style={{ color: "#818CF8" }}>Duup</span>
-            <span className="text-white/55">Flow</span>
-          </Link>
-          <div className="flex items-center gap-4">
-            <Link href="/legal/privacy" className="text-sm text-white/40 hover:text-white/70 transition">
-            {t("legal.privacyLink")}
-          </Link>
-            <LanguageSwitch variant="dark" />
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-canvas text-ink">
+      <NavPill />
 
-      <main className="max-w-4xl mx-auto px-6 py-12">
+      <main className="max-w-4xl mx-auto px-6 pb-16 pt-32 sm:pt-40">
         {/* Title */}
         <div className="mb-12">
-          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium mb-4"
-            style={{ background: "rgba(99,102,241,0.10)", border: "1px solid rgba(99,102,241,0.20)", color: "#818CF8" }}>
+          <Badge variant="primary" className="mb-4">
             {t("legal.lastUpdated")} {LAST_UPDATED[locale]}
-          </div>
-          <h1 className="text-4xl font-bold text-white mb-3">{t("legal.termsPageTitle")}</h1>
-          <p className="text-white/50 text-base max-w-2xl">
+          </Badge>
+          <h1 className="text-4xl font-bold text-ink mb-3">{t("legal.termsPageTitle")}</h1>
+          <p className="text-ink-muted text-base max-w-2xl">
             {t("legal.termsPageSubtitle")}
           </p>
         </div>
@@ -43,12 +29,13 @@ export default function TermsPage() {
         {locale === "fr" ? <TermsFr /> : <TermsEn />}
 
         {/* Footer nav */}
-        <div className="mt-16 pt-8 border-t border-white/[0.08] flex flex-wrap gap-4 text-sm text-white/40">
-          <Link href="/" className="hover:text-white/70 transition">{t("legal.backToHome")}</Link>
-          <Link href="/legal/privacy" className="hover:text-white/70 transition">{t("legal.privacyTitle")}</Link>
-          <Link href="/legal" className="hover:text-white/70 transition">{t("legal.title")}</Link>
+        <div className="mt-16 pt-8 border-t border-line flex flex-wrap gap-4 text-sm text-ink-muted">
+          <Link href="/" className="hover:text-ink transition">{t("legal.backToHome")}</Link>
+          <Link href="/legal/privacy" className="hover:text-ink transition">{t("legal.privacyTitle")}</Link>
+          <Link href="/legal" className="hover:text-ink transition">{t("legal.title")}</Link>
         </div>
       </main>
+      <Footer />
     </div>
   );
 }
@@ -57,17 +44,17 @@ export default function TermsPage() {
 function TermsFr() {
   const { t } = useTranslation();
   return (
-    <div className="space-y-10 text-white/70 leading-relaxed">
+    <div className="space-y-10 text-ink leading-relaxed">
 
       {/* 1 */}
       <Section title="1. Présentation du service">
         <p>
           DuupFlow est une plateforme SaaS permettant aux créateurs de contenu et agences de marketing de dupliquer et varier leurs fichiers médias (vidéos, images) afin de les distribuer sur plusieurs plateformes. Le service est accessible à l&apos;adresse{" "}
-          <a href="https://www.duupflow.com" className="text-indigo-400 hover:text-indigo-300">www.duupflow.com</a>.
+          <a href="https://www.duupflow.com" className="text-primary hover:underline">www.duupflow.com</a>.
         </p>
         <p>
-          Le service est édité et exploité par <strong className="text-white">DuupFlow</strong>.
-          Contact : <a href="mailto:hello@duupflow.com" className="text-indigo-400 hover:text-indigo-300">hello@duupflow.com</a>
+          Le service est édité et exploité par <strong className="text-ink">DuupFlow</strong>.
+          Contact : <a href="mailto:hello@duupflow.com" className="text-primary hover:underline">hello@duupflow.com</a>
         </p>
       </Section>
 
@@ -91,7 +78,7 @@ function TermsFr() {
         </p>
         <p>
           La connexion via Google est soumise aux{" "}
-          <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer" className="text-indigo-400 hover:text-indigo-300">
+          <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
             Conditions d&apos;utilisation de Google
           </a>
           . DuupFlow ne partage pas vos données Google avec des tiers à des fins publicitaires.
@@ -101,13 +88,13 @@ function TermsFr() {
       {/* 4 */}
       <Section title="4. Description des formules et abonnement">
         <p>DuupFlow propose les formules suivantes :</p>
-        <ul className="list-disc list-inside space-y-2 ml-2 text-white/60">
-          <li><strong className="text-white/80">Compte gratuit :</strong> accès limité aux fonctionnalités du service, sans engagement.</li>
-          <li><strong className="text-white/80">Abonnement payant :</strong> accès complet au service, facturé mensuellement via Stripe.</li>
+        <ul className="list-disc list-inside space-y-2 ml-2 text-ink-muted">
+          <li><strong className="text-ink">Compte gratuit :</strong> accès limité aux fonctionnalités du service, sans engagement.</li>
+          <li><strong className="text-ink">Abonnement payant :</strong> accès complet au service, facturé mensuellement via Stripe.</li>
         </ul>
         <p>
           Les tarifs en vigueur sont affichés sur la page{" "}
-          <Link href="/pricing" className="text-indigo-400 hover:text-indigo-300">/tarifs</Link>.
+          <Link href="/pricing" className="text-primary hover:underline">/tarifs</Link>.
           Toute modification tarifaire vous sera notifiée au moins 30 jours à l&apos;avance.
         </p>
       </Section>
@@ -115,7 +102,7 @@ function TermsFr() {
       {/* 5 */}
       <Section title="5. Paiement et facturation">
         <p>
-          Les paiements sont traités par <strong className="text-white">Stripe</strong>, un prestataire tiers certifié PCI-DSS. DuupFlow ne stocke aucune donnée de carte bancaire.
+          Les paiements sont traités par <strong className="text-ink">Stripe</strong>, un prestataire tiers certifié PCI-DSS. DuupFlow ne stocke aucune donnée de carte bancaire.
         </p>
         <p>
           L&apos;abonnement est renouvelé automatiquement à chaque période (mensuelle ou annuelle) jusqu&apos;à résiliation. En cas d&apos;échec de paiement, l&apos;accès aux fonctionnalités premium peut être suspendu.
@@ -138,7 +125,7 @@ function TermsFr() {
       {/* 7 */}
       <Section title="7. Utilisation acceptable">
         <p>Vous vous engagez à utiliser DuupFlow uniquement à des fins légitimes et légales. Il est strictement interdit de :</p>
-        <ul className="list-disc list-inside space-y-2 ml-2 text-white/60">
+        <ul className="list-disc list-inside space-y-2 ml-2 text-ink-muted">
           <li>Uploader, traiter ou distribuer des contenus illicites, violents, haineux, pornographiques impliquant des mineurs, ou portant atteinte à des droits de tiers.</li>
           <li>Utiliser le service pour enfreindre des droits de propriété intellectuelle (droits d&apos;auteur, marques, brevets).</li>
           <li>Tenter de contourner les mesures de sécurité ou de reverse-engineer le service.</li>
@@ -153,10 +140,10 @@ function TermsFr() {
       {/* 8 */}
       <Section title="8. Propriété intellectuelle">
         <p>
-          <strong className="text-white">Contenu de l&apos;utilisateur :</strong> Vous conservez l&apos;intégralité des droits sur les fichiers que vous uploadez. En utilisant DuupFlow, vous accordez à la Société une licence limitée, non exclusive et non cessible pour traiter ces fichiers dans le seul but de fournir le service.
+          <strong className="text-ink">Contenu de l&apos;utilisateur :</strong> Vous conservez l&apos;intégralité des droits sur les fichiers que vous uploadez. En utilisant DuupFlow, vous accordez à la Société une licence limitée, non exclusive et non cessible pour traiter ces fichiers dans le seul but de fournir le service.
         </p>
         <p>
-          <strong className="text-white">Contenu de la plateforme :</strong> L&apos;ensemble des éléments constituant DuupFlow (interface, code, textes, marques, logos) est la propriété exclusive de la Société et est protégé par le droit de la propriété intellectuelle. Toute reproduction non autorisée est interdite.
+          <strong className="text-ink">Contenu de la plateforme :</strong> L&apos;ensemble des éléments constituant DuupFlow (interface, code, textes, marques, logos) est la propriété exclusive de la Société et est protégé par le droit de la propriété intellectuelle. Toute reproduction non autorisée est interdite.
         </p>
         <p>
           Vous déclarez détenir les droits nécessaires sur tout contenu uploadé et garantissez DuupFlow contre toute réclamation de tiers.
@@ -188,7 +175,7 @@ function TermsFr() {
         <p>
           Dans les limites autorisées par la loi applicable, DuupFlow ne pourra être tenu responsable :
         </p>
-        <ul className="list-disc list-inside space-y-2 ml-2 text-white/60">
+        <ul className="list-disc list-inside space-y-2 ml-2 text-ink-muted">
           <li>Des dommages indirects, consécutifs, spéciaux ou punitifs résultant de l&apos;utilisation ou de l&apos;impossibilité d&apos;utiliser le service.</li>
           <li>Des pertes de données résultant de votre utilisation du service.</li>
           <li>Des actes ou omissions de tiers, notamment des prestataires de paiement ou d&apos;hébergement.</li>
@@ -203,7 +190,7 @@ function TermsFr() {
       <Section title="12. Protection des données personnelles">
         <p>
           Le traitement de vos données personnelles est régi par notre{" "}
-          <Link href="/legal/privacy" className="text-indigo-400 hover:text-indigo-300">
+          <Link href="/legal/privacy" className="text-primary hover:underline">
             {t("legal.privacyTitle")}
           </Link>
           , qui fait partie intégrante des présentes CGU.
@@ -234,7 +221,7 @@ function TermsFr() {
       <Section title="15. Contact">
         <p>
           Pour toute question relative aux présentes CGU :<br />
-          <a href="mailto:hello@duupflow.com" className="text-indigo-400 hover:text-indigo-300">hello@duupflow.com</a>
+          <a href="mailto:hello@duupflow.com" className="text-primary hover:underline">hello@duupflow.com</a>
         </p>
       </Section>
     </div>
@@ -245,16 +232,16 @@ function TermsFr() {
 function TermsEn() {
   const { t } = useTranslation();
   return (
-    <div className="space-y-10 text-white/70 leading-relaxed">
+    <div className="space-y-10 text-ink leading-relaxed">
 
       <Section title="1. About the service">
         <p>
           DuupFlow is a SaaS platform that lets content creators and marketing agencies duplicate and vary their media files (videos, images) in order to distribute them across several platforms. The service is available at{" "}
-          <a href="https://www.duupflow.com" className="text-indigo-400 hover:text-indigo-300">www.duupflow.com</a>.
+          <a href="https://www.duupflow.com" className="text-primary hover:underline">www.duupflow.com</a>.
         </p>
         <p>
-          The service is published and operated by <strong className="text-white">DuupFlow</strong>.
-          Contact: <a href="mailto:hello@duupflow.com" className="text-indigo-400 hover:text-indigo-300">hello@duupflow.com</a>
+          The service is published and operated by <strong className="text-ink">DuupFlow</strong>.
+          Contact: <a href="mailto:hello@duupflow.com" className="text-primary hover:underline">hello@duupflow.com</a>
         </p>
       </Section>
 
@@ -276,7 +263,7 @@ function TermsEn() {
         </p>
         <p>
           Signing in with Google is subject to the{" "}
-          <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer" className="text-indigo-400 hover:text-indigo-300">
+          <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
             Google Terms of Service
           </a>
           . DuupFlow does not share your Google data with third parties for advertising purposes.
@@ -285,20 +272,20 @@ function TermsEn() {
 
       <Section title="4. Plans and subscription">
         <p>DuupFlow offers the following plans:</p>
-        <ul className="list-disc list-inside space-y-2 ml-2 text-white/60">
-          <li><strong className="text-white/80">Free account:</strong> limited access to the service&apos;s features, with no commitment.</li>
-          <li><strong className="text-white/80">Paid subscription:</strong> full access to the service, billed through Stripe.</li>
+        <ul className="list-disc list-inside space-y-2 ml-2 text-ink-muted">
+          <li><strong className="text-ink">Free account:</strong> limited access to the service&apos;s features, with no commitment.</li>
+          <li><strong className="text-ink">Paid subscription:</strong> full access to the service, billed through Stripe.</li>
         </ul>
         <p>
           Current prices are shown on the{" "}
-          <Link href="/pricing" className="text-indigo-400 hover:text-indigo-300">pricing page</Link>.
+          <Link href="/pricing" className="text-primary hover:underline">pricing page</Link>.
           Any price change will be notified to you at least 30 days in advance.
         </p>
       </Section>
 
       <Section title="5. Payment and billing">
         <p>
-          Payments are processed by <strong className="text-white">Stripe</strong>, a PCI-DSS certified third-party provider. DuupFlow does not store any card data.
+          Payments are processed by <strong className="text-ink">Stripe</strong>, a PCI-DSS certified third-party provider. DuupFlow does not store any card data.
         </p>
         <p>
           Your subscription renews automatically at the end of each period (monthly or yearly) until you cancel it. If a payment fails, access to premium features may be suspended.
@@ -319,7 +306,7 @@ function TermsEn() {
 
       <Section title="7. Acceptable use">
         <p>You agree to use DuupFlow only for legitimate and lawful purposes. It is strictly forbidden to:</p>
-        <ul className="list-disc list-inside space-y-2 ml-2 text-white/60">
+        <ul className="list-disc list-inside space-y-2 ml-2 text-ink-muted">
           <li>Upload, process or distribute illegal, violent or hateful content, sexual content involving minors, or content that infringes the rights of others.</li>
           <li>Use the service to infringe intellectual property rights (copyright, trademarks, patents).</li>
           <li>Attempt to bypass security measures or reverse-engineer the service.</li>
@@ -333,10 +320,10 @@ function TermsEn() {
 
       <Section title="8. Intellectual property">
         <p>
-          <strong className="text-white">Your content:</strong> You keep all rights to the files you upload. By using DuupFlow, you grant the Company a limited, non-exclusive and non-transferable licence to process these files for the sole purpose of providing the service.
+          <strong className="text-ink">Your content:</strong> You keep all rights to the files you upload. By using DuupFlow, you grant the Company a limited, non-exclusive and non-transferable licence to process these files for the sole purpose of providing the service.
         </p>
         <p>
-          <strong className="text-white">Platform content:</strong> All elements that make up DuupFlow (interface, code, text, trademarks, logos) are the exclusive property of the Company and are protected by intellectual property law. Any unauthorised reproduction is prohibited.
+          <strong className="text-ink">Platform content:</strong> All elements that make up DuupFlow (interface, code, text, trademarks, logos) are the exclusive property of the Company and are protected by intellectual property law. Any unauthorised reproduction is prohibited.
         </p>
         <p>
           You confirm that you hold the necessary rights to any content you upload and you hold DuupFlow harmless against any third-party claim.
@@ -365,7 +352,7 @@ function TermsEn() {
         <p>
           To the extent permitted by applicable law, DuupFlow shall not be liable for:
         </p>
-        <ul className="list-disc list-inside space-y-2 ml-2 text-white/60">
+        <ul className="list-disc list-inside space-y-2 ml-2 text-ink-muted">
           <li>Indirect, consequential, special or punitive damages arising from the use of, or inability to use, the service.</li>
           <li>Data loss resulting from your use of the service.</li>
           <li>Acts or omissions of third parties, including payment or hosting providers.</li>
@@ -379,7 +366,7 @@ function TermsEn() {
       <Section title="12. Personal data">
         <p>
           The processing of your personal data is governed by our{" "}
-          <Link href="/legal/privacy" className="text-indigo-400 hover:text-indigo-300">
+          <Link href="/legal/privacy" className="text-primary hover:underline">
             {t("legal.privacyTitle")}
           </Link>
           , which forms an integral part of these terms.
@@ -410,7 +397,7 @@ function TermsEn() {
       <Section title="15. Contact">
         <p>
           For any question about these terms:<br />
-          <a href="mailto:hello@duupflow.com" className="text-indigo-400 hover:text-indigo-300">hello@duupflow.com</a>
+          <a href="mailto:hello@duupflow.com" className="text-primary hover:underline">hello@duupflow.com</a>
         </p>
       </Section>
     </div>
@@ -420,7 +407,7 @@ function TermsEn() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="text-lg font-semibold text-white mb-3 pb-2 border-b border-white/[0.06]">{title}</h2>
+      <h2 className="text-lg font-semibold text-ink mb-3 pb-2 border-b border-line">{title}</h2>
       <div className="space-y-3">{children}</div>
     </section>
   );
