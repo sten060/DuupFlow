@@ -6,46 +6,50 @@ const LOCALES = ["fr", "en"] as const;
 // (/fonctionnalites, /tarifs, etc.) via 301s — those are kept out of the
 // sitemap so crawlers only see the canonical addresses (English at the root,
 // French under /fr — see src/lib/i18n/routes.ts).
-const LOCALIZED_PATHS: Array<{ path: string; changeFrequency: "weekly" | "monthly" | "yearly"; priority: number; lastModified?: string }> = [
-  { path: "",               changeFrequency: "weekly",  priority: 1.0 }, // home
-  { path: "/pricing",       changeFrequency: "monthly", priority: 0.8 },
-  { path: "/partners",      changeFrequency: "monthly", priority: 0.5 },
-  { path: "/partners/dropp", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/demo-request",  changeFrequency: "yearly",  priority: 0.4 },
-  { path: "/legal",         changeFrequency: "yearly",  priority: 0.2 },
-  { path: "/blog",          changeFrequency: "weekly",  priority: 0.7 },
-  { path: "/capcut-alternative", changeFrequency: "monthly", priority: 0.8 },
-  { path: "/metaghost-alternative", changeFrequency: "monthly", priority: 0.8 },
+// lastModified = date de la DERNIÈRE MODIFICATION DU CONTENU de la page (texte,
+// prix, sections) — pas du design. Obligatoire : une date « maintenant » à
+// chaque lecture apprend à Google à ignorer nos dates. À changer à la main
+// quand on modifie vraiment une page.
+const LOCALIZED_PATHS: Array<{ path: string; changeFrequency: "weekly" | "monthly" | "yearly"; priority: number; lastModified: string }> = [
+  { path: "",               changeFrequency: "weekly",  priority: 1.0, lastModified: "2026-12-10" }, // home
+  { path: "/pricing",       changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-10" },
+  { path: "/partners",      changeFrequency: "monthly", priority: 0.5, lastModified: "2026-12-10" },
+  { path: "/partners/dropp", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-12-10" },
+  { path: "/demo-request",  changeFrequency: "yearly",  priority: 0.4, lastModified: "2026-11-10" },
+  { path: "/legal",         changeFrequency: "yearly",  priority: 0.2, lastModified: "2026-11-10" },
+  { path: "/blog",          changeFrequency: "weekly",  priority: 0.7, lastModified: "2026-12-10" },
+  { path: "/capcut-alternative", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-08" },
+  { path: "/metaghost-alternative", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-08" },
   { path: "/reeep-alternative", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-08" },
   { path: "/submagic-alternative", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-11-24" },
-  { path: "/docs/api",      changeFrequency: "monthly", priority: 0.6 },
-  { path: "/docs",          changeFrequency: "monthly", priority: 0.7 },
-  { path: "/docs/duplication-video", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/docs/duplication-image", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/docs/editeur-ia", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/docs/scraper", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/docs/comparateur", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/docs/compresseur", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/docs/variation-ia", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/docs/retirer-detection-ia", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/docs/createurs-et-roles", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/docs/google-drive", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/docs/premiers-pas", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/docs/duplication-ia", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/docs/textes-video", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/docs/claude-integre", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/docs/abonnement-et-tokens", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/docs/depannage", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/login",         changeFrequency: "yearly",  priority: 0.4 },
-  { path: "/register",      changeFrequency: "yearly",  priority: 0.5 },
-  { path: "/legal/terms",   changeFrequency: "yearly",  priority: 0.3 },
-  { path: "/legal/privacy", changeFrequency: "yearly",  priority: 0.3 },
+  { path: "/docs/api",      changeFrequency: "monthly", priority: 0.6, lastModified: "2026-12-10" },
+  { path: "/docs",          changeFrequency: "monthly", priority: 0.7, lastModified: "2026-11-26" },
+  { path: "/docs/duplication-video", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-11-18" },
+  { path: "/docs/duplication-image", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-11-18" },
+  { path: "/docs/editeur-ia", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-11-18" },
+  { path: "/docs/scraper", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-11-02" },
+  { path: "/docs/comparateur", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-11-18" },
+  { path: "/docs/compresseur", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-11-02" },
+  { path: "/docs/variation-ia", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-11-02" },
+  { path: "/docs/retirer-detection-ia", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-11-18" },
+  { path: "/docs/createurs-et-roles", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-11-18" },
+  { path: "/docs/google-drive", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-11-18" },
+  { path: "/docs/premiers-pas", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-11-18" },
+  { path: "/docs/duplication-ia", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-11-18" },
+  { path: "/docs/textes-video", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-12-10" },
+  { path: "/docs/claude-integre", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-11-18" },
+  { path: "/docs/abonnement-et-tokens", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-12-10" },
+  { path: "/docs/depannage", changeFrequency: "monthly", priority: 0.6, lastModified: "2026-11-18" },
+  { path: "/login",         changeFrequency: "yearly",  priority: 0.4, lastModified: "2026-11-10" },
+  { path: "/register",      changeFrequency: "yearly",  priority: 0.5, lastModified: "2026-12-10" },
+  { path: "/legal/terms",   changeFrequency: "yearly",  priority: 0.3, lastModified: "2026-11-10" },
+  { path: "/legal/privacy", changeFrequency: "yearly",  priority: 0.3, lastModified: "2026-11-10" },
 ];
 
 // EN-only top-level pages (no FR version, no hreflang). The /fr route 301s to
 // the root English URL, so only that one is listed here. (Vide : Submagic a
 // maintenant sa version française.)
-const EN_ONLY_PATHS: Array<{ path: string; changeFrequency: "weekly" | "monthly" | "yearly"; priority: number; lastModified?: string }> = [
+const EN_ONLY_PATHS: Array<{ path: string; changeFrequency: "weekly" | "monthly" | "yearly"; priority: number; lastModified: string }> = [
   { path: "/best-video-spoofer", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-08" },
   { path: "/onlyfans-agency-tools", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-08" },
 ];
@@ -121,14 +125,13 @@ const BILINGUAL_ARTICLES: Array<{ frSlug: string; enSlug: string; lastModified: 
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
 
   // Adresses publiques uniquement : anglais à la racine, français sous /fr,
   // slugs traduits via routes.ts. Aucune adresse /en/… (redirigées en 301).
   const localizedEntries: MetadataRoute.Sitemap = LOCALES.flatMap((locale) =>
     LOCALIZED_PATHS.map(({ path, changeFrequency, priority, lastModified }) => ({
       url: absoluteUrl(locale, path || "/"),
-      lastModified: lastModified ? new Date(lastModified) : now,
+      lastModified: new Date(lastModified),
       changeFrequency,
       priority,
     })),
@@ -136,7 +139,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const enOnlyEntries: MetadataRoute.Sitemap = EN_ONLY_PATHS.map(({ path, changeFrequency, priority, lastModified }) => ({
     url: absoluteUrl("en", path),
-    lastModified: lastModified ? new Date(lastModified) : now,
+    lastModified: new Date(lastModified),
     changeFrequency,
     priority,
   }));

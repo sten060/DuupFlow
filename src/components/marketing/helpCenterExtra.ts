@@ -283,7 +283,7 @@ export const EXTRA_DOCS: HelpDoc[] = [
             "Turn on **Add a caption** and type your text. Press Enter for a new line: the caption never wraps on its own.",
             "In the preview, **drag the caption** to place it. It snaps to the centre, and can go past the frame if you want.",
             "Pull the **corner handle** to make it bigger or smaller.",
-            "Pick the font, the background (none, banner, rounded-field block, square block) and the colours.",
+            "Pick the font, the background (none, banner, rounded block, square block) and the colours.",
           ] },
         ] },
         { id: "quand", title: "When it shows", blocks: [

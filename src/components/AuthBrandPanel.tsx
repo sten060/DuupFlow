@@ -1,7 +1,7 @@
 "use client";
 
 // Shared right-hand branding panel used by the register + onboarding screens
-// so both stay visually identical. Slightly rounded-field/bordered "floating" card
+// so both stay visually identical. Slightly rounded/bordered "floating" card
 // (hidden below lg).
 
 import { useLayoutEffect, useRef, useState } from "react";

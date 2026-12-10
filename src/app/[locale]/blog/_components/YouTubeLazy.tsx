@@ -8,7 +8,7 @@ import { useState } from "react";
  * Renders only the thumbnail + a play button until the user clicks — the heavy
  * YouTube iframe is loaded on demand, so the page stays fast (good for SEO /
  * Core Web Vitals). Uses youtube-nocookie for a lighter privacy footprint.
- * Responsive 16:9 via aspect-ratio; border + rounded-field corners match the article.
+ * Responsive 16:9 via aspect-ratio; border + rounded corners match the article.
  */
 export default function YouTubeLazy({
   videoId,

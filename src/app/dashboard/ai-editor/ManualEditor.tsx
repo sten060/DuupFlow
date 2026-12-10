@@ -205,7 +205,7 @@ function captionStyleKey(c: EditCaption): string {
   if (c.style === "box" || (typeof c.background === "string" && c.background.toLowerCase() !== "none")) return "box";
   if (c.glow) return "neon";
   const noStroke = String(c.strokeColor ?? "").toLowerCase() === "none" || (c.strokeWidth != null && c.strokeWidth <= 0);
-  if (noStroke && c.shadowColor) return "shadow-1";
+  if (noStroke && c.shadowColor) return "shadow";
   return "outline";
 }
 function applyCaptionStyle(cc: EditCaption, key: string): void {
@@ -217,7 +217,7 @@ function applyCaptionStyle(cc: EditCaption, key: string): void {
   else {
     cc.style = "outline"; cc.background = undefined;
     if (key === "neon") { cc.glow = { color: /^#[0-9a-f]{6}$/i.test(cc.color ?? "") ? cc.color! : "#22d3ee", intensity: 0.9 }; cc.strokeColor = "none"; }
-    else if (key === "shadow-1") { cc.strokeColor = "none"; cc.shadowColor = "#000000"; cc.shadowBlur = 14; cc.shadowOffset = 5; }
+    else if (key === "shadow") { cc.strokeColor = "none"; cc.shadowColor = "#000000"; cc.shadowBlur = 14; cc.shadowOffset = 5; }
   }
 }
 
@@ -1516,7 +1516,7 @@ function CaptionPanel({ c, idx, total, mutate, onDelete }: {
             <option value="box">{t("dashboard.aiEditor.editor.styleBox")}</option>
             <option value="sticker">{t("dashboard.aiEditor.editor.styleSticker")}</option>
             <option value="neon">{t("dashboard.aiEditor.editor.styleNeon")}</option>
-            <option value="shadow-1">{t("dashboard.aiEditor.editor.styleShadow")}</option>
+            <option value="shadow">{t("dashboard.aiEditor.editor.styleShadow")}</option>
           </select>
         </Field>
         {(captionStyleKey(c) === "box" || captionStyleKey(c) === "sticker") && (

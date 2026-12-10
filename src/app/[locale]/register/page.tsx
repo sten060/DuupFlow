@@ -212,7 +212,7 @@ export default function RegisterPage() {
         </div>
       </div>
 
-      {/* ── RIGHT — Brand panel (rounded-field, shared with onboarding) ── */}
+      {/* ── RIGHT — Brand panel (rounded, shared with onboarding) ── */}
       <AuthBrandPanel />
     </div>
   );
