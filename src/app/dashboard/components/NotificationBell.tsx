@@ -234,12 +234,14 @@ export default function NotificationBell() {
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
-        {unread > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-xs font-bold text-white flex items-center justify-center">
-            {unread > 9 ? "9+" : unread}
-          </span>
-        )}
       </Button>
+      {/* Pastille HORS du bouton : le bouton coupe ce qui dépasse (overflow-hidden),
+          elle était rognée à droite. */}
+      {unread > 0 && (
+        <span className="pointer-events-none absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-pill bg-danger px-1 text-xs font-bold leading-none text-white ring-2 ring-surface">
+          {unread > 9 ? "9+" : unread}
+        </span>
+      )}
       </div>
 
       {/* Transient toasts popping out of the bell (hidden while the panel is open) */}
