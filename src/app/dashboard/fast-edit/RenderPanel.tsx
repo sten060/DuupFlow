@@ -397,12 +397,15 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, blocked, bu
           <div>
             <p className="text-sm font-semibold text-ink">{summary}</p>
             <p className="text-xs text-ink-muted">{err ? <span className="text-danger">{err}</span> : blocked ? <span className="text-warning">{blocked}</span> : busy && !sending ? t("fastEdit.run.waitBatch") : t("fastEdit.run.hint")}</p>
-            {estCents > 0 && (
+            {edits > 0 && (
+              // Toujours visible : coût du lancement (0 sans « Varier la caption »)
+              // + ce qu'il reste au user, pour qu'il sache avant de cliquer.
               <p className="mt-1 text-xs text-ink-muted">
-                {t("fastEdit.tokens.est", { tokens: formatTokens(estCents) })}
+                {estCents > 0 ? t("fastEdit.tokens.est", { tokens: formatTokens(estCents) }) : t("fastEdit.tokens.free")}
                 {allowance && (allowance.unlimited ? <> · {t("fastEdit.tokens.unlimited")}</>
                   : allowance.canSend ? <> · {t("fastEdit.tokens.left", { included: formatTokens(allowance.includedLeftCents), balance: formatTokens(allowance.balanceCents) })}</>
-                  : <> · <span className="text-warning">{t("fastEdit.tokens.empty")}</span> <Link href="/dashboard/abonnement" className="font-semibold underline">{t("fastEdit.tokens.buy")}</Link></>)}
+                  : estCents > 0 ? <> · <span className="text-warning">{t("fastEdit.tokens.empty")}</span> <Link href="/dashboard/abonnement" className="font-semibold underline">{t("fastEdit.tokens.buy")}</Link></>
+                  : <> · {t("fastEdit.tokens.none")} <Link href="/dashboard/abonnement" className="font-semibold underline">{t("fastEdit.tokens.buy")}</Link></>)}
               </p>
             )}
           </div>

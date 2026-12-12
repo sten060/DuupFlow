@@ -3715,12 +3715,14 @@
       "noText": "(templates without text: 1 version only)"
     },
     "tokens": {
-      "est": "AI caption rewriting: ≈ {tokens} tokens max",
+      "est": "Cost of this run: ≈ {tokens} tokens max (AI caption rewriting)",
       "left": "you have {included} free tokens left this month + {balance} in your balance",
       "unlimited": "unlimited tokens on this account",
       "empty": "No AI tokens left: captions won't be rephrased (variant styles stay free).",
       "buy": "Top up tokens",
-      "used": "{tokens} AI tokens used"
+      "used": "{tokens} AI tokens used",
+      "free": "Cost of this run: 0 tokens (variant looks are free; only \"Vary the caption\" uses tokens)",
+      "none": "0 tokens available"
     },
     "unchecked_one": "1 video isn't ticked under any template ({names}): tick it or remove it to launch.",
     "unchecked_other": "{n} videos aren't ticked under any template ({names}): tick them or remove them to launch."

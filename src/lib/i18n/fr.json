@@ -3715,12 +3715,14 @@
       "noText": "(templates sans texte : 1 seule version)"
     },
     "tokens": {
-      "est": "Reformulation des captions par l'IA : ≈ {tokens} tokens maximum",
+      "est": "Coût de ce lancement : ≈ {tokens} tokens maximum (reformulation des captions par l'IA)",
       "left": "il te reste {included} tokens offerts ce mois-ci + {balance} de ton solde",
       "unlimited": "tokens illimités sur ce compte",
       "empty": "Plus de tokens IA : les captions ne seront pas reformulées (le style des variantes reste gratuit).",
       "buy": "Recharger des tokens",
-      "used": "{tokens} tokens IA utilisés"
+      "used": "{tokens} tokens IA utilisés",
+      "free": "Coût de ce lancement : 0 token (les looks des variantes sont gratuits ; seule « Varier la caption » consomme des tokens)",
+      "none": "0 token disponible"
     },
     "unchecked_one": "1 vidéo n'est cochée dans aucun template ({names}) : coche-la ou retire-la pour lancer.",
     "unchecked_other": "{n} vidéos ne sont cochées dans aucun template ({names}) : coche-les ou retire-les pour lancer."
