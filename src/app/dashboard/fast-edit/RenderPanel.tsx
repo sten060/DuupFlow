@@ -12,6 +12,7 @@
 // ou une 2e série ne font jamais disparaître les résultats d'avant ; le suivi
 // reprend tout seul.
 
+import { scopedKey } from "./storage-scope";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "@/lib/i18n/context";
@@ -78,7 +79,7 @@ const DUP_TTL_MS = 3600_000;
 const MAX_KEPT = 6;
 function readBatches(): Batch[] {
   try {
-    const l = JSON.parse(localStorage.getItem(BATCHES_KEY) ?? "[]") as Batch[];
+    const l = JSON.parse(localStorage.getItem(scopedKey(BATCHES_KEY)) ?? "[]") as Batch[];
     return Array.isArray(l) ? l.filter((b) => b?.batchId && Date.now() - b.createdAt < BATCH_TTL_MS) : [];
   } catch { return []; }
 }
@@ -135,7 +136,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, blocked, bu
   }, []);
   useEffect(() => {
     if (!loaded) return;
-    try { localStorage.setItem(BATCHES_KEY, JSON.stringify(batches.slice(0, MAX_KEPT))); } catch { /* plein : tant pis */ }
+    try { localStorage.setItem(scopedKey(BATCHES_KEY), JSON.stringify(batches.slice(0, MAX_KEPT))); } catch { /* plein : tant pis */ }
   }, [batches, loaded]);
   const patch = (id: string, f: (b: Batch) => Batch) => setBatches((l) => l.map((b) => (b.batchId === id ? f(b) : b)));
 

@@ -16,6 +16,7 @@
 // Les templates se créent / se modifient dans l'éditeur plein écran
 // (./template), bâti sur la boîte à outils partagée avec l'éditeur manuel.
 
+import { scopedKey, setStorageScope } from "./storage-scope";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/context";
@@ -57,17 +58,18 @@ type Saved = {
   perVidOn: string[]; variants: number; varyCaption: boolean; videoKeys: string[];
 };
 function readSaved(): Saved | null {
-  try { const s = JSON.parse(localStorage.getItem(STORE_KEY) ?? "null"); return s && Array.isArray(s.tplIds) ? s as Saved : null; } catch { return null; }
+  try { const s = JSON.parse(localStorage.getItem(scopedKey(STORE_KEY)) ?? "null"); return s && Array.isArray(s.tplIds) ? s as Saved : null; } catch { return null; }
 }
 function writeSaved(s: Saved) {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); }
+  try { localStorage.setItem(scopedKey(STORE_KEY), JSON.stringify(s)); }
   catch {
     // Trop lourd (templates avec images) : on garde tout sauf les templates.
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...s, chosen: {}, tplIds: [] })); } catch { /* plein : tant pis */ }
+    try { localStorage.setItem(scopedKey(STORE_KEY), JSON.stringify({ ...s, chosen: {}, tplIds: [] })); } catch { /* plein : tant pis */ }
   }
 }
 
-export default function FastEditClient() {
+export default function FastEditClient({ userId }: { userId: string }) {
+  if (typeof window !== "undefined") setStorageScope(userId);
   const { t } = useTranslation();
   const [videos, setVideos] = useState<Vid[]>([]);
   const [vidNotice, setVidNotice] = useState<string | null>(null);

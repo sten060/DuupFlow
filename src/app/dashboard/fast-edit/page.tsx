@@ -17,5 +17,5 @@ export default async function FastEditPage() {
   if (!user) redirect("/login");
   // En local (next dev), l'écran est toujours visible pour pouvoir le tester.
   const preview = await canUseFastEdit(user);
-  return preview ? <FastEditClient /> : <FastEditComingSoon />;
+  return preview ? <FastEditClient userId={user.id} /> : <FastEditComingSoon />;
 }
