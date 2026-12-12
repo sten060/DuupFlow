@@ -1,7 +1,7 @@
 // src/lib/fast-edit/variants-ai.ts
 // 🤖 Rôle IA : voir src/lib/ai-registry.ts → fast-edit.captions (page admin /admin/ia).
 //
-// UN SEUL appel Claude (Opus 5.5) par lot : il écrit N fiches de variantes (JSON
+// UN SEUL appel Claude (Sonnet 5.5) par lot : il écrit N fiches de variantes (JSON
 // imposé par schéma) pour UN template, et — si « Varier la caption » est
 // coché — N reformulations des textes variables, dans le même appel. Les
 // fiches passent ensuite par sanitizeSheet (rien hors liste ne passe) puis
@@ -18,7 +18,7 @@ import {
   styledElements, describeEl, sanitizeSheet, ensureDistinct, randomSheet, type VariantSheet,
 } from "./variants";
 
-export const VARIANTS_MODEL = process.env.FAST_EDIT_VARIANTS_MODEL || "claude-opus-5-5"; // Opus 5.5 : décision Sten 12/12
+export const VARIANTS_MODEL = process.env.FAST_EDIT_VARIANTS_MODEL || "claude-sonnet-5-5"; // Sonnet : il ne fait que reformuler du texte (Sten 12/12)
 
 export type VariantsUsage = { model: string; input: number; output: number; cacheRead: number; cacheWrite: number; usd: number };
 /** Tarifs ($ / million de tokens) par modèle (écriture cache = 1,25 × entrée). */
