@@ -3,7 +3,7 @@
 // « Varier aussi la vidéo » (Sten 12/12) : AVANT de poser le template, le
 // rush de chaque variante est retouché au hasard, légèrement. Aucune IA :
 // du tirage au hasard dans des bornes fixes.
-//   · zoom léger (3 à 8 %), puis recadrage : centre, gauche, droite, haut ou
+//   · zoom de 7 à 12 % (Sten 12/12), puis recadrage : centre, gauche, droite, haut ou
 //     bas (le cadre glisse jusqu'au bord de la marge créée par le zoom) ;
 //   · début et/ou fin coupés (0,1 à 0,4 s chacun, jamais plus de 10 % de la vidéo) ;
 //   · volume ± 4 à 10 % ;
@@ -37,7 +37,7 @@ export function randomRush(durationSec: number): RushTweak {
   const k = trimStart + trimEnd > budget ? budget / (trimStart + trimEnd) : 1;
   trimStart *= k; trimEnd *= k;
   return {
-    scale: Math.round(between(1.03, 1.08) * 1000) / 1000,
+    scale: Math.round(between(1.07, 1.12) * 1000) / 1000,
     offsetX, offsetY,
     trimStart: r2(trimStart), trimEnd: r2(trimEnd),
     volume: r2(1 + signed(0.04, 0.1)),

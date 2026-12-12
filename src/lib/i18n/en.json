@@ -3484,7 +3484,7 @@
     "variantsDesc": "The same template in several versions (colors, backgrounds, sizes), to post on several accounts without duplicates.",
     "rush": {
       "title": "Vary the video too",
-      "desc": "Before the template goes on, each version of the video is lightly retouched at random: small zoom then reframing (center, left, right, top or bottom), start or end slightly trimmed, volume and brightness shifted by a few %. Barely visible, it makes every video unique."
+      "desc": "Before the template goes on, each version of the video is lightly retouched at random: 7–12% zoom then reframing (center, left, right, top or bottom), start or end slightly trimmed, volume and brightness shifted by a few %. Barely visible, it makes every video unique."
     },
     "mode": {
       "title": "How should variants be made?",
