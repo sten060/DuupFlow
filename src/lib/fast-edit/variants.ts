@@ -57,6 +57,9 @@ export type SheetEl = {
   /** Garder tel quel le dessin d'origine (couleur, fond, marges) : seuls la
    *  police et le mot actif changent (sous-titres des looks). */
   keep?: boolean;
+  /** Fond LIGNE PAR LIGNE (bandes collées qui épousent chaque ligne, comme le
+   *  texte natif Instagram) au lieu d'un bloc unique. */
+  lines?: boolean;
 };
 export type VariantSheet = { els: Record<string, SheetEl>; captions?: Record<string, string> };
 
@@ -242,14 +245,24 @@ function styleWith(s: TextStyle, el: SheetEl): TextStyle {
     out.background = PALETTE[el.bgColor ?? "black"];
     out.backgroundOpacity = 1;
     out.strokeWidth = 0;
-    // UN SEUL fond, sans coupure entre les lignes, ajusté au texte : marges
-    // égales des deux côtés, pas de surplus (Sten 12/12 — ni « un fond par
-    // ligne », ni un grand bloc avec du vide). Le surplus venait des emojis de
-    // bout de ligne, corrigé dans le moteur (render.ts → emojiInk).
-    out.boxShape = "block";
-    out.paddingX = Math.round(size * 0.32);
-    out.paddingY = Math.round(size * 0.28);
-    out.borderRadius = el.bg === "rounded" ? Math.round(size * 0.45) : 0;
+    // Sur un fond, pas d'ombre portée : elle salit le texte (bavure sombre).
+    delete out.shadowColor; delete out.shadowBlur; delete out.shadowOffset;
+    if (el.lines) {
+      // LIGNE PAR LIGNE (prioritaire, Sten 12/12) : une bande par ligne, les
+      // bandes se touchent (aucune coupure), chacune à la largeur de SA ligne
+      // → beaucoup moins de surface couverte qu'un bloc : vidéo moins encombrée.
+      out.boxShape = "lines";
+      out.paddingX = Math.round(size * 0.3);
+      out.paddingY = Math.round(size * 0.16);
+      out.borderRadius = el.bg === "rounded" ? Math.round(size * 0.22) : Math.round(size * 0.06);
+    } else {
+      // BLOC unique ajusté au texte : marges égales, pas de surplus (même avec
+      // un emoji en bout de ligne — render.ts → emojiInk).
+      out.boxShape = "block";
+      out.paddingX = Math.round(size * 0.32);
+      out.paddingY = Math.round(size * 0.28);
+      out.borderRadius = el.bg === "rounded" ? Math.round(size * 0.45) : 0;
+    }
     if (el.bg === "band") out.minBoxWidth = 1080; // bandeau pleine largeur
   }
   return out;
@@ -556,6 +569,14 @@ export function curatedSheets(doc: TemplateDoc, count: number, seedKey: string, 
     const scales = sizeScales(els, SIZE_STEPS[Math.floor(rnd() * SIZE_STEPS.length)],
       (e) => e.kind === "text" && styleOf.get(e.id)!.bg !== "none" && describeEl(e).bg === "none");
     const hlStart = Math.floor(rnd() * SUB_HIGHLIGHTS.length);
+    // FORME DU FOND (Sten 12/12) : « ligne par ligne » en priorité. La zone
+    // avec fond la plus GROSSE (taille × longueur du texte) l'a toujours ;
+    // les autres l'ont 2 fois sur 3, sinon un bloc → les deux formes peuvent
+    // cohabiter, le bloc jamais sur la plus grosse zone.
+    const withBg = els.filter((e) => e.kind === "text" && styleOf.get(e.id)!.bg !== "none" && styleOf.get(e.id)!.bg !== "band");
+    const weight = (e: StyledEl) => (e.style.fontSize ?? 62) * scales[e.id] * Math.max(1, (e.kind === "text" ? e.style.text : "").length);
+    const biggest = withBg.reduce<StyledEl | null>((a, e) => (!a || weight(e) > weight(a) ? e : a), null);
+    const linesOf = new Set(withBg.filter((e) => e === biggest || rnd() < 0.67).map((e) => e.id));
     for (const e of els) {
       const orig = (e.style.font ?? "sans") as string;
       const fonts = CLEAN_FONTS[fontGroup(orig)];
@@ -571,7 +592,7 @@ export function curatedSheets(doc: TemplateDoc, count: number, seedKey: string, 
         };
       } else {
         const t = styleOf.get(e.id)!;
-        sheet.els[e.id] = { color: t.color, bg: t.bg, ...(t.bgColor ? { bgColor: t.bgColor } : {}), scale: scales[e.id], dx: 0, dy: 0, ...(font ? { font } : {}) };
+        sheet.els[e.id] = { color: t.color, bg: t.bg, ...(t.bgColor ? { bgColor: t.bgColor } : {}), scale: scales[e.id], dx: 0, dy: 0, ...(font ? { font } : {}), ...(linesOf.has(e.id) ? { lines: true } : {}) };
       }
     }
     out.push(sheet);

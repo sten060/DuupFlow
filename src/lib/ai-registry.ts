@@ -217,7 +217,7 @@ export const AI_ROLES: AiRole[] = [
       "La RECETTE (vérifiée par le code) : nombre de couleurs vives d'une variante = celui du template. Sobres = blanc, noir, bleu nuit, gris, crème, sable, bordeaux, vert sapin ; le reste = vives",
       "Les CERCLES (code, variants.ts → extraVivid), selon le nombre total de variantes : 2–3 → toutes dans la recette ; 4–6 → les 2 dernières peuvent ajouter 1 couleur vive ; 7–10 → les 3 premières dans la recette, puis +1, les 2 dernières +2",
       "Les zones de même style sur le template restent identiques entre elles (groupes)",
-      "La forme du fond : celle du template si la zone en avait un, sinon arrondie ; UN SEUL fond par zone, ajusté au texte (aucun surplus, même avec un emoji en bout de ligne)",
+      "La FORME du fond (code, curatedSheets) : « ligne par ligne » en priorité (bandes collées qui épousent chaque ligne, comme le texte natif Instagram — moins encombrant). La zone avec fond la plus grosse l'a toujours ; les autres 2 fois sur 3, sinon un bloc unique ajusté au texte (aucun surplus, même avec un emoji en bout de ligne). Les deux formes peuvent cohabiter, jamais le bloc sur la plus grosse zone",
       "La TAILLE (variants.ts → sizeScales) : ± 10 % par variante ; fond ajouté sur une zone sans fond → réduite en priorité ; hiérarchie des tailles du template toujours respectée",
       "La position et la police (police sobre de la même famille), le mot actif des sous-titres",
       "Le hasard entre lancements : catalogue présenté dans un ordre propre au lancement + graine = template + lancement",
