@@ -237,7 +237,10 @@ function styleWith(s: TextStyle, el: SheetEl): TextStyle {
     out.background = PALETTE[el.bgColor ?? "black"];
     out.backgroundOpacity = 1;
     out.strokeWidth = 0;
-    out.boxShape = "block";
+    // Un fond PAR LIGNE, à la largeur de chaque ligne (texte natif Insta /
+    // TikTok) : jamais un grand bloc vide à côté des lignes courtes (Sten,
+    // 12/12). Seul le bandeau pleine largeur reste un bloc unique.
+    out.boxShape = el.bg === "band" ? "block" : "lines";
     out.paddingX = Math.round(size * 0.45);
     out.paddingY = Math.round(size * 0.28);
     out.borderRadius = el.bg === "rounded" ? Math.round(size * 0.45) : 0;
