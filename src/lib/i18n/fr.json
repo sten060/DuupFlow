@@ -3487,13 +3487,36 @@
       "desc": "Chaque vidéo est très légèrement modifiée pour être unique. Ça ne se voit presque pas.",
       "infoTitle": "Avant de poser ton texte, chaque vidéo change un tout petit peu, au hasard :",
       "info": {
-        "zoom": "🔍 Un petit zoom (7 à 12 %), puis l'image est décalée : au centre, à gauche, à droite, en haut ou en bas.",
+        "zoom": "🔍 Un petit zoom, puis l'image est décalée : au centre, à gauche, à droite, en haut ou en bas.",
         "cut": "✂️ Le début ou la fin est coupé de moins d'une demi-seconde.",
         "sound": "🔊 Le son un peu plus fort ou un peu moins fort.",
         "light": "☀️ L'image un peu plus claire ou un peu plus sombre.",
         "mirror": "🪞 Une version sur deux est inversée comme dans un miroir (ton texte, lui, reste à l'endroit)."
       },
-      "infoEnd": "Résultat : chaque vidéo est différente des autres, sans que ça se voie."
+      "infoEnd": "Résultat : chaque vidéo est différente des autres, sans que ça se voie. Règle chaque effet avec ⚙️.",
+      "set": {
+        "open": "Régler les effets",
+        "title": "Réglages de la variation vidéo",
+        "lead": "Choisis les effets à appliquer et jusqu'où ils peuvent aller. Chaque version tire ses valeurs au hasard dans ces limites.",
+        "zoom": "Zoom + recadrage",
+        "zoomDesc": "Rapproche un peu l'image, puis la décale au hasard (centre, gauche, droite, haut ou bas).",
+        "zoomMin": "Zoom minimum",
+        "zoomMax": "Zoom maximum",
+        "mirror": "Effet miroir",
+        "mirrorDesc": "Une version sur deux est inversée gauche/droite. Décoche-le si ta vidéo contient déjà du texte : il apparaîtrait à l'envers.",
+        "cut": "Couper le début ou la fin",
+        "cutDesc": "Retire un petit bout au début et/ou à la fin (jamais plus de 10 % de la vidéo).",
+        "cutMax": "Coupe maximum (par bout)",
+        "sound": "Volume",
+        "soundDesc": "Le son un peu plus fort ou un peu moins fort.",
+        "soundMax": "Écart maximum",
+        "light": "Luminosité",
+        "lightDesc": "L'image un peu plus claire ou un peu plus sombre.",
+        "lightMax": "Écart maximum",
+        "reset": "Remettre par défaut",
+        "cancel": "Annuler",
+        "save": "Enregistrer"
+      }
     },
     "mode": {
       "title": "Comment créer les variantes ?",

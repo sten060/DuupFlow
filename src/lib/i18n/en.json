@@ -3487,13 +3487,36 @@
       "desc": "Each video is very slightly changed so it's unique. You can barely tell.",
       "infoTitle": "Before your text goes on, each video changes a tiny bit, at random:",
       "info": {
-        "zoom": "🔍 A small zoom (7 to 12%), then the picture shifts: center, left, right, top or bottom.",
+        "zoom": "🔍 A small zoom, then the picture shifts: center, left, right, top or bottom.",
         "cut": "✂️ The start or end is trimmed by less than half a second.",
         "sound": "🔊 The sound a bit louder or a bit quieter.",
         "light": "☀️ The picture a bit brighter or a bit darker.",
         "mirror": "🪞 Every other version is flipped like a mirror (your text stays the right way round)."
       },
-      "infoEnd": "Result: every video is different from the others, without it showing."
+      "infoEnd": "Result: every video is different, without it showing. Adjust each effect with ⚙️.",
+      "set": {
+        "open": "Adjust the effects",
+        "title": "Video variation settings",
+        "lead": "Pick which effects to apply and how far they can go. Each version draws its values at random within these limits.",
+        "zoom": "Zoom + reframe",
+        "zoomDesc": "Zooms in a little, then shifts the picture at random (center, left, right, top or bottom).",
+        "zoomMin": "Minimum zoom",
+        "zoomMax": "Maximum zoom",
+        "mirror": "Mirror effect",
+        "mirrorDesc": "Every other version is flipped left/right. Untick it if your video already has text in it: it would show backwards.",
+        "cut": "Trim the start or end",
+        "cutDesc": "Removes a small bit at the start and/or end (never more than 10% of the video).",
+        "cutMax": "Max trim (per end)",
+        "sound": "Volume",
+        "soundDesc": "The sound a bit louder or a bit quieter.",
+        "soundMax": "Max change",
+        "light": "Brightness",
+        "lightDesc": "The picture a bit brighter or a bit darker.",
+        "lightMax": "Max change",
+        "reset": "Reset to default",
+        "cancel": "Cancel",
+        "save": "Save"
+      }
     },
     "mode": {
       "title": "How should variants be made?",

@@ -46,7 +46,7 @@ import { sampleFrames, ensureLegible, type Frames } from "@/lib/fast-edit/legibi
 import { readJsonCapped, RENDER_BODY_MAX } from "@/lib/fast-edit/body";
 import { VARIANTS_MODEL } from "@/lib/fast-edit/variants-ai";
 import { grabFrameJpeg } from "@/lib/fast-edit/art-director";
-import { randomRush } from "@/lib/fast-edit/rush";
+import { randomRush, sanitizeRushOptions, type RushOptions } from "@/lib/fast-edit/rush";
 import { effectivePlanForUser } from "@/lib/usage";
 import { payerFor } from "@/lib/ai-editor/chat-context";
 import { turnBiller, usageCents, emptyUsage, type TurnUsage } from "@/lib/ai-editor/builtin-chat";
@@ -173,6 +173,7 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
   const variantAi = (raw as { variantAi?: unknown }).variantAi !== false;
   // « Varier aussi la vidéo » : zoom/recadrage, coupe, volume, luminosité au hasard.
   const varyRush = (raw as { varyRush?: unknown }).varyRush === true;
+  const rushOpts = sanitizeRushOptions((raw as { rushOpts?: unknown }).rushOpts);
   if (jobs.length * nVariants > MAX_RENDERS) {
     return NextResponse.json({ error: `${MAX_RENDERS} vidéos maximum par lancement (${jobs.length} montages × ${nVariants} variantes = ${jobs.length * nVariants}) : baisse les variantes ou décoche des cases.` }, { status: 400 });
   }
@@ -224,7 +225,7 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
     status: "preparing", step: "Préparation des vidéos…", projectId: null, jobs: [], notes: [], error: null, tokensCents: 0,
   };
   BATCHES.set(batch.id, batch);
-  void prepareAndLaunch({ batch, userId: user.id, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, varyRush, ledger, payerId, plan });
+  void prepareAndLaunch({ batch, userId: user.id, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, varyRush, rushOpts, ledger, payerId, plan });
   return NextResponse.json({ batchId: batch.id, renders: nRenders });
 }
 
@@ -234,10 +235,10 @@ class PrepError extends Error {}
 /** Préparation + lancement d'une série, EN TÂCHE DE FOND (voir Batch). */
 async function prepareAndLaunch(o: {
   batch: Batch; userId: string; storeKey: string; jobs: JobIn[]; docs: Map<string, TemplateDoc>;
-  files: string[]; names: unknown[]; nVariants: number; varyCaption: boolean; variantAi: boolean; varyRush: boolean; ledger: Awaited<ReturnType<typeof openJob>>;
+  files: string[]; names: unknown[]; nVariants: number; varyCaption: boolean; variantAi: boolean; varyRush: boolean; rushOpts: RushOptions; ledger: Awaited<ReturnType<typeof openJob>>;
   payerId: string; plan: string | null; variantsOf: Map<string, number>;
 }) {
-  const { batch, userId, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, varyRush, ledger, payerId, plan } = o;
+  const { batch, userId, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, varyRush, rushOpts, ledger, payerId, plan } = o;
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "duup_fe_"));
   // Matières déjà copiées : supprimées si le lancement échoue en route.
   const added: string[] = [];
@@ -365,7 +366,7 @@ async function prepareAndLaunch(o: {
         const plan = buildPlan(doc, {
           materialId: v.materialId, durationSec: v.dur, portrait: v.portrait, words: v.words,
           imageMaterials: imageMats.get(j.templateId) ?? {}, values,
-          ...(varyRush ? { rush: randomRush(v.dur, k) } : {}),
+          ...(varyRush ? { rush: randomRush(v.dur, k, rushOpts) } : {}),
           label: (j.label || undefined) && (nv > 1 ? `${j.label} · V${k + 1}` : j.label),
         });
         fixed += ensureLegible(plan, v.frames).length;

@@ -98,8 +98,8 @@ function videoDuration(file: File): Promise<number> {
   });
 }
 
-export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, varyRush, blocked, buildJobs }: {
-  edits: number; outputs: number; variants: number; varyCaption: boolean; variantAi: boolean; varyRush: boolean;
+export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, varyRush, rushOpts, blocked, buildJobs }: {
+  edits: number; outputs: number; variants: number; varyCaption: boolean; variantAi: boolean; varyRush: boolean; rushOpts: import("@/lib/fast-edit/rush").RushOptions;
   /** Raison qui empêche de lancer (affichée telle quelle), ou null. */
   blocked: string | null;
   buildJobs: () => { files: File[]; jobs: LaunchJob[] };
@@ -180,7 +180,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
       const r = await fetch("/api/fast-edit/render", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          uploads, names: files.map((f) => f.name), variants, varyCaption, variantAi, varyRush,
+          uploads, names: files.map((f) => f.name), variants, varyCaption, variantAi, varyRush, rushOpts,
           jobs: jobs.map((j) => ({ video: j.video, templateId: j.templateId, base: j.base, values: j.values, label: `${j.templateName} · ${j.videoName.replace(/\.[a-z0-9]+$/i, "")}` })),
         }),
       }).catch(() => null);
