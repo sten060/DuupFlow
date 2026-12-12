@@ -1,6 +1,6 @@
 "use client";
 // Fenêtre ⚙️ de « Varier aussi la vidéo » : chaque effet s'active / se
-// désactive et ses limites se règlent (bornées, voir lib/fast-edit/rush.ts).
+// désactive et sa limite se règle (bornée, voir lib/fast-edit/rush.ts).
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
@@ -22,58 +22,51 @@ export function RushSettingsModal({ value, onSave, onClose }: {
     return () => window.removeEventListener("keydown", esc);
   }, [onClose]);
   const set = (p: Partial<RushOptions>) => setV((x) => ({ ...x, ...p }));
+  const fmt = (n: number) => String(n).replace(".", ",");
 
-  const slider = ({ label, val, min, max, step, unit, onChange, disabled }: {
-    label: string; val: number; min: number; max: number; step: number; unit: string; onChange: (n: number) => void; disabled: boolean;
-  }) => (
-    <label className={`mt-3 block ${disabled ? "opacity-50" : ""}`}>
-      <span className="flex items-center justify-between text-xs text-ink-muted">
-        <span>{label}</span>
-        <span className="font-semibold tabular-nums text-ink">{String(val).replace(".", ",")} {unit}</span>
-      </span>
-      <input type="range" min={min} max={max} step={step} value={val} disabled={disabled}
-        onChange={(e) => onChange(Number(e.target.value))} className="mt-1 w-full accent-primary" />
-    </label>
+  // Réglette compacte, sans libellé (la valeur est affichée sur la ligne de l'effet).
+  const slider = (o: { val: number; min: number; max: number; step: number; onChange: (n: number) => void }) => (
+    <input type="range" min={o.min} max={o.max} step={o.step} value={o.val}
+      onChange={(e) => o.onChange(Number(e.target.value))} className="w-full accent-primary" />
   );
 
-  const row = (k: Key, emoji: string, children?: React.ReactNode) => (
-    <div className={`rounded-card border px-4 py-3 transition ${v[k] ? "border-primary bg-primary/10" : "border-line bg-surface"}`}>
-      <label className="flex cursor-pointer items-start gap-3">
-        <input type="checkbox" checked={v[k]} onChange={(e) => set({ [k]: e.target.checked } as Partial<RushOptions>)} className="mt-1 h-4 w-4 accent-primary" />
-        <span className="min-w-0">
-          <span className="block text-sm font-semibold text-ink">{emoji} {t(`fastEdit.rush.set.${k}`)}</span>
-          <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{t(`fastEdit.rush.set.${k}Desc`)}</span>
-        </span>
+  // Une ligne par effet : case + nom + valeur. La réglette n'apparaît que si l'effet est actif.
+  const row = (k: Key, emoji: string, value: string | null, control?: React.ReactNode, hint?: string) => (
+    <div className="py-3">
+      <label className="flex cursor-pointer items-center gap-3">
+        <input type="checkbox" checked={v[k]} onChange={(e) => set({ [k]: e.target.checked } as Partial<RushOptions>)} className="h-4 w-4 accent-primary" />
+        <span className={`flex-1 text-sm font-medium ${v[k] ? "text-ink" : "text-ink-muted"}`}>{emoji} {t(`fastEdit.rush.set.${k}`)}</span>
+        {value && v[k] && <span className="text-sm font-semibold tabular-nums text-ink">{value}</span>}
       </label>
-      {children && <div className="pl-7">{children}</div>}
+      {hint && <p className="mt-1 pl-7 text-xs text-ink-muted">{hint}</p>}
+      {control && v[k] && <div className="mt-2 pl-7">{control}</div>}
     </div>
   );
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="rush-set-title">
       <div className="absolute inset-0 bg-ink/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-card border border-line bg-surface p-8 shadow-2">
-        <h2 id="rush-set-title" className="text-xl font-bold text-ink">⚙️ {t("fastEdit.rush.set.title")}</h2>
-        <p className="mt-2 text-sm leading-relaxed text-ink-muted">{t("fastEdit.rush.set.lead")}</p>
+      <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-card border border-line bg-surface p-8 shadow-2">
+        <h2 id="rush-set-title" className="text-xl font-bold text-ink">{t("fastEdit.rush.set.title")}</h2>
+        <p className="mt-1 text-sm text-ink-muted">{t("fastEdit.rush.set.lead")}</p>
 
-        <div className="mt-6 space-y-3">
-          {row("zoom", "🔍", <>
-            {slider({ label: t("fastEdit.rush.set.zoomMin"), val: v.zoomMin, min: RUSH_LIMITS.zoom[0], max: RUSH_LIMITS.zoom[1], step: 1, unit: "%",
-              disabled: !v.zoom, onChange: (n) => set({ zoomMin: n, zoomMax: Math.max(n, v.zoomMax) }) })}
-            {slider({ label: t("fastEdit.rush.set.zoomMax"), val: v.zoomMax, min: RUSH_LIMITS.zoom[0], max: RUSH_LIMITS.zoom[1], step: 1, unit: "%",
-              disabled: !v.zoom, onChange: (n) => set({ zoomMax: n, zoomMin: Math.min(n, v.zoomMin) }) })}
-          </>)}
-          {row("mirror", "🪞")}
-          {row("cut", "✂️", slider({ label: t("fastEdit.rush.set.cutMax"), val: v.cutMax, min: RUSH_LIMITS.cutMax[0], max: RUSH_LIMITS.cutMax[1], step: 0.1, unit: "s",
-            disabled: !v.cut, onChange: (n) => set({ cutMax: Math.round(n * 10) / 10 }) }))}
-          {row("sound", "🔊", slider({ label: t("fastEdit.rush.set.soundMax"), val: v.soundMax, min: RUSH_LIMITS.soundMax[0], max: RUSH_LIMITS.soundMax[1], step: 1, unit: "%",
-            disabled: !v.sound, onChange: (n) => set({ soundMax: n }) }))}
-          {row("light", "☀️", slider({ label: t("fastEdit.rush.set.lightMax"), val: v.lightMax, min: RUSH_LIMITS.lightMax[0], max: RUSH_LIMITS.lightMax[1], step: 1, unit: "%",
-            disabled: !v.light, onChange: (n) => set({ lightMax: n }) }))}
+        <div className="mt-5 divide-y divide-line">
+          {row("zoom", "🔍", `${v.zoomMin}–${v.zoomMax} %`, (
+            <div className="grid grid-cols-2 gap-4">
+              {slider({ val: v.zoomMin, min: RUSH_LIMITS.zoom[0], max: RUSH_LIMITS.zoom[1], step: 1, onChange: (n) => set({ zoomMin: n, zoomMax: Math.max(n, v.zoomMax) }) })}
+              {slider({ val: v.zoomMax, min: RUSH_LIMITS.zoom[0], max: RUSH_LIMITS.zoom[1], step: 1, onChange: (n) => set({ zoomMax: n, zoomMin: Math.min(n, v.zoomMin) }) })}
+            </div>
+          ))}
+          {row("mirror", "🪞", null, undefined, t("fastEdit.rush.set.mirrorDesc"))}
+          {row("cut", "✂️", `${fmt(v.cutMax)} s`, slider({ val: v.cutMax, min: RUSH_LIMITS.cutMax[0], max: RUSH_LIMITS.cutMax[1], step: 0.1, onChange: (n) => set({ cutMax: Math.round(n * 10) / 10 }) }))}
+          {row("sound", "🔊", `± ${v.soundMax} %`, slider({ val: v.soundMax, min: RUSH_LIMITS.soundMax[0], max: RUSH_LIMITS.soundMax[1], step: 1, onChange: (n) => set({ soundMax: n }) }))}
+          {row("light", "☀️", `± ${v.lightMax} %`, slider({ val: v.lightMax, min: RUSH_LIMITS.lightMax[0], max: RUSH_LIMITS.lightMax[1], step: 1, onChange: (n) => set({ lightMax: n }) }))}
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-2">
-          <Button variant="secondary" onClick={() => setV(RUSH_DEFAULTS)}>{t("fastEdit.rush.set.reset")}</Button>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onClick={() => setV(RUSH_DEFAULTS)} className="text-sm text-ink-muted underline-offset-2 hover:text-ink hover:underline">
+            {t("fastEdit.rush.set.reset")}
+          </button>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={onClose}>{t("fastEdit.rush.set.cancel")}</Button>
             <Button variant="primary" onClick={() => { onSave(v); onClose(); }}>{t("fastEdit.rush.set.save")}</Button>
