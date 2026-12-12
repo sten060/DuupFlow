@@ -210,7 +210,7 @@ export const AI_ROLES: AiRole[] = [
     decides: ["Le texte reformulé des captions"],
     neverDecides: [
       "Le STYLE des variantes : 10 looks dessinés à la main (variants.ts → LOOKS), choisis par le code",
-      "Les fonds colorés : un fond PAR LIGNE, à la largeur de la ligne (jamais un grand bloc vide)",
+      "Les fonds colorés : UN SEUL fond par zone, sans coupure entre les lignes, ajusté au texte (marges égales, aucun surplus — même avec un emoji en bout de ligne)",
       "La TAILLE des zones (variants.ts → sizeScales) : ± 10 % par variante ; fond ajouté sur une zone sans fond → on réduit en priorité ; la hiérarchie des tailles du template est toujours respectée",
       "La position et la police (police sobre de la même famille)",
     ],

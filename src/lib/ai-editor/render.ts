@@ -392,6 +392,28 @@ function segmentRuns(line: string): Array<{ t: "text"; s: string } | { t: "emoji
   return runs;
 }
 /** Largeur d'encre d'un run texte, mesurée par le rasteriseur (police réelle). */
+/** Marges transparentes d'une image d'emoji (fractions de sa largeur), en cache.
+ *  Les assets ont du vide autour du dessin : en bout de ligne, ce vide + la
+ *  marge emojiPad faisaient un fond plus large d'un côté que de l'autre. */
+const _emojiInk = new Map<string, { left: number; right: number }>();
+async function emojiInk(sharp: typeof import("sharp"), dataUri: string): Promise<{ left: number; right: number }> {
+  const hit = _emojiInk.get(dataUri);
+  if (hit) return hit;
+  let out = { left: 0, right: 0 };
+  try {
+    const buf = Buffer.from(dataUri.slice(dataUri.indexOf(",") + 1), "base64");
+    const meta = await sharp(buf).metadata();
+    const { info } = await sharp(buf).ensureAlpha().trim({ threshold: 1 }).toBuffer({ resolveWithObject: true });
+    const W = meta.width ?? 0;
+    if (W > 0) {
+      const left = -(info.trimOffsetLeft ?? 0);
+      out = { left: Math.max(0, left / W), right: Math.max(0, (W - left - info.width) / W) };
+    }
+  } catch { /* format inattendu : pas d'ajustement */ }
+  _emojiInk.set(dataUri, out);
+  return out;
+}
+
 async function measureInk(sharp: typeof import("sharp"), text: string, attrs: string, fsz: number): Promise<number> {
   if (!text) return 0;
   const spaceW = fsz * 0.26;
@@ -670,9 +692,9 @@ export async function captionPng(c: EditCaption, W: number, H: number, outPath: 
 
   // Mise en page ligne par ligne : on mesure chaque run texte (police réelle) et
   // on réserve une case carrée par emoji, pour placer chaque élément au pixel.
-  type Placed = { x: number; kind: "text" | "emoji-img" | "emoji-text"; s?: string; dataUri?: string; color?: string; attrs?: string; bold?: number; fill?: CaptionFill };
+  type Placed = { x: number; kind: "text" | "emoji-img" | "emoji-text"; s?: string; dataUri?: string; color?: string; attrs?: string; bold?: number; fill?: CaptionFill; lead?: number };
   const placedLines: Array<{ baseline: number; runs: Placed[]; width: number }> = [];
-  type MeasuredRun = { adv: number; kind: "text" | "emoji-img" | "emoji-text"; s?: string; dataUri?: string; color?: string; attrs?: string; bold?: number; fill?: CaptionFill };
+  type MeasuredRun = { adv: number; kind: "text" | "emoji-img" | "emoji-text"; s?: string; dataUri?: string; color?: string; attrs?: string; bold?: number; fill?: CaptionFill; lead?: number };
   const measuredLines: Array<{ measured: MeasuredRun[]; lineW: number }> = [];
   let maxLineW = 0;
   let wordIdx = 0;                       // compteur GLOBAL de mots (pour hlWord/karaoké)
@@ -680,7 +702,7 @@ export async function captionPng(c: EditCaption, W: number, H: number, outPath: 
   for (let i = 0; i < used.length; i++) {
     const runs = segmentRuns(used[i]);
     // 1er passage : largeur d'avance de chaque run.
-    const measured: Array<{ adv: number; kind: "text" | "emoji-img" | "emoji-text"; s?: string; dataUri?: string; color?: string; attrs?: string; bold?: number; fill?: CaptionFill }> = [];
+    const measured: MeasuredRun[] = [];
     for (const r of runs) {
       if (r.t === "text") {
         if (perWord) {
@@ -705,6 +727,19 @@ export async function captionPng(c: EditCaption, W: number, H: number, outPath: 
         else measured.push({ adv: await measureInk(sharp, r.g, emojiTextAttrs, fsz), kind: "emoji-text", s: r.g });
       }
     }
+    // Emoji en BORD de ligne : la largeur s'arrête au dessin, pas à sa case
+    // (sinon le fond a du vide d'un côté). `lead` décale l'image d'autant.
+    const firstR = measured[0], lastR = measured[measured.length - 1];
+    if (lastR?.kind === "emoji-img" && lastR.dataUri) {
+      const ink = await emojiInk(sharp, lastR.dataUri);
+      lastR.adv -= emojiPad + Math.round(emojiBox * ink.right);
+    }
+    if (firstR?.kind === "emoji-img" && firstR.dataUri) {
+      const ink = await emojiInk(sharp, firstR.dataUri);
+      const lead = emojiPad + Math.round(emojiBox * ink.left);
+      firstR.adv -= lead;
+      firstR.lead = lead;
+    }
     const lineW = measured.reduce((m, r) => m + r.adv, 0);
     maxLineW = Math.max(maxLineW, lineW);
     measuredLines.push({ measured, lineW });
@@ -724,7 +759,7 @@ export async function captionPng(c: EditCaption, W: number, H: number, outPath: 
     const placed: Placed[] = [];
     let x = startX;
     for (const r of measured) {
-      placed.push({ x, kind: r.kind, s: r.s, dataUri: r.dataUri, color: r.color, attrs: r.attrs, bold: r.bold, fill: r.fill });
+      placed.push({ x, kind: r.kind, s: r.s, dataUri: r.dataUri, color: r.color, attrs: r.attrs, bold: r.bold, fill: r.fill, lead: r.lead });
       x += r.adv;
     }
     placedLines.push({ baseline, runs: placed, width: lineW });
@@ -781,7 +816,7 @@ export async function captionPng(c: EditCaption, W: number, H: number, outPath: 
   for (const ln of placedLines) {
     for (const r of ln.runs) {
       if (r.kind === "emoji-img") {
-        mainEls.push(`<image x="${r.x + emojiPad}" y="${ln.baseline - emojiTop}" width="${emojiBox}" height="${emojiBox}" xlink:href="${r.dataUri}"/>`);
+        mainEls.push(`<image x="${r.x + emojiPad - (r.lead ?? 0)}" y="${ln.baseline - emojiTop}" width="${emojiBox}" height="${emojiBox}" xlink:href="${r.dataUri}"/>`);
       } else {
         const attrs = r.attrs || (r.kind === "emoji-text" ? emojiTextAttrs : textAttrs); // r.attrs = police du span
         shadowEls.push(`<text x="${r.x}" y="${ln.baseline}" ${attrs} fill="#000">${esc(r.s!)}</text>`);

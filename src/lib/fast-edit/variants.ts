@@ -238,11 +238,12 @@ function styleWith(s: TextStyle, el: SheetEl): TextStyle {
     out.background = PALETTE[el.bgColor ?? "black"];
     out.backgroundOpacity = 1;
     out.strokeWidth = 0;
-    // Un fond PAR LIGNE, à la largeur de chaque ligne (texte natif Insta /
-    // TikTok) : jamais un grand bloc vide à côté des lignes courtes (Sten,
-    // 12/12). Seul le bandeau pleine largeur reste un bloc unique.
-    out.boxShape = el.bg === "band" ? "block" : "lines";
-    out.paddingX = Math.round(size * 0.45);
+    // UN SEUL fond, sans coupure entre les lignes, ajusté au texte : marges
+    // égales des deux côtés, pas de surplus (Sten 12/12 — ni « un fond par
+    // ligne », ni un grand bloc avec du vide). Le surplus venait des emojis de
+    // bout de ligne, corrigé dans le moteur (render.ts → emojiInk).
+    out.boxShape = "block";
+    out.paddingX = Math.round(size * 0.32);
     out.paddingY = Math.round(size * 0.28);
     out.borderRadius = el.bg === "rounded" ? Math.round(size * 0.45) : 0;
     if (el.bg === "band") out.minBoxWidth = 1080; // bandeau pleine largeur
