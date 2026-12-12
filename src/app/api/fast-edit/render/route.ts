@@ -365,7 +365,7 @@ async function prepareAndLaunch(o: {
         const plan = buildPlan(doc, {
           materialId: v.materialId, durationSec: v.dur, portrait: v.portrait, words: v.words,
           imageMaterials: imageMats.get(j.templateId) ?? {}, values,
-          ...(varyRush ? { rush: randomRush(v.dur) } : {}),
+          ...(varyRush ? { rush: randomRush(v.dur, k) } : {}),
           label: (j.label || undefined) && (nv > 1 ? `${j.label} · V${k + 1}` : j.label),
         });
         fixed += ensureLegible(plan, v.frames).length;

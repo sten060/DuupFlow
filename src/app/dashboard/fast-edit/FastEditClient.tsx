@@ -576,7 +576,7 @@ export default function FastEditClient({ userId }: { userId: string }) {
                   <InfoTooltip>
                     <span className="block max-w-xs text-left text-xs font-normal leading-relaxed text-ink">
                       <span className="mb-1.5 block font-semibold">{t("fastEdit.rush.infoTitle")}</span>
-                      {(["zoom", "cut", "sound", "light"] as const).map((k) => (
+                      {(["zoom", "mirror", "cut", "sound", "light"] as const).map((k) => (
                         <span key={k} className="block">{t(`fastEdit.rush.info.${k}`)}</span>
                       ))}
                       <span className="mt-1.5 block text-ink-muted">{t("fastEdit.rush.infoEnd")}</span>

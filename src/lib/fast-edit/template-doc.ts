@@ -251,6 +251,7 @@ export function buildPlan(doc: TemplateDoc, inp: BuildInput): EditPlan {
     if (rush.scale > 1.001) Object.assign(seg, { scale: rush.scale, offsetX: rush.offsetX, offsetY: rush.offsetY });
     if (Math.abs(rush.volume - 1) > 0.001) seg.volume = rush.volume;
     if (Math.abs(rush.brightness) > 0.0005) seg.grade = { brightness: rush.brightness };
+    if (rush.mirror) seg.flipH = true;
   }
   // Mots de la voix recalés sur la vidéo coupée (sous-titres).
   const words = cut && inp.words

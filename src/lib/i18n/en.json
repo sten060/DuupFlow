@@ -3490,7 +3490,8 @@
         "zoom": "🔍 A small zoom (7 to 12%), then the picture shifts: center, left, right, top or bottom.",
         "cut": "✂️ The start or end is trimmed by less than half a second.",
         "sound": "🔊 The sound a bit louder or a bit quieter.",
-        "light": "☀️ The picture a bit brighter or a bit darker."
+        "light": "☀️ The picture a bit brighter or a bit darker.",
+        "mirror": "🪞 Every other version is flipped like a mirror (your text stays the right way round)."
       },
       "infoEnd": "Result: every video is different from the others, without it showing."
     },

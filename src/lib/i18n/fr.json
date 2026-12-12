@@ -3490,7 +3490,8 @@
         "zoom": "🔍 Un petit zoom (7 à 12 %), puis l'image est décalée : au centre, à gauche, à droite, en haut ou en bas.",
         "cut": "✂️ Le début ou la fin est coupé de moins d'une demi-seconde.",
         "sound": "🔊 Le son un peu plus fort ou un peu moins fort.",
-        "light": "☀️ L'image un peu plus claire ou un peu plus sombre."
+        "light": "☀️ L'image un peu plus claire ou un peu plus sombre.",
+        "mirror": "🪞 Une version sur deux est inversée comme dans un miroir (ton texte, lui, reste à l'endroit)."
       },
       "infoEnd": "Résultat : chaque vidéo est différente des autres, sans que ça se voie."
     },
