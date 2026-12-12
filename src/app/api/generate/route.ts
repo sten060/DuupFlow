@@ -1,3 +1,4 @@
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → images.generate (page admin /admin/ia).
 import { NextResponse } from "next/server";
 import { requirePaidPlan } from "@/lib/plan-gate";
 import sharp from "sharp";

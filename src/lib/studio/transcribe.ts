@@ -1,3 +1,4 @@
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → transcription.local (INACTIF) (page admin /admin/ia).
 // Transcription LOCALE via whisper.cpp (binaire `whisper-cli`, brew) —
 // uniquement pour les vidéos AVEC parole. Les vidéos musique/muettes ne
 // passent jamais ici (le pipeline garde sa voie "cuts de scène").

@@ -25,6 +25,7 @@ export default function AdminSidebar({ problems, adminLabel }: { problems: numbe
     { href: "/admin/clients", label: "Clients", icon: I(<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>) },
     { href: "/admin/taches", label: "Tâches", icon: I(<><polyline points="9 11 12 14 22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></>) },
     { href: "/admin/messages", label: "Messages", icon: I(<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />) },
+    { href: "/admin/ia", label: "IA par module", icon: I(<><rect x="5" y="5" width="14" height="14" rx="2" /><rect x="9" y="9" width="6" height="6" /><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" /></>) },
     { href: "/admin/sante", label: "Santé serveur", icon: I(<polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />) },
   ];
 

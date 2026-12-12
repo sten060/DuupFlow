@@ -55,7 +55,8 @@ export type TemplateDoc = {
   thumb?: string;
 };
 
-export const TPL_LIMITS = { elements: 16, images: 4, imageBytes: 400_000, thumbBytes: 200_000, textChars: 200, varName: 24 };
+/** Limites d'un template : 20 textes (textes + sous-titres) et 4 images max. */
+export const TPL_LIMITS = { texts: 20, elements: 24, images: 4, imageBytes: 400_000, thumbBytes: 200_000, textChars: 200, varName: 24 };
 /** Durée de la vidéo d'exemple quand aucune n'est chargée (démo). */
 export const DEMO_DURATION = 10;
 
@@ -130,18 +131,22 @@ export function normalizeDoc(raw: unknown): TemplateDoc | null {
   const hook = HOOKS.includes(d.hook as Hook) ? (d.hook as Hook) : null;
   const elements: TplElement[] = [];
   let images = 0;
+  let texts = 0;
   for (const e of d.elements.slice(0, TPL_LIMITS.elements)) {
     if (!e || typeof e !== "object") continue;
     const id = idOk((e as TplElement).id);
     const anchor = cleanAnchor((e as TplElement).anchor);
+    if ((e.kind === "text" || e.kind === "subtitles") && texts >= TPL_LIMITS.texts) continue;
     if (e.kind === "text") {
       const style = cleanStyle(e.style);
       const name = e.variable ? String(e.variable.name ?? "").trim().slice(0, TPL_LIMITS.varName) : "";
       if (!style.text.trim() && !name) continue;
       elements.push({ id, kind: "text", anchor, style, ...(e.variable ? { variable: { name: name || "Caption" } } : {}) });
+      texts++;
     } else if (e.kind === "subtitles") {
       const mode: SubMode = e.mode === "wordByWord" || e.mode === "phrase" ? e.mode : "karaoke";
       elements.push({ id, kind: "subtitles", anchor, style: cleanStyle(e.style), mode, maxWords: Math.round(clamp(num(e.maxWords, 3), 1, 8)) });
+      texts++;
     } else if (e.kind === "image") {
       if (images >= TPL_LIMITS.images) continue;
       if (typeof e.src !== "string" || !/^data:image\/(png|jpeg|webp|gif);base64,/.test(e.src) || e.src.length > TPL_LIMITS.imageBytes * 1.37) continue;

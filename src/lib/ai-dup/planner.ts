@@ -1,4 +1,5 @@
 // src/lib/ai-dup/planner.ts
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → ai-dup.planner (page admin /admin/ia).
 //
 // ── LE PLANIFICATEUR : UN SEUL APPEL CLAUDE POUR LES N COPIES ────────────────
 // Claude reçoit l'analyse (analyze.ts), le mode, le nombre de copies, les

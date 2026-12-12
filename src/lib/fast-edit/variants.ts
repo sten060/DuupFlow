@@ -50,6 +50,9 @@ export type SheetEl = {
   dy: number;
   highlight?: PaletteKey;  // sous-titres
   subMode?: SubMode;       // sous-titres
+  /** Garder tel quel le dessin d'origine (couleur, fond, marges) : seuls la
+   *  police et le mot actif changent (sous-titres des looks). */
+  keep?: boolean;
 };
 export type VariantSheet = { els: Record<string, SheetEl>; captions?: Record<string, string> };
 
@@ -251,7 +254,7 @@ export function applySheet(doc: TemplateDoc, sheet: VariantSheet): TemplateDoc {
       if (e.kind !== "text" && e.kind !== "subtitles") return e;
       const el = sheet.els[e.id];
       if (!el) return e;
-      const style = styleWith(e.style, el);
+      const style = el.keep ? { ...e.style, ...(el.font ? { font: el.font } : {}) } : styleWith(e.style, el);
       if (e.kind === "subtitles") {
         if (el.highlight) style.highlightColor = PALETTE[el.highlight];
         return { ...e, style, mode: el.subMode ?? e.mode };
@@ -279,4 +282,95 @@ export function cleanStoredVariants(doc: TemplateDoc, raw: unknown): StoredVaria
     });
   });
   return { sig: r.sig, sheets, at: String(r.at ?? ""), by: r.by === "random" ? "random" : "ai" };
+}
+
+/* ── LOOKS DESSINÉS À LA MAIN (décision Sten 12/12) ───────────────────────────
+ * L'IA laissée libre mélangeait couleurs, fonds, polices cartoon, tailles et
+ * positions texte par texte : des variantes criardes. Désormais une variante
+ * = UN look de cette liste, appliqué à TOUS les textes de la vidéo (une seule
+ * direction artistique par vidéo). Position et graisse ne bougent plus ; la
+ * police ne change que vers une police sobre de la même famille. L'IA ne sert
+ * plus qu'à reformuler les captions (« Varier la caption »). */
+type Look = {
+  key: string;
+  text: { color: PaletteKey; bg: BgKind; bgColor?: PaletteKey };
+  /** Sous-titres : texte nu avec contour + couleur du mot actif. */
+  sub: { color: PaletteKey; highlight: PaletteKey };
+};
+export const LOOKS: Look[] = [
+  { key: "native-white",  text: { color: "white", bg: "none" },                      sub: { color: "white", highlight: "yellow" } },
+  { key: "black-block",   text: { color: "white", bg: "rounded", bgColor: "black" },  sub: { color: "white", highlight: "cyan" } },
+  { key: "white-block",   text: { color: "black", bg: "rounded", bgColor: "white" },  sub: { color: "white", highlight: "green" } },
+  { key: "yellow-block",  text: { color: "black", bg: "rounded", bgColor: "yellow" }, sub: { color: "white", highlight: "yellow" } },
+  { key: "native-yellow", text: { color: "yellow", bg: "none" },                     sub: { color: "yellow", highlight: "white" } },
+  { key: "red-block",     text: { color: "white", bg: "square", bgColor: "red" },     sub: { color: "white", highlight: "red" } },
+  { key: "blue-block",    text: { color: "white", bg: "rounded", bgColor: "blue" },   sub: { color: "white", highlight: "cyan" } },
+  { key: "navy-block",    text: { color: "white", bg: "square", bgColor: "navy" },    sub: { color: "white", highlight: "pink" } },
+  { key: "purple-block",  text: { color: "white", bg: "rounded", bgColor: "purple" }, sub: { color: "white", highlight: "purple" } },
+  { key: "orange-block",  text: { color: "black", bg: "rounded", bgColor: "orange" }, sub: { color: "white", highlight: "orange" } },
+];
+
+/** Mot actif des sous-titres : une couleur franche par variante. */
+const SUB_HIGHLIGHTS: PaletteKey[] = ["yellow", "cyan", "green", "pink", "orange", "red", "purple", "blue", "white"];
+
+/** Polices SOBRES par famille (jamais de cartoon) ; script / serif : on garde l'originale. */
+const CLEAN_FONTS: Partial<Record<string, CaptionFont[]>> = {
+  sans: ["sans", "grotesk", "geometric", "dmsans", "figtree"],
+  display: ["heavy", "condensed", "oswald"],
+};
+
+/** Petit hachage stable (même template → mêmes looks d'une série à l'autre). */
+function hashStr(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+/** Le look le plus proche de l'original (à ne pas reproposer en variante). */
+function originalLookKey(doc: TemplateDoc): string | null {
+  const first = styledElements(doc).find((e) => e.kind === "text") ?? styledElements(doc)[0];
+  if (!first) return null;
+  const o = describeEl(first);
+  const hit = LOOKS.find((l) => first.kind === "text"
+    ? l.text.color === o.color && (l.text.bg === "none") === (o.bg === "none") && (l.text.bgColor ?? null) === (o.bgColor ?? null)
+    : l.sub.color === o.color && l.sub.highlight === o.highlight);
+  return hit?.key ?? null;
+}
+
+/**
+ * `count` fiches (variantes 2…N) tirées des LOOKS : toutes différentes entre
+ * elles et de l'original, dans un ordre propre à chaque template.
+ */
+export function curatedSheets(doc: TemplateDoc, count: number, seedKey: string): VariantSheet[] {
+  const els = styledElements(doc);
+  if (!els.length || count <= 0) return [];
+  const skip = originalLookKey(doc);
+  const pool = LOOKS.filter((l) => l.key !== skip);
+  const start = hashStr(seedKey) % pool.length;
+  const out: VariantSheet[] = [];
+  for (let i = 0; i < count; i++) {
+    const look = pool[(start + i) % pool.length];
+    const round = Math.floor(i / pool.length); // au-delà de la liste : on change la police
+    const sheet: VariantSheet = { els: {} };
+    for (const e of els) {
+      const orig = (e.style.font ?? "sans") as string;
+      const fonts = CLEAN_FONTS[fontGroup(orig)];
+      const font = fonts ? fonts[(fonts.indexOf(orig as CaptionFont) + 1 + i + round) % fonts.length] : undefined;
+      if (e.kind === "subtitles") {
+        // Sous-titres : on garde LEUR dessin (couleur, fond, mode) — seuls le
+        // mot actif et la police changent, sinon le style d'origine est cassé.
+        const o = describeEl(e);
+        const hls = SUB_HIGHLIGHTS.filter((c) => c !== o.color && c !== o.highlight);
+        sheet.els[e.id] = {
+          color: o.color, bg: o.bg, ...(o.bgColor ? { bgColor: o.bgColor } : {}), scale: 1, dx: 0, dy: 0,
+          highlight: hls[(start + i) % hls.length], subMode: e.mode, keep: true, ...(font ? { font } : {}),
+        };
+      } else {
+        const t = look.text;
+        sheet.els[e.id] = { color: t.color, bg: t.bg, ...(t.bgColor ? { bgColor: t.bgColor } : {}), scale: t.bg === "none" ? 1 : 0.94, dx: 0, dy: 0, ...(font ? { font } : {}) };
+      }
+    }
+    out.push(sheet);
+  }
+  return out;
 }

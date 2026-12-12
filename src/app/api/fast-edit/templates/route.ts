@@ -2,6 +2,7 @@
 // POST /api/fast-edit/templates { name, overlay } → crée un template perso.
 import { NextRequest, NextResponse } from "next/server";
 import { fastEditGate } from "@/lib/fast-edit/access";
+import { readJsonCapped, TEMPLATE_BODY_MAX } from "@/lib/fast-edit/body";
 import { listMine, listPublic, createTemplate, cleanName, cleanOverlay, type PublicSort } from "@/lib/fast-edit/store";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,9 @@ export async function POST(req: NextRequest) {
   const g = await fastEditGate();
   if (g.error) return g.error;
   const user = g.user;
-  const body = await req.json().catch(() => ({}));
+  const raw = await readJsonCapped(req, TEMPLATE_BODY_MAX);
+  if (raw === "too_big") return NextResponse.json({ error: "Template trop lourd : retire une image ou allège-la.", code: "TOO_BIG" }, { status: 413 });
+  const body = (raw ?? {}) as { name?: unknown; overlay?: unknown };
   const name = cleanName(body?.name);
   const overlay = cleanOverlay(body?.overlay);
   if (!name) return NextResponse.json({ error: "Nom manquant.", code: "NAME" }, { status: 400 });

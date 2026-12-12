@@ -1,3 +1,4 @@
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → ai-editor.builtin-chat (page admin /admin/ia).
 // /api/ai-editor/chat — CLAUDE INTÉGRÉ de l'Éditeur IA.
 //
 // Le user discute avec Claude directement dans DuupFlow, sans connecter son

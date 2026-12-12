@@ -1,4 +1,5 @@
 // src/lib/fast-edit/variants-ai.ts
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → fast-edit.captions (page admin /admin/ia).
 //
 // UN SEUL appel Claude (Sonnet 5.5) par lot : il écrit N fiches de variantes (JSON
 // imposé par schéma) pour UN template, et — si « Varier la caption » est
@@ -79,11 +80,12 @@ export type GenerateResult = { sheets: VariantSheet[]; by: "ai" | "random"; usag
  * N fiches pour un template. `captions` = textes variables saisis (id → texte),
  * fournis seulement si « Varier la caption » est coché.
  */
-export async function generateSheets(doc: TemplateDoc, count: number, captions?: Record<string, string>, avoid?: VariantSheet[]): Promise<GenerateResult> {
+export async function generateSheets(doc: TemplateDoc, count: number, captions?: Record<string, string>, avoid?: VariantSheet[], allowAi = true): Promise<GenerateResult> {
   const n = Math.max(1, Math.min(MAX_VARIANTS, Math.floor(count)));
   const fallback = (error: string, usage: VariantsUsage | null = null): GenerateResult =>
     ({ sheets: ensureDistinct(doc, Array.from({ length: n }, () => randomSheet(doc))), by: "random", usage, error });
   if (!styledElements(doc).length) return { sheets: [], by: "ai", usage: null };
+  if (!allowAi) return fallback("tokens épuisés");
   if (!process.env.ANTHROPIC_API_KEY) return fallback("ANTHROPIC_API_KEY absente");
 
   const withCaptions = !!captions && Object.values(captions).some((t) => t.trim());
@@ -121,5 +123,50 @@ export async function generateSheets(doc: TemplateDoc, count: number, captions?:
     const msg = e instanceof Anthropic.APIError ? `API Claude ${e.status}` : (e as Error).message.slice(0, 120);
     console.error(`[fast-edit/variants] ${msg}`);
     return fallback(msg);
+  }
+}
+
+/* ── Reformulation des captions SEULE (« Varier la caption ») ──────────────────
+ * Le style des variantes vient des LOOKS dessinés à la main (variants.ts) :
+ * l'IA ne fait plus que réécrire les textes variables, une version par
+ * variante, en gardant sens, langue, ton et longueur. */
+const CAPTION_SYSTEM = `Tu réécris des captions courtes posées sur des vidéos verticales (TikTok / Reels). Pour chaque variante demandée, propose une reformulation différente de chaque texte : même sens, même langue, même ton, longueur proche, même usage des majuscules et des emojis (n'en ajoute pas s'il n'y en a pas). Naturel, comme écrit par le créateur : pas de formules publicitaires, pas de hashtags ajoutés.`;
+
+export async function rewriteCaptions(captions: Record<string, string>, count: number, allowAi = true): Promise<{ sets: Record<string, string>[]; usage: VariantsUsage | null; error?: string }> {
+  const entries = Object.entries(captions).filter(([, t]) => t.trim());
+  const n = Math.max(1, Math.min(MAX_VARIANTS, Math.floor(count)));
+  if (!entries.length) return { sets: [], usage: null };
+  if (!allowAi) return { sets: [], usage: null, error: "tokens épuisés" };
+  if (!process.env.ANTHROPIC_API_KEY) return { sets: [], usage: null, error: "ANTHROPIC_API_KEY absente" };
+  const sch = {
+    type: "object", additionalProperties: false, required: ["variants"],
+    properties: { variants: { type: "array", items: { type: "object", additionalProperties: false, required: ["captions"], properties: {
+      captions: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "text"], properties: { id: { type: "string" }, text: { type: "string" } } } },
+    } } } },
+  };
+  const client = new Anthropic();
+  try {
+    const res = await client.beta.messages.create({
+      model: VARIANTS_MODEL, max_tokens: 8000,
+      output_config: { effort: "low", format: { type: "json_schema", schema: sch } },
+      system: [{ type: "text", text: CAPTION_SYSTEM, cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content: `Écris ${n} variante(s). Textes d'origine (mêmes id) :\n${JSON.stringify(entries.map(([id, text]) => ({ id, text })))}` }],
+    });
+    const u = res.usage;
+    const base = { input: u.input_tokens, output: u.output_tokens, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0 };
+    const usage: VariantsUsage = { model: res.model, ...base, usd: Math.round(usdOf(VARIANTS_MODEL, base) * 1e6) / 1e6 };
+    console.log(`[fast-edit/captions] ${res.model} · ${n} version(s) · in=${usage.input} out=${usage.output} · $${usage.usd}`);
+    if (res.stop_reason !== "end_turn") return { sets: [], usage, error: `arrêt ${res.stop_reason}` };
+    const text = res.content.filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text").map((b) => b.text).join("");
+    const raw = (JSON.parse(text) as { variants?: { captions?: { id?: string; text?: string }[] }[] }).variants ?? [];
+    const ids = new Set(entries.map(([id]) => id));
+    const sets = raw.slice(0, n).map((v) => Object.fromEntries((v.captions ?? [])
+      .filter((c) => c.id && ids.has(c.id) && typeof c.text === "string" && c.text.trim())
+      .map((c) => [c.id!, c.text!.trim().slice(0, 200)])));
+    return { sets, usage };
+  } catch (e) {
+    const msg = e instanceof Anthropic.APIError ? `API Claude ${e.status}` : (e as Error).message.slice(0, 120);
+    console.error(`[fast-edit/captions] ${msg}`);
+    return { sets: [], usage: null, error: msg };
   }
 }

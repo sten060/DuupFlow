@@ -1,3 +1,4 @@
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → ai-editor.mcp (page admin /admin/ia).
 // Serveur MCP (Model Context Protocol) de l'Éditeur IA — transport HTTP.
 //
 // Le user branche DuupFlow à son Claude en pointant sur cette URL avec sa clé API

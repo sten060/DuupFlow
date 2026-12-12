@@ -3481,9 +3481,9 @@
     "s4Title": "Variantes",
     "s4Hint": "Combien de versions de chaque montage ?",
     "variantsTitle": "Faire des variantes",
-    "variantsDesc": "Le même template décliné : couleurs, fond, police, taille et position. L'IA prépare les variantes une fois, elles servent ensuite pour toutes tes vidéos.",
+    "variantsDesc": "Le même template décliné dans des looks soignés (couleurs, fond, police sobre) : un look par variante, appliqué à tous les textes de la vidéo. Gratuit, sans tokens.",
     "varyCaptionTitle": "Varier la caption",
-    "varyCaptionDesc": "Chaque variante reçoit une caption reformulée, avec le même sens.",
+    "varyCaptionDesc": "L'IA reformule ta caption pour chaque variante, avec le même sens et le même ton.",
     "summaryEmpty": "Aucun montage sélectionné",
     "launch": "Lancer les montages",
     "sampleCaption": "Ta caption ici",
@@ -3629,7 +3629,13 @@
       "maxElements": "{n} éléments maximum par template.",
       "imageTooBig": "Image trop lourde, même réduite.",
       "imageErr": "Image illisible.",
-      "sampleSub": "Voici un exemple de sous-titres qui suivent ta voix automatiquement"
+      "sampleSub": "Voici un exemple de sous-titres qui suivent ta voix automatiquement",
+      "maxTexts": "{n} textes maximum par template.",
+      "leaveTitle": "Tu es sûr de vouloir quitter ?",
+      "leaveBody": "Ton template n'est pas enregistré : si tu quittes maintenant, tes modifications seront perdues.",
+      "leaveYes": "Quitter sans enregistrer",
+      "leaveNo": "Rester",
+      "leaveConfirm": "Tu es sûr de vouloir quitter ? Tes modifications du template ne sont pas enregistrées."
     },
     "duplicateEdit": "Dupliquer et modifier",
     "cloneToEditor": "Le format cloné s'ouvrira dans l'éditeur de template pour l'ajuster.",
@@ -3667,7 +3673,9 @@
       "cta_one": "Dupliquer la vidéo",
       "cta_other": "Dupliquer les {n} vidéos",
       "done_one": "{done} / {n} copie prête",
-      "done_other": "{done} / {n} copies prêtes"
+      "done_other": "{done} / {n} copies prêtes",
+      "expired": "Ces copies ont été effacées du serveur (gardées 1 h). Relance la duplication pour en refaire.",
+      "again": "Dupliquer à nouveau"
     },
     "nVideos_one": "{n} vidéo",
     "nVideos_other": "{n} vidéos",
@@ -3703,8 +3711,19 @@
       "variant_one": "{n} variante",
       "variant_other": "{n} variantes",
       "video_one": "{n} vidéo",
-      "video_other": "{n} vidéos"
-    }
+      "video_other": "{n} vidéos",
+      "noText": "(templates sans texte : 1 seule version)"
+    },
+    "tokens": {
+      "est": "Reformulation des captions par l'IA : ≈ {tokens} tokens maximum",
+      "left": "il te reste {included} tokens offerts ce mois-ci + {balance} de ton solde",
+      "unlimited": "tokens illimités sur ce compte",
+      "empty": "Plus de tokens IA : les captions ne seront pas reformulées (le style des variantes reste gratuit).",
+      "buy": "Recharger des tokens",
+      "used": "{tokens} tokens IA utilisés"
+    },
+    "unchecked_one": "1 vidéo n'est cochée dans aucun template ({names}) : coche-la ou retire-la pour lancer.",
+    "unchecked_other": "{n} vidéos ne sont cochées dans aucun template ({names}) : coche-les ou retire-les pour lancer."
   },
   "editorKit": {
     "font": "Police",

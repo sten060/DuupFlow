@@ -26,6 +26,7 @@ import { useLoopClock } from "../videos/simple/TextOverlaySection";
 import { TemplateCardPreview } from "./TemplateCardPreview";
 import { RenderPanel, type LaunchJob } from "./RenderPanel";
 import { plural } from "./plural";
+import { styledElements } from "@/lib/fast-edit/variants";
 
 type Vid = { key: string; file: File; url: string };
 /** Un template, d'où qu'il vienne : DuupFlow, perso ou bibliothèque publique. */
@@ -262,7 +263,14 @@ export default function FastEditClient() {
 
   const activeCells = Array.from(cells).filter((k) => videos.some((v) => k.startsWith(`${v.key}::`)) && tplIds.some((id) => k.endsWith(`::${id}`)));
   const edits = activeCells.length;
-  const outputs = edits * variants;
+  // Un template sans texte n'a rien à varier : 1 seule version (comme le serveur).
+  const outputs = activeCells.reduce((n, k) => {
+    const x = templates.find((t) => k.endsWith(`::${t.id}`));
+    return n + (x && styledElements(x.doc).length ? variants : 1);
+  }, 0);
+  // Une vidéo ajoutée doit être cochée au moins une fois : sinon on bloque le
+  // lancement (pas de vidéo envoyée pour rien, ni d'oubli silencieux).
+  const unchecked = templates.length ? videos.filter((v) => !templates.some((x) => cells.has(cellKey(v.key, x.id)))) : [];
   const missingCaption = templates.some((x) => videos.some((v) => cells.has(cellKey(v.key, x.id)) && cellMissing(x, v.key)));
   // Templates cochés qui demandent une caption : leur bloc « Captions ».
   const captionTpls = templates.filter((x) => requiredSlots(x).length && videos.some((v) => cells.has(cellKey(v.key, x.id))));
@@ -420,7 +428,7 @@ export default function FastEditClient() {
                     <tr key={v.key} className="border-t border-line">
                       <td className="sticky left-0 z-10 bg-surface px-3 py-2">
                         <button type="button" onClick={() => setMany(keys, !all)} title={t("fastEdit.toggleRow")}
-                          className="flex max-w-56 items-center gap-2 text-left text-ink hover:text-primary">
+                          className={`flex max-w-56 items-center gap-2 text-left hover:text-primary ${unchecked.includes(v) ? "text-warning" : "text-ink"}`}>
                           <span className="text-xs font-semibold tabular-nums text-ink-muted">{i + 1}</span>
                           <span className="truncate text-xs">{v.file.name}</span>
                         </button>
@@ -492,6 +500,7 @@ export default function FastEditClient() {
             </div>
           );
         })}
+        {unchecked.length > 0 && <p className="mt-2 text-xs font-medium text-warning">{plural(t, "fastEdit.unchecked", unchecked.length, { names: unchecked.map((v) => v.file.name).join(", ") })}</p>}
         {missingCaption && <p className="mt-2 text-xs font-medium text-warning">{t("fastEdit.missingCaption")}</p>}
       </Step>
 
@@ -522,13 +531,13 @@ export default function FastEditClient() {
 
       {/* Barre d'action + rendu du montage en série */}
       <RenderPanel
-        edits={edits} outputs={outputs} variants={variants} varyCaption={varyCaption && !varyDisabled} blocked={missingCaption}
+        edits={edits} outputs={outputs} variants={variants} varyCaption={varyCaption && !varyDisabled} blocked={unchecked.length ? plural(t, "fastEdit.unchecked", unchecked.length, { names: unchecked.map((v) => v.file.name).join(", ") }) : missingCaption ? t("fastEdit.run.blocked") : null}
         buildJobs={(): { files: File[]; jobs: LaunchJob[] } => {
           const used = videos.filter((v) => templates.some((x) => cells.has(cellKey(v.key, x.id))));
           const jobs: LaunchJob[] = [];
           used.forEach((v, vi) => templates.forEach((x) => {
             if (!cells.has(cellKey(v.key, x.id))) return;
-            jobs.push({ video: vi, videoName: v.file.name, templateId: x.id, templateName: x.name, base: x.source === "base", values: valuesFor(x, (slot) => textFor(x, v.key, slot)) });
+            jobs.push({ video: vi, videoName: v.file.name, templateId: x.id, templateName: x.name, base: x.source === "base", values: valuesFor(x, (slot) => textFor(x, v.key, slot)), textual: styledElements(x.doc).length > 0 });
           }));
           return { files: used.map((v) => v.file), jobs };
         }}

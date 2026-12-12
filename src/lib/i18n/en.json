@@ -3481,9 +3481,9 @@
     "s4Title": "Variants",
     "s4Hint": "How many versions of each edit?",
     "variantsTitle": "Make variants",
-    "variantsDesc": "The same template, restyled: colors, background, font, size and position. The AI prepares the variants once, then they are reused for all your videos.",
+    "variantsDesc": "The same template in polished looks (colors, background, clean font): one look per variant, applied to every text in the video. Free, no tokens.",
     "varyCaptionTitle": "Vary the caption",
-    "varyCaptionDesc": "Each variant gets a reworded caption with the same meaning.",
+    "varyCaptionDesc": "AI rephrases your caption for each variant, same meaning and tone.",
     "summaryEmpty": "No edit selected",
     "launch": "Start the edits",
     "sampleCaption": "Your caption here",
@@ -3629,7 +3629,13 @@
       "maxElements": "Up to {n} elements per template.",
       "imageTooBig": "Image too heavy, even resized.",
       "imageErr": "Unreadable image.",
-      "sampleSub": "Here is a sample of subtitles that follow your voice automatically"
+      "sampleSub": "Here is a sample of subtitles that follow your voice automatically",
+      "maxTexts": "Up to {n} texts per template.",
+      "leaveTitle": "Are you sure you want to leave?",
+      "leaveBody": "Your template isn't saved: if you leave now, your changes will be lost.",
+      "leaveYes": "Leave without saving",
+      "leaveNo": "Stay",
+      "leaveConfirm": "Are you sure you want to leave? Your template changes aren't saved."
     },
     "duplicateEdit": "Duplicate & edit",
     "cloneToEditor": "The cloned format will open in the template editor so you can adjust it.",
@@ -3667,7 +3673,9 @@
       "cta_one": "Duplicate the video",
       "cta_other": "Duplicate the {n} videos",
       "done_one": "{done} / {n} copy ready",
-      "done_other": "{done} / {n} copies ready"
+      "done_other": "{done} / {n} copies ready",
+      "expired": "These copies were deleted from the server (kept 1 h). Run the duplication again to make new ones.",
+      "again": "Duplicate again"
     },
     "nVideos_one": "{n} video",
     "nVideos_other": "{n} videos",
@@ -3703,8 +3711,19 @@
       "variant_one": "{n} variant",
       "variant_other": "{n} variants",
       "video_one": "{n} video",
-      "video_other": "{n} videos"
-    }
+      "video_other": "{n} videos",
+      "noText": "(templates without text: 1 version only)"
+    },
+    "tokens": {
+      "est": "AI caption rewriting: ≈ {tokens} tokens max",
+      "left": "you have {included} free tokens left this month + {balance} in your balance",
+      "unlimited": "unlimited tokens on this account",
+      "empty": "No AI tokens left: captions won't be rephrased (variant styles stay free).",
+      "buy": "Top up tokens",
+      "used": "{tokens} AI tokens used"
+    },
+    "unchecked_one": "1 video isn't ticked under any template ({names}): tick it or remove it to launch.",
+    "unchecked_other": "{n} videos aren't ticked under any template ({names}): tick them or remove them to launch."
   },
   "editorKit": {
     "font": "Font",

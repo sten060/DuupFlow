@@ -1,4 +1,5 @@
 // src/lib/ai-dup/analyze.ts
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → ai-dup.inspect (page admin /admin/ia).
 //
 // ── ANALYSE D'UNE VIDÉO POUR LA DUPLICATION IA (une fois par vidéo) ──────────
 // Assemble trois sources :

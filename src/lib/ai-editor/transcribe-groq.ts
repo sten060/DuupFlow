@@ -1,4 +1,5 @@
 // src/lib/ai-editor/transcribe-groq.ts
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → transcription.groq (INACTIF) (page admin /admin/ia).
 //
 // Transcription via l'API Groq Whisper (whisper-large-v3-turbo) — rapide et
 // quasi gratuite (~0,04 $/h d'audio). Utilisée en prod (Railway) pour ne pas

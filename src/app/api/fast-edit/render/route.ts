@@ -1,3 +1,4 @@
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → fast-edit.captions, transcription (page admin /admin/ia).
 // POST /api/fast-edit/render  (JSON)
 //   { uploads: [uploadId…], names, variants, varyCaption,
 //     jobs: [{ video, templateId, base, values, label }] }
@@ -39,9 +40,14 @@ import { FAST_EDIT_TEMPLATES, FAST_EDIT_LIMITS } from "@/lib/fast-edit/templates
 import { getUsableTemplate, recordUses } from "@/lib/fast-edit/store";
 import { buildPlan, type TemplateDoc, type Word } from "@/lib/fast-edit/template-doc";
 import { VARIANT_MAX_SEC } from "@/lib/ai-editor/render";
-import { applySheet, MAX_VARIANTS } from "@/lib/fast-edit/variants";
+import { applySheet, styledElements, MAX_VARIANTS } from "@/lib/fast-edit/variants";
 import { resolveSheets, type ResolvedSheets } from "@/lib/fast-edit/variant-store";
 import { sampleFrames, ensureLegible, type Frames } from "@/lib/fast-edit/legibility";
+import { readJsonCapped, RENDER_BODY_MAX } from "@/lib/fast-edit/body";
+import { VARIANTS_MODEL } from "@/lib/fast-edit/variants-ai";
+import { effectivePlanForUser } from "@/lib/usage";
+import { payerFor } from "@/lib/ai-editor/chat-context";
+import { turnBiller, usageCents, emptyUsage, type TurnUsage } from "@/lib/ai-editor/builtin-chat";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -107,6 +113,8 @@ type Batch = {
   step: string; projectId: string | null;
   jobs: { jobId: string | null; job: number; variant: number; error?: string }[];
   notes: string[]; error: string | null;
+  /** Tokens IA débités pour les variantes (en centimes, comme le solde). */
+  tokensCents: number;
 };
 const G = globalThis as unknown as { __feBatches?: Map<string, Batch>; __feLaunching?: Set<string> };
 const BATCHES = (G.__feBatches ??= new Map<string, Batch>());
@@ -144,8 +152,14 @@ export async function POST(req: NextRequest) {
 
 async function launchBatch(req: NextRequest, userId: string, storeKey: string): Promise<NextResponse> {
   const user = { id: userId };
+  // Tokens IA des variantes : même enveloppe que le Claude intégré et la
+  // Duplication IA (offert du mois, puis solde), payée par le PROPRIÉTAIRE.
+  const scope = await editorScopeForUser(userId, req);
+  const [plan, payerId] = await Promise.all([effectivePlanForUser(userId), payerFor(userId, scope.ctx.ownerId)]);
   // Corps = JSON léger (les rushes sont DÉJÀ sur disque via /api/fast-edit/upload).
-  const raw = await req.json().catch(() => null) as { jobs?: unknown; uploads?: unknown } | null;
+  const body = await readJsonCapped(req, RENDER_BODY_MAX);
+  if (body === "too_big") return NextResponse.json({ error: "Demande trop lourde : lance moins de montages à la fois." }, { status: 413 });
+  const raw = body as { jobs?: unknown; uploads?: unknown } | null;
   if (!raw) return NextResponse.json({ error: "Envoi illisible." }, { status: 400 });
   const parsed = parseJobs(raw);
   if (typeof parsed === "string") return NextResponse.json({ error: parsed }, { status: 400 });
@@ -153,9 +167,8 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
   // Variantes VISUELLES (fiches IA) : n°1 = le template tel quel.
   const nVariants = Math.max(1, Math.min(MAX_VARIANTS, Math.floor(Number((raw as { variants?: unknown }).variants) || 1)));
   const varyCaption = (raw as { varyCaption?: unknown }).varyCaption === true;
-  const nRenders = jobs.length * nVariants;
-  if (nRenders > MAX_RENDERS) {
-    return NextResponse.json({ error: `${MAX_RENDERS} vidéos maximum par lancement (${jobs.length} montages × ${nVariants} variantes = ${nRenders}) : baisse les variantes ou décoche des cases.` }, { status: 400 });
+  if (jobs.length * nVariants > MAX_RENDERS) {
+    return NextResponse.json({ error: `${MAX_RENDERS} vidéos maximum par lancement (${jobs.length} montages × ${nVariants} variantes = ${jobs.length * nVariants}) : baisse les variantes ou décoche des cases.` }, { status: 400 });
   }
 
   // ── Templates (styles DuupFlow ou templates perso / publics) ──
@@ -166,6 +179,10 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
     if (!doc) return NextResponse.json({ error: `Template introuvable (${j.templateId}).` }, { status: 404 });
     docs.set(j.templateId, doc);
   }
+  // Les variantes changent le STYLE DES TEXTES : un template sans texte (images
+  // seules) donnerait N copies identiques — 1 seule version, 1 seule facturée.
+  const variantsOf = new Map([...docs].map(([id, d]) => [id, styledElements(d).length ? nVariants : 1]));
+  const nRenders = jobs.reduce((n, j) => n + variantsOf.get(j.templateId)!, 0);
 
   // Toutes les vidéos référencées doivent avoir été envoyées EN ENTIER PAR CE
   // COMPTE. Envoi manquant = 410 + code : le navigateur sait qu'il doit
@@ -174,7 +191,11 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
   const ids = Array.isArray(raw.uploads) ? raw.uploads : [];
   const files: string[] = [];
   const missing: number[] = [];
+  // Seules les vidéos cochées quelque part comptent : une vidéo envoyée mais
+  // utilisée par aucun montage n'est ni exigée, ni copiée, ni analysée.
+  const usedVideos = new Set(jobs.map((j) => j.video));
   for (let i = 0; i < nVideos; i++) {
+    if (!usedVideos.has(i)) { files.push(""); continue; }
     const abs = await resolveUpload(storeKey, ids[i]);
     if (!abs) missing.push(i);
     files.push(abs ?? "");
@@ -194,10 +215,10 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
 
   const batch: Batch = {
     id: crypto.randomBytes(12).toString("hex"), storeKey, createdAt: Date.now(),
-    status: "preparing", step: "Préparation des vidéos…", projectId: null, jobs: [], notes: [], error: null,
+    status: "preparing", step: "Préparation des vidéos…", projectId: null, jobs: [], notes: [], error: null, tokensCents: 0,
   };
   BATCHES.set(batch.id, batch);
-  void prepareAndLaunch({ batch, userId: user.id, storeKey, jobs, docs, files, names, nVariants, varyCaption, ledger });
+  void prepareAndLaunch({ batch, userId: user.id, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, ledger, payerId, plan });
   return NextResponse.json({ batchId: batch.id, renders: nRenders });
 }
 
@@ -208,8 +229,9 @@ class PrepError extends Error {}
 async function prepareAndLaunch(o: {
   batch: Batch; userId: string; storeKey: string; jobs: JobIn[]; docs: Map<string, TemplateDoc>;
   files: string[]; names: unknown[]; nVariants: number; varyCaption: boolean; ledger: Awaited<ReturnType<typeof openJob>>;
+  payerId: string; plan: string | null; variantsOf: Map<string, number>;
 }) {
-  const { batch, userId, storeKey, jobs, docs, files, names, nVariants, varyCaption, ledger } = o;
+  const { batch, userId, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, ledger, payerId, plan } = o;
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "duup_fe_"));
   // Matières déjà copiées : supprimées si le lancement échoue en route.
   const added: string[] = [];
@@ -222,10 +244,13 @@ async function prepareAndLaunch(o: {
 
     // ── Rushes : copiés dans le projet + durée / format (+ voix si besoin) ──
     const needWords = new Set(jobs.filter((j) => docs.get(j.templateId)!.elements.some((e) => e.kind === "subtitles")).map((j) => j.video));
-    const vids: { materialId: string; dur: number; portrait: boolean; words: Word[] | null; frames: Frames }[] = [];
+    const vids: ({ materialId: string; dur: number; portrait: boolean; words: Word[] | null; frames: Frames } | null)[] = [];
+    const nUsed = files.filter(Boolean).length;
+    let done = 0;
     for (let i = 0; i < nVideos; i++) {
-      batch.step = `Préparation des vidéos (${i + 1} / ${nVideos})…`;
       const p = files[i];
+      if (!p) { vids.push(null); continue; } // vidéo cochée nulle part
+      batch.step = `Préparation des vidéos (${++done} / ${nUsed})…`;
       const ext = path.extname(p).toLowerCase() || ".mp4";
       const { dur, portrait } = await probeVideo(p);
       if (!(dur > 0.3)) throw new PrepError(`Vidéo ${i + 1} illisible.`);
@@ -278,19 +303,40 @@ async function prepareAndLaunch(o: {
     const notes: string[] = [];
     if (nVariants > 1) {
       batch.step = "Création des variantes…";
+      // Débit au fil des appels, arrondi au centime sur le CUMUL de la série
+      // (un appel coûte ~1 à 3 c : arrondi appel par appel, on surfacturerait).
+      const biller = turnBiller(payerId, plan, { feature: "fast_edit", batch: batch.id }, { reason: "fast_edit", model: VARIANTS_MODEL });
+      const total: TurnUsage = emptyUsage();
+      let pending: TurnUsage = emptyUsage();
+      const add = (a: TurnUsage, u: TurnUsage) => { a.input += u.input; a.output += u.output; a.cacheRead += u.cacheRead; a.cacheWrite += u.cacheWrite; a.usd += u.usd; };
+      let noTokens = false;
       for (const [tid, doc] of docs) {
+        if (variantsOf.get(tid) === 1) continue; // pas de texte à varier
         const groups = new Map<string, Record<string, string>>();
         for (const j of jobs) if (j.templateId === tid) groups.set(varyCaption ? valuesKey(j.values) : "", j.values);
         let first: ResolvedSheets | null = null;
         for (const [k, values] of groups) {
-          const r = await resolveSheets({ userId, storeKey, templateId: tid, doc, count: nVariants, captions: varyCaption ? values : undefined });
+          // Plus de tokens (ni offerts, ni solde) : pas d'appel IA, la série part quand même.
+          const allowAi = !noTokens && (await biller.allowance().catch(() => null))?.canSend !== false;
+          const r = await resolveSheets({ userId, storeKey, templateId: tid, doc, count: nVariants, captions: varyCaption ? values : undefined, allowAi });
+          if (r.usage) {
+            add(total, r.usage); add(pending, r.usage);
+            const due = usageCents(total) - batch.tokensCents;
+            if (due > 0) {
+              batch.tokensCents += due;
+              const u = pending; pending = emptyUsage();
+              await biller.charge(due, u).catch((e) => console.error("[fast-edit/render] débit tokens", e));
+            }
+          }
+          if (r.error === "tokens épuisés") noTokens = true;
           const sheets = first ? first.sheets.map((s, i) => ({ ...s, captions: r.sheets[i]?.captions })) : r.sheets;
           if (!first) first = r;
           sheetsOf.set(`${tid}::${k}`, { ...r, sheets });
-          if (r.by === "random") notes.push("L'IA n'a pas répondu : variantes tirées au hasard dans les mêmes règles.");
+          if (r.error === "tokens épuisés") notes.push("Plus de tokens IA : captions non reformulées (le style des variantes, lui, ne coûte aucun token). Recharge dans « Plan & tokens ».");
           else if (r.error && varyCaption) notes.push("L'IA n'a pas pu reformuler certaines captions : le texte d'origine est gardé.");
         }
       }
+      await biller.flush().catch(() => {});
     }
 
     // ── Tous les plans d'abord (une erreur ici ne laisse aucun rendu lancé),
@@ -299,17 +345,18 @@ async function prepareAndLaunch(o: {
     const plans: { ji: number; k: number; plan: ReturnType<typeof buildPlan>; templateId: string | null }[] = [];
     let fixed = 0;
     for (const [ji, j] of jobs.entries()) {
-      const v = vids[j.video];
+      const v = vids[j.video]!;
       const base = docs.get(j.templateId)!;
       const sheets = sheetsOf.get(`${j.templateId}::${varyCaption ? valuesKey(j.values) : ""}`)?.sheets ?? [];
-      for (let k = 0; k < nVariants; k++) {
+      const nv = variantsOf.get(j.templateId) ?? 1;
+      for (let k = 0; k < nv; k++) {
         const sheet = k > 0 ? sheets[k - 1] : undefined;
         const doc = sheet ? applySheet(base, sheet) : base;
         const values = sheet?.captions ? { ...j.values, ...sheet.captions } : j.values;
         const plan = buildPlan(doc, {
           materialId: v.materialId, durationSec: v.dur, portrait: v.portrait, words: v.words,
           imageMaterials: imageMats.get(j.templateId) ?? {}, values,
-          label: (j.label || undefined) && (nVariants > 1 ? `${j.label} · V${k + 1}` : j.label),
+          label: (j.label || undefined) && (nv > 1 ? `${j.label} · V${k + 1}` : j.label),
         });
         fixed += ensureLegible(plan, v.frames).length;
         plans.push({ ji, k, plan, templateId: j.base ? null : j.templateId });
@@ -325,8 +372,10 @@ async function prepareAndLaunch(o: {
       out.push({ jobId: job.id, job: ji, variant: k + 1 });
       if (templateId) tplOf.set(job, templateId);
     }
+    const noText = [...variantsOf].filter(([, n]) => n === 1).length;
+    if (nVariants > 1 && noText) notes.push(noText === 1 ? "1 template n'a aucun texte : une seule version (les variantes changent le style des textes), une seule vidéo comptée." : `${noText} templates n'ont aucun texte : une seule version chacun (les variantes changent le style des textes), une seule vidéo comptée.`);
     if (fixed) notes.push(fixed === 1 ? "Lisibilité : contour ajouté sur 1 texte peu contrasté avec l'image." : `Lisibilité : contour ajouté sur ${fixed} textes peu contrastés avec l'image.`);
-    const subsWithoutVoice = [...needWords].filter((i) => !vids[i].words?.length).length;
+    const subsWithoutVoice = [...needWords].filter((i) => !vids[i]?.words?.length).length;
     if (subsWithoutVoice) notes.push(subsWithoutVoice === 1 ? "1 vidéo sans voix détectée : pas de sous-titres dessus." : `${subsWithoutVoice} vidéos sans voix détectée : pas de sous-titres dessus.`);
 
     batch.projectId = project.id;
@@ -391,7 +440,7 @@ export async function GET(req: NextRequest) {
     const b = BATCHES.get(batchId);
     // Inconnu = serveur redémarré pendant la préparation (le quota a été rendu).
     if (!b || b.storeKey !== storeKey) return NextResponse.json({ status: "unknown" });
-    return NextResponse.json({ status: b.status, step: b.step, projectId: b.projectId, jobs: b.jobs, notes: b.notes, error: b.error });
+    return NextResponse.json({ status: b.status, step: b.step, projectId: b.projectId, jobs: b.jobs, notes: b.notes, error: b.error, tokensCents: b.tokensCents });
   }
   const ids = (req.nextUrl.searchParams.get("ids") ?? "").split(",").filter(Boolean).slice(0, MAX_RENDERS);
   return NextResponse.json({

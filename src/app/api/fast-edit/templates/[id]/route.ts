@@ -3,6 +3,7 @@
 // DELETE /api/fast-edit/templates/:id
 import { NextRequest, NextResponse } from "next/server";
 import { fastEditGate } from "@/lib/fast-edit/access";
+import { readJsonCapped, TEMPLATE_BODY_MAX } from "@/lib/fast-edit/body";
 import { updateTemplate, deleteTemplate, cleanName, cleanOverlay, getUsableTemplate } from "@/lib/fast-edit/store";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const g = await fastEditGate();
   if (g.error) return g.error;
   const user = g.user;
-  const body = await req.json().catch(() => ({}));
+  const raw = await readJsonCapped(req, TEMPLATE_BODY_MAX);
+  if (raw === "too_big") return NextResponse.json({ error: "Template trop lourd : retire une image ou allège-la.", code: "TOO_BIG" }, { status: 413 });
+  const body = (raw ?? {}) as { name?: unknown; overlay?: unknown; isPublic?: unknown };
   const patch: { name?: string; overlay?: ReturnType<typeof cleanOverlay> & object; isPublic?: boolean } = {};
   if (body?.name !== undefined) { const n = cleanName(body.name); if (!n) return NextResponse.json({ error: "Nom manquant.", code: "NAME" }, { status: 400 }); patch.name = n; }
   if (body?.overlay !== undefined) { const o = cleanOverlay(body.overlay); if (!o) return NextResponse.json({ error: "Template vide.", code: "EMPTY" }, { status: 400 }); patch.overlay = o; }

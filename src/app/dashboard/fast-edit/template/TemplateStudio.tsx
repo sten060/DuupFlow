@@ -17,6 +17,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { createPortal } from "react-dom";
 import { useTranslation } from "@/lib/i18n/context";
 import { Badge, Button, Input } from "@/components/ui";
 import type { EditCaption, OverlayAnim } from "@/lib/ai-editor/plan-types";
@@ -123,6 +124,45 @@ export default function TemplateStudio() {
     return () => { dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /* ── « Tu es sûr de vouloir quitter ? » : modifications non enregistrées ──
+   * Repère = l'état juste après le chargement. Trois sorties surveillées :
+   * un lien de l'app (fenêtre DuupFlow), le bouton retour du navigateur et
+   * la fermeture / le rechargement de l'onglet (message du navigateur). */
+  const snap = (n: string, d: TemplateDoc) => JSON.stringify([n.trim(), d.hook, d.elements]);
+  const baseline = useRef<string | null>(null);
+  const leaving = useRef(false); // enregistré ou sortie confirmée : plus de garde
+  const dirty = useRef(false);
+  useEffect(() => { if (!loading && baseline.current === null) baseline.current = snap(name, doc); }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  dirty.current = !leaving.current && baseline.current !== null && snap(name, doc) !== baseline.current;
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
+  useEffect(() => {
+    const onUnload = (e: BeforeUnloadEvent) => { if (dirty.current) { e.preventDefault(); e.returnValue = ""; } };
+    const onClick = (e: MouseEvent) => {
+      if (!dirty.current || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin || url.pathname === location.pathname) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setLeaveTo(url.pathname + url.search + url.hash);
+    };
+    // Retour du navigateur : une entrée « garde » au-dessus de la page.
+    history.pushState(history.state, "", location.href);
+    const onPop = () => {
+      if (!dirty.current || window.confirm(t("fastEdit.studio.leaveConfirm"))) { leaving.current = true; history.back(); return; }
+      history.pushState(history.state, "", location.href);
+    };
+    window.addEventListener("beforeunload", onUnload);
+    document.addEventListener("click", onClick, true);
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("beforeunload", onUnload);
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("popstate", onPop);
+    };
+  }, [t]);
 
   /* ── Historique (annuler / refaire) : chaque geste = une entrée ── */
   const hist = useRef<{ stack: TemplateDoc[]; idx: number; key: string; at: number }>({ stack: [], idx: -1, key: "", at: 0 });
@@ -272,6 +312,7 @@ export default function TemplateStudio() {
 
   /* ── Ajout / suppression / ordre ── */
   const add = (el: TplElement) => {
+    if (el.kind !== "image" && doc.elements.filter((x) => x.kind !== "image").length >= TPL_LIMITS.texts) { setErr(t("fastEdit.studio.maxTexts", { n: TPL_LIMITS.texts })); return; }
     if (doc.elements.length >= TPL_LIMITS.elements) { setErr(t("fastEdit.studio.maxElements", { n: TPL_LIMITS.elements })); return; }
     if (el.kind !== "subtitles" && el.anchor.mode === "start") el.anchor = { ...el.anchor, offset: Math.round(clampN(tNow, 0, Math.max(0, D - 1)) * 10) / 10 };
     mutate((d) => { d.elements.push(el); });
@@ -373,6 +414,7 @@ export default function TemplateStudio() {
       return;
     }
     sessionStorage.removeItem(DRAFT_KEY);
+    leaving.current = true; dirty.current = false;
     router.push("/dashboard/fast-edit?tab=mine");
   };
 
@@ -412,6 +454,20 @@ export default function TemplateStudio() {
 
   return (
     <Shell>
+      {leaveTo && createPortal(
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="fe-leave-title">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setLeaveTo(null)} />
+          <div className="relative w-full max-w-xl rounded-card border border-line bg-surface p-8 shadow-2">
+            <h2 id="fe-leave-title" className="text-xl font-bold text-ink">{t("fastEdit.studio.leaveTitle")}</h2>
+            <p className="mt-3 text-sm leading-relaxed text-ink-muted">{t("fastEdit.studio.leaveBody")}</p>
+            <div className="mt-8 flex flex-wrap justify-end gap-2">
+              <Button variant="danger" onClick={() => { const to = leaveTo; leaving.current = true; dirty.current = false; setLeaveTo(null); router.push(to); }}>{t("fastEdit.studio.leaveYes")}</Button>
+              <Button onClick={() => setLeaveTo(null)}>{t("fastEdit.studio.leaveNo")}</Button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
       {/* En-tête */}
       <header className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-4 py-2.5">
         <Button variant="secondary" href="/dashboard/fast-edit">← {t("fastEdit.studio.back")}</Button>

@@ -1,4 +1,5 @@
 // src/lib/ai-dup/verify.ts
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → ai-dup.verify (page admin /admin/ia).
 //
 // ── VÉRIFICATION D'UNE COPIE FABRIQUÉE ───────────────────────────────────────
 // Trois contrôles, du moins cher au plus cher :

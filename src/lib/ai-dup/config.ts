@@ -1,4 +1,5 @@
 // src/lib/ai-dup/config.ts
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → ai-dup.planner, ai-dup.verify (page admin /admin/ia).
 //
 // ── RÉGLAGES DE LA « DUPLICATION IA EN 1 CLIC » ──────────────────────────────
 // Le user dépose UNE vidéo, choisit un mode (Invisible / Variations) et un

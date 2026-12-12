@@ -6,15 +6,19 @@
 // ticket puis chaque rendu jusqu'à la vidéo finie (lecture + téléchargement),
 // 4. duplication optionnelle, série par série.
 //
-// Les séries sont GARDÉES dans le navigateur (6 h, comme les projets côté
-// serveur) : un rechargement ou une 2e série ne font jamais disparaître les
-// résultats d'avant ; le suivi reprend tout seul.
+// Les séries sont GARDÉES dans le navigateur 2 h (décision Sten 12/12 :
+// rechargement, onglet fermé, retour plus tard sur DuupFlow), puis retirées
+// toutes seules (les projets côté serveur, eux, vivent 6 h). Un rechargement
+// ou une 2e série ne font jamais disparaître les résultats d'avant ; le suivi
+// reprend tout seul.
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useTranslation } from "@/lib/i18n/context";
 import { Badge, Button, Card } from "@/components/ui";
 import { usePlanGate } from "../components/PlanGate";
-import { FAST_EDIT_LIMITS } from "@/lib/fast-edit/templates";
+import { FAST_EDIT_LIMITS, fastEditTokenEstimateCents } from "@/lib/fast-edit/templates";
+import { formatTokens } from "@/lib/tokens";
 import { plural } from "./plural";
 
 /** Envoie UN rush au serveur PAR MORCEAUX (8 Mo) : la mémoire du serveur
@@ -53,19 +57,24 @@ async function uploadOne(file: File, onPct: (pct: number) => void): Promise<stri
  *  a alors rangés dans le projet de la série). */
 const sentFiles = new WeakMap<File, string>();
 
-export type LaunchJob = { video: number; videoName: string; templateId: string; templateName: string; base: boolean; values: Record<string, string> };
+export type LaunchJob = { video: number; videoName: string; templateId: string; templateName: string; base: boolean; values: Record<string, string>; /** a des textes à varier */ textual: boolean };
 type Row = { videoName: string; templateName: string; variant: number; jobId: string | null; status: string; variantId?: string | null; durationSec?: number | null; error?: string | null; position?: number | null };
-type Dup = { id: string; status: string; progress: number; requested: number; message?: string | null; files: { name: string; url: string }[] };
+type Dup = { id: string; status: string; progress: number; requested: number; message?: string | null; files: { name: string; url: string }[]; doneAt?: number };
 type Batch = {
   batchId: string; createdAt: number; status: "preparing" | "launched" | "failed" | "lost";
   step: string; error: string | null; projectId: string | null; notes: string[];
   /** Montages demandés (pour nommer les rendus quand le ticket revient). */
   jobs: Pick<LaunchJob, "videoName" | "templateName">[];
   rows: Row[]; dup: Dup | null;
+  /** Tokens IA débités pour les variantes de cette série (centimes). */
+  tokensCents?: number;
 };
+type Allowance = { includedLeftCents: number; balanceCents: number; canSend: boolean; unlimited?: boolean };
 
 const BATCHES_KEY = "duup.fastEdit.batches.v1";
-const BATCH_TTL_MS = 6 * 3600_000; // projets Fast Edit balayés côté serveur après 6 h
+const BATCH_TTL_MS = 2 * 3600_000; // 2 h à l'écran (le serveur garde les vidéos 6 h)
+/** Les copies de duplication sont effacées du serveur 1 h après leur création. */
+const DUP_TTL_MS = 3600_000;
 const MAX_KEPT = 6;
 function readBatches(): Batch[] {
   try {
@@ -89,7 +98,9 @@ function videoDuration(file: File): Promise<number> {
 }
 
 export function RenderPanel({ edits, outputs, variants, varyCaption, blocked, buildJobs }: {
-  edits: number; outputs: number; variants: number; varyCaption: boolean; blocked: boolean;
+  edits: number; outputs: number; variants: number; varyCaption: boolean;
+  /** Raison qui empêche de lancer (affichée telle quelle), ou null. */
+  blocked: string | null;
   buildJobs: () => { files: File[]; jobs: LaunchJob[] };
 }) {
   const { t } = useTranslation();
@@ -103,9 +114,25 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, blocked, bu
   const resultsRef = useRef<HTMLDivElement>(null);
   /** Fichiers de chaque série (pour oublier leurs envois une fois utilisés). */
   const filesOf = useRef(new Map<string, File[]>());
+  // Tokens IA (même enveloppe que le Claude intégré / la Duplication IA).
+  const [allowance, setAllowance] = useState<Allowance | null>(null);
+  const refreshAllowance = async () => {
+    const d = await fetch("/api/ai-dup/allowance").then((r) => r.json()).catch(() => null);
+    if (d?.allowance) setAllowance(d.allowance);
+  };
+  useEffect(() => { void refreshAllowance(); }, []);
 
   // Séries gardées : relues au chargement, réécrites à chaque changement.
   useEffect(() => { setBatches(readBatches()); setLoaded(true); }, []);
+  // Page restée ouverte : les séries de plus de 2 h disparaissent d'elles-mêmes.
+  const [, setNow] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setNow(Date.now());
+      setBatches((l) => (l.some((b) => Date.now() - b.createdAt >= BATCH_TTL_MS) ? l.filter((b) => Date.now() - b.createdAt < BATCH_TTL_MS) : l));
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, []);
   useEffect(() => {
     if (!loaded) return;
     try { localStorage.setItem(BATCHES_KEY, JSON.stringify(batches.slice(0, MAX_KEPT))); } catch { /* plein : tant pis */ }
@@ -189,8 +216,9 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, blocked, bu
         if (r.status === "failed") { patch(b.batchId, (x) => ({ ...x, status: "failed", error: r.error || t("fastEdit.run.sendErr") })); continue; }
         // Lancée : les envois ont été rangés dans le projet, on les oublie.
         filesOf.current.get(b.batchId)?.forEach((f) => sentFiles.delete(f));
+        if (r.tokensCents) void refreshAllowance();
         patch(b.batchId, (x) => ({
-          ...x, status: "launched", projectId: r.projectId, notes: r.notes ?? [],
+          ...x, status: "launched", projectId: r.projectId, notes: r.notes ?? [], tokensCents: r.tokensCents ?? 0,
           rows: (r.jobs as { jobId: string | null; job: number; variant: number; error?: string }[]).map((j) => ({
             videoName: x.jobs[j.job]?.videoName ?? "", templateName: x.jobs[j.job]?.templateName ?? "", variant: j.variant,
             jobId: j.jobId ?? null, status: j.jobId ? "running" : "failed", error: j.error,
@@ -225,7 +253,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, blocked, bu
         if (!r) continue;
         patch(b.batchId, (x) => ({ ...x, dup: x.dup && (r.status === "unknown"
           ? { ...x.dup, status: "failed", message: t("fastEdit.run.lost") }
-          : { ...x.dup, status: r.status, progress: r.progress ?? x.dup.progress, files: r.files ?? x.dup.files, message: r.message }) }));
+          : { ...x.dup, status: r.status, progress: r.progress ?? x.dup.progress, files: r.files ?? x.dup.files, message: r.message, ...(r.status !== "running" ? { doneAt: Date.now() } : {}) }) }));
       }
       setTick((n) => n + 1);
     }, 3000);
@@ -248,10 +276,18 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, blocked, bu
     patch(b.batchId, (x) => ({ ...x, dup: { id: body.id, status: "running", progress: 0, requested: body.requested ?? ids.length, files: [] } }));
   };
 
+  // Appels IA : seulement pour « Varier la caption » (1 par template et par
+  // caption différente). Le style des variantes (looks) ne coûte rien.
+  let aiCalls = 0;
+  if (variants > 1 && edits && varyCaption) {
+    const { jobs } = buildJobs();
+    aiCalls = new Set(jobs.filter((j) => j.textual).map((j) => j.templateId + (varyCaption ? JSON.stringify(j.values) : ""))).size;
+  }
+  const estCents = fastEditTokenEstimateCents(aiCalls, variants);
   const busy = !!sending || preparing.length > 0 || runningIds.length > 0;
   const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const summary = outputs
-    ? `${plural(t, "fastEdit.unit.edit", edits)} × ${plural(t, "fastEdit.unit.variant", variants)} = ${plural(t, "fastEdit.unit.video", outputs)}`
+    ? `${plural(t, "fastEdit.unit.edit", edits)} × ${plural(t, "fastEdit.unit.variant", variants)} = ${plural(t, "fastEdit.unit.video", outputs)}${outputs < edits * variants ? ` ${t("fastEdit.unit.noText")}` : ""}`
     : t("fastEdit.summaryEmpty");
 
   return (
@@ -270,6 +306,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, blocked, bu
                 <div>
                   <h2 className="text-base font-semibold text-ink">{t("fastEdit.run.batchTitle", { time: time(b.createdAt) })}</h2>
                   <p className="mt-0.5 text-xs text-ink-muted">
+                    {b.tokensCents ? <>{t("fastEdit.tokens.used", { tokens: formatTokens(b.tokensCents) })} · </> : null}
                     {b.status === "preparing" ? b.step
                       : b.status === "launched" ? <>{plural(t, "fastEdit.run.progress", total, { done })}{failed ? ` · ${t("fastEdit.run.failedN", { n: failed })}` : ""}</>
                       : <span className="text-danger">{b.error}</span>}
@@ -331,7 +368,12 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, blocked, bu
                       <div className="h-full rounded-pill bg-primary transition-all" style={{ width: `${Math.max(3, b.dup.progress)}%` }} />
                     </div>
                   )}
-                  {b.dup.files.length > 0 && (
+                  {b.dup.doneAt && Date.now() - b.dup.doneAt >= DUP_TTL_MS ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
+                      <p className="text-xs text-ink-muted">{t("fastEdit.dup.expired")}</p>
+                      <Button variant="secondary" onClick={() => patch(b.batchId, (x) => ({ ...x, dup: null }))}>{t("fastEdit.dup.again")}</Button>
+                    </div>
+                  ) : b.dup.files.length > 0 && (
                     <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                       {b.dup.files.map((f) => (
                         <a key={f.name} href={f.url} download={f.name} className="flex items-center justify-between gap-2 rounded-field border border-line px-3 py-2 text-xs font-medium text-ink-muted hover:text-ink">
@@ -340,7 +382,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, blocked, bu
                       ))}
                     </div>
                   )}
-                  {b.dup.status === "done" && <p className="mt-3 text-xs text-ink-muted">{t("fastEdit.dup.alsoInLibrary")}</p>}
+                  {b.dup.status === "done" && !(b.dup.doneAt && Date.now() - b.dup.doneAt >= DUP_TTL_MS) && <p className="mt-3 text-xs text-ink-muted">{t("fastEdit.dup.alsoInLibrary")}</p>}
                 </div>
               )}
             </Card>
@@ -354,9 +396,17 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, blocked, bu
         <Card padding="md" className="flex flex-wrap items-center justify-between gap-3 shadow-2">
           <div>
             <p className="text-sm font-semibold text-ink">{summary}</p>
-            <p className="text-xs text-ink-muted">{err ? <span className="text-danger">{err}</span> : blocked ? t("fastEdit.run.blocked") : busy && !sending ? t("fastEdit.run.waitBatch") : t("fastEdit.run.hint")}</p>
+            <p className="text-xs text-ink-muted">{err ? <span className="text-danger">{err}</span> : blocked ? <span className="text-warning">{blocked}</span> : busy && !sending ? t("fastEdit.run.waitBatch") : t("fastEdit.run.hint")}</p>
+            {estCents > 0 && (
+              <p className="mt-1 text-xs text-ink-muted">
+                {t("fastEdit.tokens.est", { tokens: formatTokens(estCents) })}
+                {allowance && (allowance.unlimited ? <> · {t("fastEdit.tokens.unlimited")}</>
+                  : allowance.canSend ? <> · {t("fastEdit.tokens.left", { included: formatTokens(allowance.includedLeftCents), balance: formatTokens(allowance.balanceCents) })}</>
+                  : <> · <span className="text-warning">{t("fastEdit.tokens.empty")}</span> <Link href="/dashboard/abonnement" className="font-semibold underline">{t("fastEdit.tokens.buy")}</Link></>)}
+              </p>
+            )}
           </div>
-          <Button onClick={launch} disabled={!edits || blocked || busy}>
+          <Button onClick={launch} disabled={!edits || !!blocked || busy}>
             {sending ?? (busy ? t("fastEdit.run.rendering") : t("fastEdit.launch"))}
           </Button>
         </Card>

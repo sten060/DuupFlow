@@ -14,3 +14,12 @@
 ## Domaines
 
 - Liens et URLs : toujours `https://www.duupflow.com` (avec www).
+
+## IA (obligatoire)
+
+**Toute IA appelée par DuupFlow est déclarée dans `src/lib/ai-registry.ts`** : module, modèle, ce qu'elle décide / ne décide pas, pourquoi, plan B, coût. C'est ce qu'affiche la page admin **/admin/ia**.
+
+- Nouvelle IA, nouveau modèle ou rôle qui change → mettre à jour le registre **dans le même commit**.
+- Chaque fichier qui appelle une IA porte en tête : `// 🤖 Rôle IA : voir src/lib/ai-registry.ts → <id>`.
+- Vérifier avant de pousser : `npx tsx scripts/ai-registry-check.mts` (échoue si un appel IA n'est pas déclaré ou si le modèle ne correspond plus).
+- Principe : l'IA lit, écrit et regarde ; tout ce qui protège le user (placement, bornes, quotas, facturation) reste du code.

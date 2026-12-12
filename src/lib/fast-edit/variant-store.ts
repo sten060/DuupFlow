@@ -1,15 +1,11 @@
 // src/lib/fast-edit/variant-store.ts
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → fast-edit.captions (page admin /admin/ia).
 //
-// Fiches de variantes ENREGISTRÉES AVEC LE TEMPLATE : relancer un template avec
-// le même nombre de variantes (ou moins) les réutilise → zéro appel IA.
-//
-//   · template perso (le sien)  → dans le JSON du template (overlay.variants),
-//     donc elles le suivent aussi dans la bibliothèque publique ;
-//   · template DuupFlow ou public d'un autre → fichier du compte
-//     (OUT_BASE/<clé>/.fe-variants/<template>.json) : on ne réécrit jamais le
-//     template de quelqu'un d'autre.
-// Chaque lot est signé par la STRUCTURE du template (structureSig) : si un
-// texte est ajouté ou retiré, les anciennes fiches ne servent plus.
+// Fiches des variantes d'un lot : le style vient des LOOKS dessinés à la main
+// (variants.ts → curatedSheets), l'IA ne reformule que les captions.
+// loadVariants / saveVariants : anciennes fiches IA enregistrées avec les
+// templates — plus lues depuis le 12/12 (elles donnaient des variantes
+// criardes), gardées pour ne rien casser dans les templates existants.
 
 import fs from "fs/promises";
 import os from "os";
@@ -17,7 +13,7 @@ import path from "path";
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { TemplateDoc } from "./template-doc";
-import { cleanStoredVariants, structureSig, type StoredVariants, type VariantSheet } from "./variants";
+import { cleanStoredVariants, curatedSheets, structureSig, type StoredVariants, type VariantSheet } from "./variants";
 
 const OUT_BASE = process.env.OUT_BASE
   ?? (process.env.VERCEL ? path.join(os.tmpdir(), "duupflow") : path.join(process.cwd(), "public", "out"));
@@ -66,36 +62,33 @@ export type ResolvedSheets = {
   sheets: VariantSheet[];
   /** true = un appel IA a eu lieu pour ce lot. */
   called: boolean;
-  by: "ai" | "random" | "saved";
+  by: "looks";
   usage: import("./variants-ai").VariantsUsage | null;
   error?: string;
 };
 
 /**
- * Les fiches d'un template pour un lot de `count` variantes.
- *   · fiches enregistrées suffisantes (et pas « Nouvelles variantes ») → réutilisées, 0 appel ;
- *   · sinon UN appel IA (toutes les fiches d'un coup), enregistré pour la suite ;
- *   · « Varier la caption » : les reformulations viennent du même appel unique
- *     (les fiches enregistrées, elles, restent celles du template).
+ * Les fiches d'un template pour un lot de `count` variantes :
+ *   · le STYLE vient des looks dessinés à la main (curatedSheets) — aucun
+ *     appel IA, aucun token, toujours les mêmes pour un même template ;
+ *   · « Varier la caption » : UN appel IA qui reformule les textes variables
+ *     (une version par variante). Sans tokens : textes d'origine gardés.
  */
 export async function resolveSheets(opts: {
   userId: string; storeKey: string; templateId: string; doc: TemplateDoc; count: number;
-  fresh?: boolean; captions?: Record<string, string>;
+  captions?: Record<string, string>;
+  /** false = plus de tokens : aucun appel IA. */
+  allowAi?: boolean;
 }): Promise<ResolvedSheets> {
   const need = Math.max(0, Math.floor(opts.count) - 1);
-  if (!need) return { sheets: [], called: false, by: "saved", usage: null };
-  const { generateSheets } = await import("./variants-ai");
-  const saved = opts.fresh ? null : await loadVariants(opts.userId, opts.storeKey, opts.templateId, opts.doc);
+  if (!need) return { sheets: [], called: false, by: "looks", usage: null };
+  const sheets = curatedSheets(opts.doc, need, opts.templateId);
   const wantCaptions = !!opts.captions && Object.values(opts.captions).some((t) => t.trim());
-  if (saved && saved.by !== "random" && saved.sheets.length >= need) { // un secours sans IA ne sert pas deux fois
-    const sheets = saved.sheets.slice(0, need);
-    if (!wantCaptions) return { sheets, called: false, by: "saved", usage: null };
-    const g = await generateSheets(opts.doc, need, opts.captions);
-    return { sheets: sheets.map((s, i) => ({ ...s, ...(g.sheets[i]?.captions ? { captions: g.sheets[i].captions } : {}) })), called: true, by: "saved", usage: g.usage, error: g.error };
-  }
-  // « Nouvelles variantes » : on montre à l'IA les anciennes pour qu'elle s'en écarte.
-  const previous = opts.fresh ? await loadVariants(opts.userId, opts.storeKey, opts.templateId, opts.doc) : null;
-  const g = await generateSheets(opts.doc, need, wantCaptions ? opts.captions : undefined, previous?.sheets);
-  await saveVariants(opts.userId, opts.storeKey, opts.templateId, opts.doc, g.sheets, g.by).catch(() => {});
-  return { sheets: g.sheets, called: true, by: g.by, usage: g.usage, error: g.error };
+  if (!wantCaptions) return { sheets, called: false, by: "looks", usage: null };
+  const { rewriteCaptions } = await import("./variants-ai");
+  const c = await rewriteCaptions(opts.captions!, need, opts.allowAi !== false);
+  return {
+    sheets: sheets.map((s, i) => (c.sets[i] && Object.keys(c.sets[i]).length ? { ...s, captions: c.sets[i] } : s)),
+    called: !!c.usage, by: "looks", usage: c.usage, error: c.error,
+  };
 }

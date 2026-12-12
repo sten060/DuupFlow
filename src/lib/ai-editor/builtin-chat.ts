@@ -1,4 +1,5 @@
 // src/lib/ai-editor/builtin-chat.ts
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → ai-editor.builtin-chat (page admin /admin/ia).
 //
 // CLAUDE INTÉGRÉ de l'Éditeur IA — tout ce qui n'est pas la boucle elle-même :
 //   • la conversation, rangée avec le projet (chat.json) : elle survit à un
@@ -26,7 +27,7 @@ export const LEDGER_REASON = "ai_editor_chat";
 /** Motifs de débit qui puisent dans le MÊME volume inclus du mois : le Claude
  *  intégré de l'Éditeur IA et la Duplication IA en 1 clic partagent une seule
  *  enveloppe de tokens offerts (décision Sten, 2026-11-16). */
-export const INCLUDED_REASONS = [LEDGER_REASON, "ai_dup"] as const;
+export const INCLUDED_REASONS = [LEDGER_REASON, "ai_dup", "fast_edit"] as const;
 /** Solde minimum (centimes) pour lancer un message une fois le volume inclus épuisé. */
 export const MIN_BALANCE_CENTS = 10;
 

@@ -1,4 +1,5 @@
 // src/lib/ai/enhance.ts
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → images.enhance (INACTIF) (page admin /admin/ia).
 const REPLICATE_TOKEN = process.env.REPLICATE_API_TOKEN!;
 if (!REPLICATE_TOKEN) throw new Error("Missing REPLICATE_API_TOKEN");
 

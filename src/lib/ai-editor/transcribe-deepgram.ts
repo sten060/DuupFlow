@@ -1,4 +1,5 @@
 // src/lib/ai-editor/transcribe-deepgram.ts
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → transcription (page admin /admin/ia).
 //
 // Transcription via Deepgram (nova-3) — VERBATIM par conception : contrairement
 // à Whisper (génératif, lisse les disfluences), Deepgram transcrit ce qu'il

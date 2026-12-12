@@ -1,4 +1,5 @@
 // src/app/dashboard/videos/text-overlay.ts
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → transcription (page admin /admin/ia).
 //
 // ── TEXTES SUR LES DUPLICATIONS (mode Simple, BETA) — côté serveur ───────────
 // Réglages : src/lib/text-overlay-config.ts (partagés avec l'aperçu). Ici,

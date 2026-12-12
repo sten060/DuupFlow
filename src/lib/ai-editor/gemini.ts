@@ -1,4 +1,5 @@
 // src/lib/ai-editor/gemini.ts
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → ai-editor.reference, ai-editor.material, ai-dup.inspect (page admin /admin/ia).
 //
 // Couche « COMPRÉHENSION » de la référence : un modèle qui REGARDE réellement la
 // vidéo (Gemini ingère le .mp4 en natif, échantillonné à fps élevé) et renvoie un

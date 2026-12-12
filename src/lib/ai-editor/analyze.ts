@@ -1,4 +1,5 @@
 // src/lib/ai-editor/analyze.ts
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → ai-editor.reference, ai-editor.material, transcription (page admin /admin/ia).
 //
 // Base de l'Éditeur IA : transformer une vidéo de RÉFÉRENCE en « matière que
 // Claude peut lire ET voir ». Un LLM ne regarde pas un .mp4 → on le pré-digère.

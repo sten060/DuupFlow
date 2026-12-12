@@ -1,4 +1,5 @@
 // src/lib/ai-editor/director.ts
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → ai-editor.director (INACTIF) (page admin /admin/ia).
 //
 // « Directeur » de l'Éditeur IA — le mode INTÉGRÉ (0 connexion pour le user).
 // Alors que le serveur MCP laisse le Claude DU USER faire le montage, ce module
