@@ -1,8 +1,9 @@
-// POST /api/fast-edit/render  (multipart)
-//   video_<i>  : les rushes (dans l'ordre de manifest.jobs[].video)
-//   manifest   : JSON { jobs: [{ video, templateId, base, values, label }] }
-//   → { projectId, jobs: [{ jobId | null, error? }] }
-// GET  /api/fast-edit/render?ids=<jobId,…>  → état de chaque montage
+// POST /api/fast-edit/render  (JSON)
+//   { uploads: [uploadId…], names, variants, varyCaption,
+//     jobs: [{ video, templateId, base, values, label }] }
+//   → { batchId, renders }  TOUT DE SUITE (préparation en tâche de fond)
+// GET  /api/fast-edit/render?batch=<batchId> → { status, step, projectId, jobs, notes, error }
+// GET  /api/fast-edit/render?ids=<jobId,…>    → état de chaque montage
 //
 // MONTAGE EN SÉRIE : chaque case cochée (vidéo × template) = un rendu par le
 // MOTEUR de l'Éditeur IA (render.ts), le même que l'éditeur manuel et les
@@ -21,6 +22,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs/promises";
 import os from "os";
+import crypto from "crypto";
 import path from "path";
 import { fastEditGate } from "@/lib/fast-edit/access";
 import { createProject, addMaterial, removeMaterial } from "@/lib/ai-editor/store";
@@ -93,17 +95,55 @@ async function probeVideo(p: string): Promise<{ dur: number; portrait: boolean }
   return { dur, portrait: rot ? w > h : h > w };
 }
 
+// ── Séries en préparation / lancées ──────────────────────────────────────
+// Le lancement répond TOUT DE SUITE avec un ticket (batchId) : la préparation
+// (sondes, copies, transcription, appels IA) peut prendre des minutes pour
+// 20 vidéos, et un onglet fermé ou un proxy qui coupe ne doit jamais faire
+// perdre une série déjà payée. Le navigateur suit le ticket (GET ?batch=),
+// puis les rendus (GET ?ids=). Mémoire du process, comme les rendus eux-mêmes.
+type Batch = {
+  id: string; storeKey: string; createdAt: number;
+  status: "preparing" | "launched" | "failed";
+  step: string; projectId: string | null;
+  jobs: { jobId: string | null; job: number; variant: number; error?: string }[];
+  notes: string[]; error: string | null;
+};
+const G = globalThis as unknown as { __feBatches?: Map<string, Batch>; __feLaunching?: Set<string> };
+const BATCHES = (G.__feBatches ??= new Map<string, Batch>());
+/** Comptes dont un lancement est EN COURS DE VALIDATION (avant que son
+ *  ticket existe) : posé de façon synchrone dès l'entrée, il bloque le
+ *  double clic / les deux onglets qui arrivent dans la même seconde. */
+const LAUNCHING = (G.__feLaunching ??= new Set<string>());
+const BATCH_TTL_MS = 12 * 3600_000;
+function sweepBatches() {
+  const now = Date.now();
+  for (const [id, b] of BATCHES) if (now - b.createdAt > BATCH_TTL_MS) BATCHES.delete(id);
+}
+const preparingFor = (storeKey: string) => [...BATCHES.values()].some((b) => b.storeKey === storeKey && b.status === "preparing");
+
 export async function POST(req: NextRequest) {
   const g = await gate();
   if ("error" in g) return g.error;
   const user = g.user!;
   const { storeKey } = await editorScopeForUser(user.id, req);
+  sweepBatches();
 
-  // Un seul lancement à la fois par compte : une série monopolise sinon la
-  // file de rendu partagée (Éditeur IA, MCP…) de tout le monde.
-  if (runningJobsFor(storeKey).length) {
+  // Un seul lancement à la fois par compte (série en préparation OU rendus en
+  // cours) : sinon un double clic lance deux séries, et une série monopolise
+  // la file de rendu partagée (Éditeur IA, MCP…) de tout le monde.
+  if (LAUNCHING.has(storeKey) || preparingFor(storeKey) || runningJobsFor(storeKey).length) {
     return NextResponse.json({ error: "Une série est déjà en cours de montage : attends qu'elle se termine." }, { status: 429 });
   }
+  LAUNCHING.add(storeKey);
+  try {
+    return await launchBatch(req, user.id, storeKey);
+  } finally {
+    LAUNCHING.delete(storeKey);
+  }
+}
+
+async function launchBatch(req: NextRequest, userId: string, storeKey: string): Promise<NextResponse> {
+  const user = { id: userId };
   // Corps = JSON léger (les rushes sont DÉJÀ sur disque via /api/fast-edit/upload).
   const raw = await req.json().catch(() => null) as { jobs?: unknown; uploads?: unknown } | null;
   if (!raw) return NextResponse.json({ error: "Envoi illisible." }, { status: 400 });
@@ -112,7 +152,6 @@ export async function POST(req: NextRequest) {
   const jobs = parsed;
   // Variantes VISUELLES (fiches IA) : n°1 = le template tel quel.
   const nVariants = Math.max(1, Math.min(MAX_VARIANTS, Math.floor(Number((raw as { variants?: unknown }).variants) || 1)));
-  const fresh = new Set(Array.isArray((raw as { fresh?: unknown }).fresh) ? ((raw as { fresh: unknown[] }).fresh.filter((x) => typeof x === "string") as string[]) : []);
   const varyCaption = (raw as { varyCaption?: unknown }).varyCaption === true;
   const nRenders = jobs.length * nVariants;
   if (nRenders > MAX_RENDERS) {
@@ -128,47 +167,73 @@ export async function POST(req: NextRequest) {
     docs.set(j.templateId, doc);
   }
 
-  // Toutes les vidéos référencées doivent avoir été envoyées PAR CE COMPTE.
+  // Toutes les vidéos référencées doivent avoir été envoyées EN ENTIER PAR CE
+  // COMPTE. Envoi manquant = 410 + code : le navigateur sait qu'il doit
+  // renvoyer CETTE vidéo (et pas tout, comme pour une erreur de manifeste).
   const nVideos = Math.max(...jobs.map((j) => j.video)) + 1;
   const ids = Array.isArray(raw.uploads) ? raw.uploads : [];
   const files: string[] = [];
+  const missing: number[] = [];
   for (let i = 0; i < nVideos; i++) {
     const abs = await resolveUpload(storeKey, ids[i]);
-    if (!abs) return NextResponse.json({ error: `Vidéo ${i + 1} introuvable : renvoie-la.` }, { status: 400 });
-    files.push(abs);
+    if (!abs) missing.push(i);
+    files.push(abs ?? "");
+  }
+  if (missing.length) {
+    return NextResponse.json({ error: `Vidéo ${missing[0] + 1} introuvable sur le serveur : elle va être renvoyée.`, code: "UPLOAD_MISSING", missing }, { status: 410 });
   }
   const names = Array.isArray((raw as { names?: unknown }).names) ? (raw as { names: unknown[] }).names : [];
 
-  // ── QUOTA : 1 montage = 1 vidéo (même compteur que la duplication et
-  // l'Éditeur IA ; Pro = illimité). RÉSERVÉ avant de produire, et chaque
-  // montage qui échoue est RENDU à la fin (carnet des tâches : rendu aussi si
-  // le serveur redémarre en route).
+  // ── QUOTA : 1 vidéo produite = 1 vidéo (même compteur que la duplication et
+  // l'Éditeur IA ; Pro = illimité). RÉSERVÉ avant de produire ; chaque rendu
+  // livré est noté au carnet (setDelivered) et le reste est RENDU à la fin —
+  // ou au redémarrage du serveur, sans jamais rendre ce qui a été livré.
   const usage = await reserveUsage(user.id, "videos", nRenders);
   if (!usage.allowed) return NextResponse.json({ error: usage.message || "Quota atteint.", quota: true }, { status: 402 });
   const ledger = await openJob({ kind: "ai_editor_render", userId: user.id, label: `fast-edit ×${nRenders}`, quota: { type: "videos", count: nRenders, trialCredit: usage.trialCredit === true } });
 
+  const batch: Batch = {
+    id: crypto.randomBytes(12).toString("hex"), storeKey, createdAt: Date.now(),
+    status: "preparing", step: "Préparation des vidéos…", projectId: null, jobs: [], notes: [], error: null,
+  };
+  BATCHES.set(batch.id, batch);
+  void prepareAndLaunch({ batch, userId: user.id, storeKey, jobs, docs, files, names, nVariants, varyCaption, ledger });
+  return NextResponse.json({ batchId: batch.id, renders: nRenders });
+}
+
+/** Erreur « attendue » de la préparation : son message va tel quel à l'écran. */
+class PrepError extends Error {}
+
+/** Préparation + lancement d'une série, EN TÂCHE DE FOND (voir Batch). */
+async function prepareAndLaunch(o: {
+  batch: Batch; userId: string; storeKey: string; jobs: JobIn[]; docs: Map<string, TemplateDoc>;
+  files: string[]; names: unknown[]; nVariants: number; varyCaption: boolean; ledger: Awaited<ReturnType<typeof openJob>>;
+}) {
+  const { batch, userId, storeKey, jobs, docs, files, names, nVariants, varyCaption, ledger } = o;
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "duup_fe_"));
   // Matières déjà copiées : supprimées si le lancement échoue en route.
   const added: string[] = [];
   let projectId: string | null = null;
-  let launched = false;
+  const started: RenderJob[] = [];
   try {
     const project = await createProject(storeKey, { origin: "fastedit" });
     projectId = project.id;
+    const nVideos = files.length;
 
     // ── Rushes : copiés dans le projet + durée / format (+ voix si besoin) ──
     const needWords = new Set(jobs.filter((j) => docs.get(j.templateId)!.elements.some((e) => e.kind === "subtitles")).map((j) => j.video));
     const vids: { materialId: string; dur: number; portrait: boolean; words: Word[] | null; frames: Frames }[] = [];
     for (let i = 0; i < nVideos; i++) {
+      batch.step = `Préparation des vidéos (${i + 1} / ${nVideos})…`;
       const p = files[i];
       const ext = path.extname(p).toLowerCase() || ".mp4";
       const { dur, portrait } = await probeVideo(p);
-      if (!(dur > 0.3)) return NextResponse.json({ error: `Vidéo ${i + 1} illisible.` }, { status: 422 });
+      if (!(dur > 0.3)) throw new PrepError(`Vidéo ${i + 1} illisible.`);
       // Le moteur refuse au-delà de VARIANT_MAX_SEC — mais seulement APRÈS la
       // conversion (2 min pour une vidéo HDR) : on prévient tout de suite.
       if (dur > VARIANT_MAX_SEC + 2) {
         const mmss = `${Math.floor(dur / 60)} min ${String(Math.round(dur % 60)).padStart(2, "0")}`;
-        return NextResponse.json({ error: `Vidéo ${i + 1} trop longue (${mmss}) : Fast Edit monte des vidéos de ${VARIANT_MAX_SEC} s maximum. Coupe-la puis réessaie.` }, { status: 422 });
+        throw new PrepError(`Vidéo ${i + 1} trop longue (${mmss}) : Fast Edit monte des vidéos de ${VARIANT_MAX_SEC} s maximum. Coupe-la puis réessaie.`);
       }
       let words: Word[] | null = null;
       if (needWords.has(i) && isDeepgramAvailable()) {
@@ -177,7 +242,7 @@ export async function POST(req: NextRequest) {
       }
       const name = typeof names[i] === "string" ? String(names[i]).slice(0, 200) : `video-${i + 1}${ext}`;
       const mat = await addMaterial(storeKey, project.id, { srcPath: p, ext, name, kind: "video", desc: "", analysis: null, status: "ready" });
-      if (!mat) return NextResponse.json({ error: "Copie de la vidéo impossible." }, { status: 500 });
+      if (!mat) throw new PrepError("Copie de la vidéo impossible.");
       added.push(mat.id);
       // 3 miniatures pour la lisibilité (contraste texte / image, sans IA).
       const frames = await sampleFrames(ffmpegBinPath(), p, dur).catch(() => [] as Frames);
@@ -205,28 +270,38 @@ export async function POST(req: NextRequest) {
     }
 
     // ── Fiches de variantes : UN appel IA par template (ou zéro si déjà
-    // enregistrées), appliquées ensuite à TOUTES les vidéos du lot. ──
-    const sheetsOf = new Map<string, ResolvedSheets>();
+    // enregistrées), appliquées ensuite à TOUTES les vidéos du lot. Avec
+    // « Varier la caption », un appel de plus par TEXTE différent (une caption
+    // par vidéo = ses propres reformulations), en gardant les MÊMES styles. ──
+    const valuesKey = (v: Record<string, string>) => JSON.stringify(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)));
+    const sheetsOf = new Map<string, ResolvedSheets>(); // templateId::valuesKey
     const notes: string[] = [];
     if (nVariants > 1) {
+      batch.step = "Création des variantes…";
       for (const [tid, doc] of docs) {
-        const first = jobs.find((j) => j.templateId === tid);
-        const captions = varyCaption && first ? first.values : undefined;
-        const r = await resolveSheets({ userId: user.id, storeKey, templateId: tid, doc, count: nVariants, fresh: fresh.has(tid), captions });
-        sheetsOf.set(tid, r);
-        if (r.by === "random") notes.push("L'IA n'a pas répondu : variantes tirées au hasard dans les mêmes règles.");
+        const groups = new Map<string, Record<string, string>>();
+        for (const j of jobs) if (j.templateId === tid) groups.set(varyCaption ? valuesKey(j.values) : "", j.values);
+        let first: ResolvedSheets | null = null;
+        for (const [k, values] of groups) {
+          const r = await resolveSheets({ userId, storeKey, templateId: tid, doc, count: nVariants, captions: varyCaption ? values : undefined });
+          const sheets = first ? first.sheets.map((s, i) => ({ ...s, captions: r.sheets[i]?.captions })) : r.sheets;
+          if (!first) first = r;
+          sheetsOf.set(`${tid}::${k}`, { ...r, sheets });
+          if (r.by === "random") notes.push("L'IA n'a pas répondu : variantes tirées au hasard dans les mêmes règles.");
+          else if (r.error && varyCaption) notes.push("L'IA n'a pas pu reformuler certaines captions : le texte d'origine est gardé.");
+        }
       }
     }
 
-    // ── Un rendu par case cochée ET par variante ──
-    const out: { jobId: string | null; job: number; variant: number; error?: string }[] = [];
-    const started: RenderJob[] = [];
-    const tplOf = new Map<RenderJob, string>(); // montage → template perso / public
+    // ── Tous les plans d'abord (une erreur ici ne laisse aucun rendu lancé),
+    // puis un rendu par case cochée ET par variante. ──
+    batch.step = "Lancement des montages…";
+    const plans: { ji: number; k: number; plan: ReturnType<typeof buildPlan>; templateId: string | null }[] = [];
     let fixed = 0;
     for (const [ji, j] of jobs.entries()) {
       const v = vids[j.video];
       const base = docs.get(j.templateId)!;
-      const sheets = sheetsOf.get(j.templateId)?.sheets ?? [];
+      const sheets = sheetsOf.get(`${j.templateId}::${varyCaption ? valuesKey(j.values) : ""}`)?.sheets ?? [];
       for (let k = 0; k < nVariants; k++) {
         const sheet = k > 0 ? sheets[k - 1] : undefined;
         const doc = sheet ? applySheet(base, sheet) : base;
@@ -237,35 +312,51 @@ export async function POST(req: NextRequest) {
           label: (j.label || undefined) && (nVariants > 1 ? `${j.label} · V${k + 1}` : j.label),
         });
         fixed += ensureLegible(plan, v.frames).length;
-        const job = startRenderJob(storeKey, project.id, plan);
-        launched = true;
-        started.push(job);
-        out.push({ jobId: job.id, job: ji, variant: k + 1 });
-        if (!j.base) tplOf.set(job, j.templateId);
+        plans.push({ ji, k, plan, templateId: j.base ? null : j.templateId });
       }
     }
-    if (fixed) notes.push(`Lisibilité : contour ajouté sur ${fixed} texte(s) peu contrasté(s) avec l'image.`);
-    // Facturation à la LIVRAISON : on attend la fin de chaque rendu (en tâche
-    // de fond) et on rend le quota des montages ratés.
-    // Le compteur « utilisé X fois » des templates suit la même règle : seuls
-    // les montages LIVRÉS comptent, et c'est le serveur qui compte (incomptable
-    // depuis le navigateur).
-    void settleWhenDone(started, ledger, user.id, storeKey, tplOf);
-
+    const tplOf = new Map<RenderJob, string>(); // montage → template perso / public
+    const out: Batch["jobs"] = [];
+    for (const { ji, k, plan, templateId } of plans) {
+      // Chaque rendu livré est noté au carnet TOUT DE SUITE : un redémarrage
+      // du serveur ne rend alors que le quota des rendus non livrés.
+      const job = startRenderJob(storeKey, project.id, plan, { onDone: () => ledger.setDelivered(ledger.delivered + 1) });
+      started.push(job);
+      out.push({ jobId: job.id, job: ji, variant: k + 1 });
+      if (templateId) tplOf.set(job, templateId);
+    }
+    if (fixed) notes.push(fixed === 1 ? "Lisibilité : contour ajouté sur 1 texte peu contrasté avec l'image." : `Lisibilité : contour ajouté sur ${fixed} textes peu contrastés avec l'image.`);
     const subsWithoutVoice = [...needWords].filter((i) => !vids[i].words?.length).length;
-    if (subsWithoutVoice) notes.push(`${subsWithoutVoice} vidéo(s) sans voix détectée : pas de sous-titres dessus.`);
-    const ai = [...sheetsOf.entries()].map(([templateId, r]) => ({ templateId, by: r.by, called: r.called, usage: r.usage }));
-    return NextResponse.json({ projectId: project.id, jobs: out, notes: [...new Set(notes)], variants: ai });
-  } finally {
-    await fs.rm(tmp, { recursive: true, force: true }).catch(() => {});
-    if (launched) {
-      // Les rushes sont dans le projet : les envois d'origine ne servent plus.
-      for (const f of files) await fs.rm(f, { force: true }).catch(() => {});
+    if (subsWithoutVoice) notes.push(subsWithoutVoice === 1 ? "1 vidéo sans voix détectée : pas de sous-titres dessus." : `${subsWithoutVoice} vidéos sans voix détectée : pas de sous-titres dessus.`);
+
+    batch.projectId = project.id;
+    batch.jobs = out;
+    batch.notes = [...new Set(notes)];
+    batch.status = "launched";
+    batch.step = "";
+    // Facturation à la LIVRAISON : on attend la fin de chaque rendu (en tâche
+    // de fond) et on rend le quota des montages ratés. Le compteur « utilisé
+    // X fois » des templates suit la même règle (seuls les montages LIVRÉS).
+    void settleWhenDone(started, ledger, userId, storeKey, tplOf);
+  } catch (e) {
+    batch.status = "failed";
+    batch.step = "";
+    batch.error = e instanceof PrepError ? e.message : "Le lancement a échoué : réessaie.";
+    if (!(e instanceof PrepError)) console.error("[fast-edit/render] préparation", e);
+    if (started.length) {
+      // Des rendus sont partis malgré tout : ils seront facturés à la livraison.
+      void settleWhenDone(started, ledger, userId, storeKey, new Map());
     } else {
       // Échec avant le 1er rendu : rien n'est facturé, rien ne reste sur le disque
       // (les envois, eux, restent : l'utilisateur peut relancer sans tout renvoyer).
-      await ledger.settle("failed", 0, "lancement Fast Edit interrompu");
+      await ledger.settle("failed", 0, "lancement Fast Edit interrompu").catch(() => {});
       if (projectId) for (const id of added) await removeMaterial(storeKey, projectId, id).catch(() => {});
+    }
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true }).catch(() => {});
+    if (started.length) {
+      // Les rushes sont dans le projet : les envois d'origine ne servent plus.
+      for (const f of files) await fs.rm(f, { force: true }).catch(() => {});
     }
   }
 }
@@ -295,7 +386,14 @@ export async function GET(req: NextRequest) {
   const g = await gate();
   if ("error" in g) return g.error;
   const { storeKey } = await editorScopeForUser(g.user!.id, req);
-  const ids = (req.nextUrl.searchParams.get("ids") ?? "").split(",").filter(Boolean).slice(0, MAX_JOBS);
+  const batchId = req.nextUrl.searchParams.get("batch");
+  if (batchId) {
+    const b = BATCHES.get(batchId);
+    // Inconnu = serveur redémarré pendant la préparation (le quota a été rendu).
+    if (!b || b.storeKey !== storeKey) return NextResponse.json({ status: "unknown" });
+    return NextResponse.json({ status: b.status, step: b.step, projectId: b.projectId, jobs: b.jobs, notes: b.notes, error: b.error });
+  }
+  const ids = (req.nextUrl.searchParams.get("ids") ?? "").split(",").filter(Boolean).slice(0, MAX_RENDERS);
   return NextResponse.json({
     jobs: ids.map((id) => {
       const j = getRenderJob(id);

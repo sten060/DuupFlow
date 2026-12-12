@@ -379,7 +379,7 @@ function AiDupClient() {
                       {t("dashboard.uniqueness.details")}
                       <UniquenessBadge score={uniq[c.url]} />
                     </summary>
-                    <div className="mt-2"><UniquenessDetail score={uniq[c.url]} mode="ai" /></div>
+                    <div className="mt-2"><UniquenessDetail score={uniq[c.url]} mode={job.mode === "variations" ? "aiVariations" : "ai"} /></div>
                   </details>
                 )}
               </div>

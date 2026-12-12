@@ -23,7 +23,16 @@ const DISK_MARGIN_BYTES = 3 * 1024 ** 3;
 export const UPLOAD_CHUNK_BYTES = 8 * 1024 * 1024;
 /** Rushes en attente max par compte (envoyés mais pas encore montés). */
 export const MAX_PENDING_UPLOADS = 40;
-const ID_RE = /^[a-f0-9]{32}\.(mp4|mov|webm|m4v)$/;
+/** Identifiant d'envoi = 32 hexa + TAILLE ANNONCÉE + extension. La taille
+ *  annoncée est gravée dans le nom : le serveur ne peut jamais recevoir plus
+ *  que ce qui a été réservé (limite d'attente par compte non contournable). */
+const ID_RE = /^[a-f0-9]{32}-(\d{1,11})\.(mp4|mov|webm|m4v)$/;
+
+/** Taille annoncée à l'ouverture de l'envoi (gravée dans son identifiant). */
+export function declaredSize(id: string): number {
+  const m = path.basename(id).match(/[a-f0-9]{32}-(\d{1,11})\.[a-z0-9]+$/);
+  return m ? Number(m[1]) : 0;
+}
 
 export function uploadDir(): string {
   return path.join(process.env.OUT_BASE ?? path.join(os.tmpdir(), "duupflow"), ".fe-up");
@@ -31,9 +40,10 @@ export function uploadDir(): string {
 const keyPrefix = (storeKey: string) => crypto.createHash("sha1").update(storeKey).digest("hex").slice(0, 16);
 
 /** Nouvel identifiant d'envoi (+ chemin disque). `name` sert juste à l'extension. */
-export function newUpload(storeKey: string, name: string): { id: string; abs: string } | null {
+export function newUpload(storeKey: string, name: string, size: number): { id: string; abs: string } | null {
   const ext = (name.match(/\.([a-z0-9]+)$/i)?.[1] ?? "mp4").toLowerCase();
-  const id = `${crypto.randomBytes(16).toString("hex")}.${ext}`;
+  if (!Number.isInteger(size) || size <= 0 || size > MAX_UPLOAD_BYTES) return null;
+  const id = `${crypto.randomBytes(16).toString("hex")}-${size}.${ext}`;
   if (!ID_RE.test(id)) return null;
   return { id, abs: path.join(uploadDir(), `${keyPrefix(storeKey)}__${id}`) };
 }
@@ -44,11 +54,12 @@ export function uploadPath(storeKey: string, id: unknown): string | null {
   return path.join(uploadDir(), `${keyPrefix(storeKey)}__${id}`);
 }
 
-/** Chemin d'un envoi DE CE COMPTE, ou null (id invalide / absent). */
+/** Chemin d'un envoi DE CE COMPTE et COMPLET (taille reçue = taille
+ *  annoncée), ou null (id invalide, absent ou envoi inachevé). */
 export async function resolveUpload(storeKey: string, id: unknown): Promise<string | null> {
   if (typeof id !== "string" || !ID_RE.test(id)) return null;
   const abs = path.join(uploadDir(), `${keyPrefix(storeKey)}__${id}`);
-  try { const st = await fs.stat(abs); return st.isFile() && st.size > 0 ? abs : null; } catch { return null; }
+  try { const st = await fs.stat(abs); return st.isFile() && st.size > 0 && st.size === declaredSize(id) ? abs : null; } catch { return null; }
 }
 
 export async function pendingUploads(storeKey: string): Promise<number> {
@@ -56,14 +67,13 @@ export async function pendingUploads(storeKey: string): Promise<number> {
   try { return (await fs.readdir(uploadDir())).filter((f) => f.startsWith(pre)).length; } catch { return 0; }
 }
 
-/** Poids total des rushes en attente de ce compte (octets sur disque). */
+/** Poids total RÉSERVÉ par les rushes en attente de ce compte : on compte la
+ *  taille ANNONCÉE de chaque envoi (même vide) — ouvrir 40 envois vides puis
+ *  les remplir ne contourne donc plus la limite. */
 export async function pendingBytes(storeKey: string): Promise<number> {
   const pre = `${keyPrefix(storeKey)}__`;
   try {
-    const files = (await fs.readdir(uploadDir())).filter((f) => f.startsWith(pre));
-    let total = 0;
-    for (const f of files) total += await fs.stat(path.join(uploadDir(), f)).then((st) => st.size, () => 0);
-    return total;
+    return (await fs.readdir(uploadDir())).filter((f) => f.startsWith(pre)).reduce((a, f) => a + declaredSize(f), 0);
   } catch { return 0; }
 }
 

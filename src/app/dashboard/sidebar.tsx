@@ -384,7 +384,7 @@ function UserIcon() {
 
 type Profile = { first_name: string; agency_name: string; is_guest: boolean; host_user_id: string | null };
 
-export default function Sidebar() {
+export default function Sidebar({ fastEditOpen = false }: { fastEditOpen?: boolean }) {
   const router = useRouter();
   const supabase = createClient();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -478,12 +478,13 @@ export default function Sidebar() {
         ),
       },
       // Fast Edit — en construction (badge « Nouveau ») : la sidebar ouvre une fenêtre
-      // « en cours de construction » ; la page n'est visible que des admins.
+      // « en cours de construction », sauf pour les comptes autorisés
+      // (lib/fast-edit/access : admins, FAST_EDIT_OWNERS et leurs invités).
       {
         href: "/dashboard/fast-edit",
         label: "Fast Edit",
         badge: t("fastEdit.newBadge"),
-        soon: true,
+        soon: !fastEditOpen,
         tourId: "nav-fast-edit",
         icon: (
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

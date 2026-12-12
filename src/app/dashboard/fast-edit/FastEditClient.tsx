@@ -2,16 +2,19 @@
 
 // Fast Edit (BETA, en construction — visible des admins seulement).
 //
-// Parcours : 1. Vidéos brutes (sans texte) → 2. Styles / templates (et le
-// texte de leur caption) — bibliothèque, ou
-// clonage d'un format depuis un lien) → 3. Montage en série (chaque
-// case cochée = un montage) → 4. Variantes VISUELLES (fiches IA appliquées
-// par le moteur) et caption variée → lancer ; la duplication reste une étape
-// séparée, après, sur toutes les vidéos produites.
+// Parcours : 1. Vidéos brutes (sans texte) → 2. Styles / templates →
+// 3. Montage en série (chaque case cochée = un montage ; caption commune ou
+// une par vidéo pour les styles qui en demandent une) → 4. Variantes
+// VISUELLES (fiches IA appliquées par le moteur) et caption variée → lancer ;
+// la duplication reste une étape séparée, après, sur les vidéos produites.
+//
+// Les réglages (templates, captions, cases, variantes) sont gardés dans le
+// navigateur : un rechargement ne fait rien perdre, sauf les vidéos elles-
+// mêmes (un navigateur ne garde pas un fichier choisi) — en les rajoutant,
+// leurs cases et leurs captions reviennent.
 //
 // Les templates se créent / se modifient dans l'éditeur plein écran
 // (./template), bâti sur la boîte à outils partagée avec l'éditeur manuel.
-// Le clonage depuis un lien arrive ensuite (bouton désactivé, avec la raison).
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -19,10 +22,10 @@ import { useTranslation } from "@/lib/i18n/context";
 import { Badge, Button, Card, Input, Select } from "@/components/ui";
 import { FAST_EDIT_TEMPLATES, FAST_EDIT_LIMITS } from "@/lib/fast-edit/templates";
 import { variableSlots, docHas, type TemplateDoc } from "@/lib/fast-edit/template-doc";
-import type { VariantSheet } from "@/lib/fast-edit/variants";
 import { useLoopClock } from "../videos/simple/TextOverlaySection";
 import { TemplateCardPreview } from "./TemplateCardPreview";
 import { RenderPanel, type LaunchJob } from "./RenderPanel";
+import { plural } from "./plural";
 
 type Vid = { key: string; file: File; url: string };
 /** Un template, d'où qu'il vienne : DuupFlow, perso ou bibliothèque publique. */
@@ -30,52 +33,106 @@ type Tpl = {
   id: string; name: string; doc: TemplateDoc; source: "base" | "mine" | "public";
   isPublic?: boolean; useCount?: number; mine?: boolean;
 };
-type Tab = "base" | "mine" | "public" | "clone";
+type Tab = "base" | "mine" | "public";
 type Sort = "most" | "least" | "recent";
 type Has = "hook" | "caption" | "subtitles";
 const cellKey = (v: string, t: string) => `${v}::${t}`;
 
+/** Texte d'exemple posé par l'éditeur sur un texte variable neuf. */
+const PLACEHOLDER_TEXT = "ta caption ici";
+/** Un texte variable n'est À ÉCRIRE que s'il n'a pas de texte à lui : styles
+ *  DuupFlow (texte d'exemple) ou texte laissé sur « Ta caption ici ». Un
+ *  template perso / public qui a déjà son texte s'utilise tel quel. */
+const slotRequired = (x: { source: string }, sample: string) =>
+  x.source === "base" || !sample.trim() || sample.trim().toLowerCase() === PLACEHOLDER_TEXT;
+const requiredSlots = (x: Tpl) => variableSlots(x.doc).filter((sl) => slotRequired(x, sl.sample));
+
+/* ── Réglages gardés dans le navigateur ─────────────────────────────────── */
+const STORE_KEY = "duup.fastEdit.v1";
+type Saved = {
+  tplIds: string[]; chosen: Record<string, Tpl>; cells: string[];
+  vals: Record<string, Record<string, string>>;
+  perVid: Record<string, Record<string, Record<string, string>>>;
+  perVidOn: string[]; variants: number; varyCaption: boolean; videoKeys: string[];
+};
+function readSaved(): Saved | null {
+  try { const s = JSON.parse(localStorage.getItem(STORE_KEY) ?? "null"); return s && Array.isArray(s.tplIds) ? s as Saved : null; } catch { return null; }
+}
+function writeSaved(s: Saved) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); }
+  catch {
+    // Trop lourd (templates avec images) : on garde tout sauf les templates.
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...s, chosen: {}, tplIds: [] })); } catch { /* plein : tant pis */ }
+  }
+}
+
 export default function FastEditClient() {
   const { t } = useTranslation();
   const [videos, setVideos] = useState<Vid[]>([]);
+  const [vidNotice, setVidNotice] = useState<string | null>(null);
   const [tplIds, setTplIds] = useState<string[]>([]);
   const [cells, setCells] = useState<Set<string>>(new Set());
   const [variants, setVariants] = useState(1);
   const [varyCaption, setVaryCaption] = useState(false);
-  // Textes VARIABLES par template (« Caption », « CTA »…) : appliqués sur
-  // toutes les vidéos montées avec ce template (les rushes sont bruts).
+  // Caption COMMUNE par template (texte variable → texte), et caption PAR
+  // VIDÉO (template → vidéo → texte variable → texte) quand on l'active.
   const [vals, setVals] = useState<Record<string, Record<string, string>>>({});
+  const [perVid, setPerVid] = useState<Record<string, Record<string, Record<string, string>>>>({});
+  const [perVidOn, setPerVidOn] = useState<string[]>([]);
   const setVal = (tplId: string, slot: string, v: string) => setVals((o) => ({ ...o, [tplId]: { ...o[tplId], [slot]: v } }));
-  const missingVar = (x: Tpl) => variableSlots(x.doc).some((sl) => !(vals[x.id]?.[sl.id] ?? "").trim());
+  const setVidVal = (tplId: string, vKey: string, slot: string, v: string) =>
+    setPerVid((o) => ({ ...o, [tplId]: { ...o[tplId], [vKey]: { ...o[tplId]?.[vKey], [slot]: v } } }));
+  /** Texte d'un texte variable pour une vidéo : le sien, sinon le commun. */
+  const textFor = (x: Tpl, vKey: string, slot: string) =>
+    ((perVidOn.includes(x.id) ? perVid[x.id]?.[vKey]?.[slot] : "") ?? "").trim() || (vals[x.id]?.[slot] ?? "").trim();
+  const cellMissing = (x: Tpl, vKey: string) => requiredSlots(x).some((sl) => !textFor(x, vKey, sl.id));
+
   const router = useRouter();
   const sp = useSearchParams();
   const [tab, setTab] = useState<Tab>(sp.get("tab") === "mine" ? "mine" : "base");
-  const [cloneUrl, setCloneUrl] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Libère les aperçus quand on quitte la page.
   const urls = useRef<string[]>([]);
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
+  // Une vidéo ajoutée après coup reçoit les templates déjà choisis (voir plus bas).
+  const known = useRef(new Set<string>());
+
   const addFiles = (list: FileList | null) => {
     if (!list) return;
-    const files = Array.from(list).filter((f) => f.type.startsWith("video") || /\.(mp4|mov|m4v|webm)$/i.test(f.name));
-    setVideos((prev) => {
-      const next = [...prev];
-      for (const f of files) {
-        if (next.length >= FAST_EDIT_LIMITS.videos) break;
-        const key = `${f.name}|${f.size}|${f.lastModified}`;
-        if (next.some((v) => v.key === key)) continue; // déjà ajoutée
+    const all = Array.from(list);
+    const files = all.filter((f) => f.type.startsWith("video") || /\.(mp4|mov|m4v|webm)$/i.test(f.name));
+    const ignored = all.length - files.length;
+    // Calculé AVANT la mise à jour : rien n'est écarté en silence.
+    const keys = new Set(videos.map((v) => v.key));
+    let room = FAST_EDIT_LIMITS.videos - videos.length;
+    const take: File[] = [];
+    let over = 0;
+    for (const f of files) {
+      const key = `${f.name}|${f.size}|${f.lastModified}`;
+      if (keys.has(key)) continue; // déjà ajoutée
+      if (room <= 0) { over++; continue; }
+      keys.add(key); room--; take.push(f);
+    }
+    if (take.length) {
+      setVideos((prev) => [...prev, ...take.map((f) => {
         const url = URL.createObjectURL(f);
         urls.current.push(url);
-        next.push({ key, file: f, url });
-      }
-      return next;
-    });
+        return { key: `${f.name}|${f.size}|${f.lastModified}`, file: f, url };
+      })]);
+    }
+    const msgs = [
+      ignored ? plural(t, "fastEdit.files.ignored", ignored) : "",
+      over ? plural(t, "fastEdit.files.overLimit", over, { max: FAST_EDIT_LIMITS.videos }) : "",
+    ].filter(Boolean);
+    setVidNotice(msgs.length ? msgs.join(" ") : null);
   };
   const removeVideo = (key: string) => {
     setVideos((vs) => vs.filter((v) => v.key !== key));
     setCells((c) => new Set(Array.from(c).filter((k) => !k.startsWith(`${key}::`))));
+    known.current.delete(key); // remise plus tard : ses templates se recochent
+    setVidNotice(null);
   };
 
   // ── Les 3 sources de templates ──────────────────────────────────────────
@@ -98,14 +155,19 @@ export default function FastEditClient() {
     setLoading((l) => ({ ...l, mine: true }));
     const r = await fetch("/api/fast-edit/templates?scope=mine").then((x) => x.json()).catch(() => null);
     setMine((r?.items ?? []).map((x: Parameters<typeof fromApi>[0]) => fromApi(x, "mine")));
-    if (r?.unavailable) setUnavailable(true);
+    setUnavailable(!!r?.unavailable);
     setLoading((l) => ({ ...l, mine: false }));
   };
+  // Recherche publique : seule la DERNIÈRE réponse compte (une réponse lente
+  // ne remplace jamais une plus récente).
+  const pubReq = useRef(0);
   const loadPub = async () => {
+    const n = ++pubReq.current;
     setLoading((l) => ({ ...l, pub: true }));
     const r = await fetch(`/api/fast-edit/templates?scope=public&sort=${sort}&q=${encodeURIComponent(q.trim())}`).then((x) => x.json()).catch(() => null);
+    if (n !== pubReq.current) return;
     setPub((r?.items ?? []).map((x: Parameters<typeof fromApi>[0]) => fromApi(x, "public")));
-    if (r?.unavailable) setUnavailable(true);
+    setUnavailable(!!r?.unavailable);
     setLoading((l) => ({ ...l, pub: false }));
   };
   useEffect(() => { void loadMine(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -147,13 +209,52 @@ export default function FastEditClient() {
       return n;
     });
   };
-  // Une vidéo ajoutée après coup reçoit les templates déjà choisis.
-  const known = useRef(new Set<string>());
+
+  // ── Réglages gardés au rechargement ──
+  const [hydrated, setHydrated] = useState(false);
+  const [restoredNote, setRestoredNote] = useState(false);
+  // Vidéos dont les cases ont été RETROUVÉES : rajoutées, elles reprennent
+  // leurs cases enregistrées (pas toutes cochées d'office).
+  const restoredKeys = useRef(new Set<string>());
+  useEffect(() => {
+    const s = readSaved();
+    if (s) {
+      const chosenSaved = s.chosen ?? {};
+      setTplIds(s.tplIds.filter((id) => chosenSaved[id]));
+      setChosen(chosenSaved);
+      setCells(new Set(s.cells ?? []));
+      setVals(s.vals ?? {});
+      setPerVid(s.perVid ?? {});
+      setPerVidOn(s.perVidOn ?? []);
+      setVariants(Math.min(FAST_EDIT_LIMITS.variants.max, Math.max(FAST_EDIT_LIMITS.variants.min, s.variants || 1)));
+      setVaryCaption(!!s.varyCaption);
+      (s.cells ?? []).forEach((k) => restoredKeys.current.add(k.split("::")[0]));
+      if (s.videoKeys?.length) setRestoredNote(true);
+    }
+    setHydrated(true);
+  }, []);
+  useEffect(() => {
+    if (!hydrated) return;
+    const timer = setTimeout(() => writeSaved({
+      tplIds, chosen: Object.fromEntries(tplIds.filter((id) => chosen[id]).map((id) => [id, chosen[id]])),
+      cells: Array.from(cells), vals, perVid, perVidOn, variants, varyCaption, videoKeys: videos.map((v) => v.key),
+    }), 300);
+    return () => clearTimeout(timer);
+  }, [hydrated, tplIds, chosen, cells, vals, perVid, perVidOn, variants, varyCaption, videos]);
+
   useEffect(() => {
     const fresh = videos.filter((v) => !known.current.has(v.key));
     if (!fresh.length) return;
     fresh.forEach((v) => known.current.add(v.key));
-    setCells((c) => { const n = new Set(c); fresh.forEach((v) => tplIds.forEach((id) => n.add(cellKey(v.key, id)))); return n; });
+    setRestoredNote(false);
+    setCells((c) => {
+      const n = new Set(c);
+      fresh.forEach((v) => {
+        if (restoredKeys.current.delete(v.key)) return; // cases retrouvées telles quelles
+        tplIds.forEach((id) => n.add(cellKey(v.key, id)));
+      });
+      return n;
+    });
   }, [videos, tplIds]);
 
   const toggleCell = (k: string) => setCells((c) => { const n = new Set(c); if (n.has(k)) n.delete(k); else n.add(k); return n; });
@@ -162,34 +263,12 @@ export default function FastEditClient() {
   const activeCells = Array.from(cells).filter((k) => videos.some((v) => k.startsWith(`${v.key}::`)) && tplIds.some((id) => k.endsWith(`::${id}`)));
   const edits = activeCells.length;
   const outputs = edits * variants;
-  const missingCaption = templates.some((x) => missingVar(x) && videos.some((v) => cells.has(cellKey(v.key, x.id))));
-
-  // Fiches de variantes enregistrées par template (aperçus ; aucun appel IA ici).
-  const [sheets, setSheets] = useState<Record<string, VariantSheet[]>>({});
-  const [genBusy, setGenBusy] = useState<string | null>(null);
-  const [genNote, setGenNote] = useState<string | null>(null);
-  const sheetKey = templates.map((x) => x.id).join(",");
-  useEffect(() => {
-    if (variants < 2) return;
-    for (const x of templates) {
-      if (sheets[x.id]) continue;
-      fetch(`/api/fast-edit/variants?templateId=${encodeURIComponent(x.id)}${x.source === "base" ? "&base=1" : ""}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((b) => setSheets((o) => ({ ...o, [x.id]: Array.isArray(b?.sheets) ? b.sheets : [] })))
-        .catch(() => {});
-    }
-  }, [sheetKey, variants]); // eslint-disable-line react-hooks/exhaustive-deps
-  const newVariants = async (x: Tpl) => {
-    setGenBusy(x.id); setGenNote(null);
-    const r = await fetch("/api/fast-edit/variants", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ templateId: x.id, base: x.source === "base", count: variants }),
-    }).catch(() => null);
-    const b = r ? await r.json().catch(() => null) : null;
-    setGenBusy(null);
-    if (r?.ok && Array.isArray(b?.sheets)) { setSheets((o) => ({ ...o, [x.id]: b.sheets })); if (b.note) setGenNote(b.note); }
-    else setGenNote(b?.error ?? t("fastEdit.variants.err"));
-  };
+  const missingCaption = templates.some((x) => videos.some((v) => cells.has(cellKey(v.key, x.id)) && cellMissing(x, v.key)));
+  // Templates cochés qui demandent une caption : leur bloc « Captions ».
+  const captionTpls = templates.filter((x) => requiredSlots(x).length && videos.some((v) => cells.has(cellKey(v.key, x.id))));
+  // « Varier la caption » n'a de sens qu'avec 2 variantes et une caption.
+  const anyText = templates.some((x) => variableSlots(x.doc).length > 0);
+  const varyDisabled = variants < 2 || !anyText;
 
   const clock = useLoopClock(2200) - 0.3;
 
@@ -208,7 +287,8 @@ export default function FastEditClient() {
       </div>
 
       {/* 1 · Vidéos */}
-      <Step n={1} title={t("fastEdit.s1Title")} hint={t("fastEdit.s1Hint", { max: FAST_EDIT_LIMITS.videos, sec: FAST_EDIT_LIMITS.maxSec })} right={videos.length ? <Badge variant="primary">{t("fastEdit.nVideos", { n: videos.length })}</Badge> : null}>
+      <Step n={1} title={t("fastEdit.s1Title")} hint={t("fastEdit.s1Hint", { max: FAST_EDIT_LIMITS.videos, sec: FAST_EDIT_LIMITS.maxSec })} right={videos.length ? <Badge variant="primary">{plural(t, "fastEdit.nVideos", videos.length)}</Badge> : null}>
+        {restoredNote && !videos.length && <p className="mb-3 rounded-field bg-primary/10 px-3 py-2 text-xs font-medium text-ink">{t("fastEdit.restored")}</p>}
         <button type="button" onClick={() => inputRef.current?.click()}
           onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}
           className="flex w-full flex-col items-center justify-center rounded-card border-2 border-dashed border-line bg-subtle px-6 py-8 text-center transition hover:border-primary/50">
@@ -216,6 +296,7 @@ export default function FastEditClient() {
           <span className="mt-1 text-xs text-ink-muted">{t("fastEdit.dropHint")}</span>
         </button>
         <input ref={inputRef} type="file" accept="video/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+        {vidNotice && <p className="mt-3 rounded-field bg-warning/10 px-3 py-2 text-xs font-medium text-warning">{vidNotice}</p>}
         {videos.length > 0 && (
           <div className="mt-4 divide-y divide-line rounded-card border border-line">
             {videos.map((v, i) => (
@@ -231,10 +312,10 @@ export default function FastEditClient() {
       </Step>
 
       {/* 2 · Templates */}
-      <Step n={2} title={t("fastEdit.s2Title")} hint={t("fastEdit.s2Hint")} right={tplIds.length ? <Badge variant="primary">{t("fastEdit.nTemplates", { n: tplIds.length })}</Badge> : null}>
+      <Step n={2} title={t("fastEdit.s2Title")} hint={t("fastEdit.s2Hint")} right={tplIds.length ? <Badge variant="primary">{plural(t, "fastEdit.nTemplates", tplIds.length)}</Badge> : null}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex flex-wrap rounded-control bg-subtle p-1">
-            {(["base", "mine", "public", "clone"] as const).map((k) => (
+            {(["base", "mine", "public"] as const).map((k) => (
               <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={tab === k}
                 className={`rounded-field px-3 py-1.5 text-xs font-semibold transition ${tab === k ? "bg-surface text-ink shadow-1" : "text-ink-muted hover:text-ink"}`}>
                 {t(`fastEdit.tab_${k}`)}{k === "mine" && mine.length ? ` · ${mine.length}` : ""}
@@ -244,8 +325,8 @@ export default function FastEditClient() {
           <Button variant="secondary" onClick={() => openEditor()}>＋ {t("fastEdit.create")}</Button>
         </div>
         {notice && <p className="mt-3 rounded-field bg-primary/10 px-3 py-2 text-xs font-medium text-ink">{notice}</p>}
-        {unavailable && tab !== "base" && tab !== "clone" && (
-          <p className="mt-3 rounded-field bg-warning/10 px-3 py-2 text-xs font-medium text-warning">⚠️ {t("fastEdit.errUnavailable")}</p>
+        {unavailable && tab !== "base" && (
+          <p className="mt-3 rounded-field bg-warning/10 px-3 py-2 text-xs font-medium text-warning">{t("fastEdit.errUnavailable")}</p>
         )}
 
         {tab === "base" && (
@@ -261,7 +342,7 @@ export default function FastEditClient() {
             <p className="mt-3 text-xs text-ink-muted">{t("fastEdit.mineHint")}</p>
             <Grid>
               <button type="button" onClick={() => openEditor()}
-                className="flex flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-line px-3 text-center transition hover:border-primary/50" style={{ minHeight: 260 }}>
+                className="flex min-h-64 flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-line px-3 text-center transition hover:border-primary/50">
                 <span className="grid h-10 w-10 place-items-center rounded-pill bg-primary/10 text-xl text-primary">＋</span>
                 <span className="text-xs font-semibold text-ink">{t("fastEdit.create")}</span>
               </button>
@@ -306,21 +387,10 @@ export default function FastEditClient() {
             )}
           </>
         )}
-
-        {tab === "clone" && (
-          <div className="mt-4 rounded-card border border-line bg-subtle p-4">
-            <p className="text-sm text-ink">{t("fastEdit.cloneIntro")}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Input value={cloneUrl} onChange={(e) => setCloneUrl(e.target.value)} placeholder="https://www.tiktok.com/@…/video/…" className="min-w-0 flex-1" aria-label={t("fastEdit.tab_clone")} />
-              <Button disabled title={t("fastEdit.soonStep")}>{t("fastEdit.cloneCta")}</Button>
-            </div>
-            <p className="mt-2 text-xs text-ink-muted">🚧 {t("fastEdit.soonStep")} {t("fastEdit.cloneToEditor")}</p>
-          </div>
-        )}
       </Step>
 
-      {/* 3 · Matrice */}
-      <Step n={3} title={t("fastEdit.s3Title")} hint={t("fastEdit.s3Hint")} right={edits ? <Badge variant="primary">{t("fastEdit.nEdits", { n: edits })}</Badge> : null}>
+      {/* 3 · Matrice + captions */}
+      <Step n={3} title={t("fastEdit.s3Title")} hint={t("fastEdit.s3Hint")} right={edits ? <Badge variant="primary">{plural(t, "fastEdit.nEdits", edits)}</Badge> : null}>
         {!videos.length || !templates.length ? (
           <p className="rounded-card border border-dashed border-line px-4 py-6 text-center text-sm text-ink-muted">{t("fastEdit.matrixEmpty")}</p>
         ) : (
@@ -340,7 +410,6 @@ export default function FastEditClient() {
                       </th>
                     );
                   })}
-                  <th className="w-16 px-2 py-2.5" />
                 </tr>
               </thead>
               <tbody>
@@ -350,30 +419,26 @@ export default function FastEditClient() {
                   return (
                     <tr key={v.key} className="border-t border-line">
                       <td className="sticky left-0 z-10 bg-surface px-3 py-2">
-                        <span className="flex max-w-[220px] items-center gap-2">
+                        <button type="button" onClick={() => setMany(keys, !all)} title={t("fastEdit.toggleRow")}
+                          className="flex max-w-56 items-center gap-2 text-left text-ink hover:text-primary">
                           <span className="text-xs font-semibold tabular-nums text-ink-muted">{i + 1}</span>
-                          <span className="truncate text-xs text-ink">{v.file.name}</span>
-                        </span>
+                          <span className="truncate text-xs">{v.file.name}</span>
+                        </button>
                       </td>
                       {templates.map((x) => {
                         const k = cellKey(v.key, x.id);
                         const on = cells.has(k);
-                        const warn = on && missingVar(x);
+                        const warn = on && cellMissing(x, v.key);
                         return (
                           <td key={x.id} className="px-2 py-2 text-center">
                             <button type="button" role="checkbox" aria-checked={on} onClick={() => toggleCell(k)}
-                              aria-label={`${v.file.name} × ${x.name}`}
+                              aria-label={`${v.file.name} × ${x.name}`} title={warn ? t("fastEdit.cellMissing") : undefined}
                               className={`inline-grid h-8 w-8 place-items-center rounded-field border text-sm font-bold transition ${on ? (warn ? "border-warning bg-warning/15 text-warning" : "border-primary bg-primary text-white") : "border-line bg-surface text-transparent hover:border-primary/50"}`}>
                               {warn ? "!" : "✓"}
                             </button>
                           </td>
                         );
                       })}
-                      <td className="px-2 py-2 text-right">
-                        <button type="button" onClick={() => setMany(keys, !all)} className="text-xs font-semibold text-primary hover:underline">
-                          {t(all ? "fastEdit.none" : "fastEdit.all")}
-                        </button>
-                      </td>
                     </tr>
                   );
                 })}
@@ -381,70 +446,107 @@ export default function FastEditClient() {
             </table>
           </div>
         )}
-        {missingCaption && <p className="mt-2 text-xs font-medium text-warning">⚠️ {t("fastEdit.missingCaption")}</p>}
+
+        {/* Captions des styles qui en demandent une : commune, ou une par vidéo. */}
+        {captionTpls.map((x) => {
+          const on = perVidOn.includes(x.id);
+          const slots = requiredSlots(x);
+          const vids = videos.filter((v) => cells.has(cellKey(v.key, x.id)));
+          return (
+            <div key={x.id} className="mt-4 rounded-card border border-line">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <p className="text-sm font-semibold text-ink">{t("fastEdit.captions.title", { name: x.name })}</p>
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-muted">
+                  <input type="checkbox" checked={on} className="h-4 w-4 accent-primary"
+                    onChange={(e) => setPerVidOn((l) => (e.target.checked ? [...l, x.id] : l.filter((id) => id !== x.id)))} />
+                  {t("fastEdit.captions.perVideo")}
+                </label>
+              </div>
+              <div className="space-y-2 border-t border-line px-4 py-3">
+                {!on ? (
+                  // Texte commun : il s'écrit sous le style (étape 2), où l'aperçu le montre.
+                  <p className="text-xs text-ink-muted">
+                    {slots.every((sl) => (vals[x.id]?.[sl.id] ?? "").trim())
+                      ? t("fastEdit.captions.sameSet", { text: (vals[x.id]?.[slots[0].id] ?? "").trim() })
+                      : t("fastEdit.captions.sameEmpty")}
+                  </p>
+                ) : (
+                  vids.map((v) => (
+                    <div key={v.key} className="grid items-center gap-2 sm:grid-cols-3">
+                      <span className="truncate text-xs font-medium text-ink" title={v.file.name}>{videos.indexOf(v) + 1}. {v.file.name}</span>
+                      <div className="space-y-2 sm:col-span-2">
+                        {slots.map((sl) => {
+                          const common = (vals[x.id]?.[sl.id] ?? "").trim();
+                          return (
+                            <Input key={sl.id} value={perVid[x.id]?.[v.key]?.[sl.id] ?? ""} maxLength={200}
+                              onChange={(e) => setVidVal(x.id, v.key, sl.id, e.target.value)}
+                              aria-label={`${v.file.name} — ${sl.name}`}
+                              placeholder={common ? t("fastEdit.captions.fallback", { text: common }) : t("fastEdit.yourCaptionPh")} />
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          );
+        })}
+        {missingCaption && <p className="mt-2 text-xs font-medium text-warning">{t("fastEdit.missingCaption")}</p>}
       </Step>
 
       {/* 4 · Variantes : le même template décliné visuellement (fiches IA). */}
       <Step n={4} title={t("fastEdit.s4Title")} hint={t("fastEdit.s4Hint")}>
         <div className="grid gap-3 md:grid-cols-2">
           <div className="rounded-card border border-line bg-surface px-4 py-3">
-            <p className="text-sm font-semibold text-ink">🎛️ {t("fastEdit.variantsTitle")}</p>
+            <p className="text-sm font-semibold text-ink">{t("fastEdit.variantsTitle")}</p>
             <p className="mt-0.5 text-xs leading-snug text-ink-muted">{t("fastEdit.variantsDesc")}</p>
             <div className="mt-3 inline-flex items-center gap-2">
               <Button variant="secondary" iconOnly onClick={() => setVariants((n) => Math.max(FAST_EDIT_LIMITS.variants.min, n - 1))} aria-label="−">−</Button>
               <span className="w-8 text-center text-lg font-bold tabular-nums text-ink">{variants}</span>
               <Button variant="secondary" iconOnly onClick={() => setVariants((n) => Math.min(FAST_EDIT_LIMITS.variants.max, n + 1))} aria-label="+">+</Button>
-              <span className="text-xs text-ink-muted">{t("fastEdit.perEdit")}</span>
+              <span className="text-xs text-ink-muted">{plural(t, "fastEdit.perEdit", variants)}</span>
             </div>
           </div>
-          <label className={`flex cursor-pointer items-start gap-3 rounded-card border px-4 py-3 transition ${varyCaption ? "border-primary bg-primary/10" : "border-line bg-surface hover:border-line-strong"}`}>
-            <input type="checkbox" checked={varyCaption} onChange={(e) => setVaryCaption(e.target.checked)} className="mt-1 h-4 w-4 accent-primary" />
+          <label className={`flex items-start gap-3 rounded-card border px-4 py-3 transition ${varyDisabled ? "cursor-not-allowed border-line bg-subtle opacity-60" : varyCaption ? "cursor-pointer border-primary bg-primary/10" : "cursor-pointer border-line bg-surface hover:border-line-strong"}`}>
+            <input type="checkbox" checked={varyCaption && !varyDisabled} disabled={varyDisabled} onChange={(e) => setVaryCaption(e.target.checked)} className="mt-1 h-4 w-4 accent-primary" />
             <span>
-              <span className="block text-sm font-semibold text-ink">✍️ {t("fastEdit.varyCaptionTitle")}</span>
-              <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{t("fastEdit.varyCaptionDesc")}</span>
+              <span className="block text-sm font-semibold text-ink">{t("fastEdit.varyCaptionTitle")}</span>
+              <span className="mt-0.5 block text-xs leading-snug text-ink-muted">
+                {variants < 2 ? t("fastEdit.varyNeed2") : !anyText ? t("fastEdit.varyNoText") : t("fastEdit.varyCaptionDesc")}
+              </span>
             </span>
           </label>
         </div>
-        {variants > 1 && templates.length > 0 && (
-          // Pas d'aperçu des variantes (trop de place) : une ligne par template,
-          // son état, et « Nouvelles variantes » pour en régénérer.
-          <div className="mt-4">
-            {genNote && <p className="mb-2 rounded-field bg-warning/10 px-3 py-2 text-xs font-medium text-warning">⚠️ {genNote}</p>}
-            <ul className="divide-y divide-line rounded-card border border-line">
-              {templates.map((x) => {
-                const ready = (sheets[x.id]?.length ?? 0) >= variants - 1;
-                return (
-                  <li key={x.id} className="flex items-center gap-3 px-4 py-2.5">
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{x.name}</span>
-                    <span className="hidden text-xs text-ink-muted sm:inline">{ready ? t("fastEdit.variants.ready") : t("fastEdit.variants.atLaunch")}</span>
-                    <button type="button" onClick={() => newVariants(x)} disabled={genBusy !== null}
-                      className="shrink-0 text-xs font-semibold text-primary transition hover:underline disabled:opacity-50">
-                      {genBusy === x.id ? t("fastEdit.variants.generating") : t("fastEdit.variants.regen")}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="mt-2 text-xs text-ink-muted">💾 {t("fastEdit.variants.savedHint")}</p>
-          </div>
-        )}
       </Step>
 
       {/* Barre d'action + rendu du montage en série */}
       <RenderPanel
-        edits={edits} outputs={outputs} variants={variants} varyCaption={varyCaption} blocked={missingCaption}
+        edits={edits} outputs={outputs} variants={variants} varyCaption={varyCaption && !varyDisabled} blocked={missingCaption}
         buildJobs={(): { files: File[]; jobs: LaunchJob[] } => {
           const used = videos.filter((v) => templates.some((x) => cells.has(cellKey(v.key, x.id))));
           const jobs: LaunchJob[] = [];
           used.forEach((v, vi) => templates.forEach((x) => {
             if (!cells.has(cellKey(v.key, x.id))) return;
-            jobs.push({ video: vi, videoName: v.file.name, templateId: x.id, templateName: x.name, base: x.source === "base", values: vals[x.id] ?? {} });
+            jobs.push({ video: vi, videoName: v.file.name, templateId: x.id, templateName: x.name, base: x.source === "base", values: valuesFor(x, (slot) => textFor(x, v.key, slot)) });
           }));
           return { files: used.map((v) => v.file), jobs };
         }}
       />
     </div>
   );
+}
+
+/** Textes envoyés au rendu pour une vidéo : ce qui a été écrit, sinon le
+ *  texte du template (utile à « Varier la caption », qui reformule ce texte). */
+function valuesFor(x: Tpl, typed: (slot: string) => string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const sl of variableSlots(x.doc)) {
+    const v = typed(sl.id);
+    if (v) out[sl.id] = v;
+    else if (!slotRequired(x, sl.sample)) out[sl.id] = sl.sample;
+  }
+  return out;
 }
 
 /* ── Petits éléments ───────────────────────────────────────────────────── */
@@ -490,13 +592,14 @@ function Icon({ name }: { name: CardAction["icon"] }) {
 
 /** Vignette d'un template : aperçu (vignette + textes du moteur), nom sur une
  *  ligne, actions en icônes posées sur l'aperçu (visibles au survol), et —
- *  quand il est choisi — un champ par TEXTE VARIABLE, reflété en direct. */
+ *  quand il est choisi ET qu'il demande une caption (styles DuupFlow) — le
+ *  champ de la caption commune, reflété en direct. */
 function TemplateCard({ tpl, on, onClick, clock, actions, values, onValue }: {
   tpl: Tpl; on: boolean; onClick: () => void; clock: number; actions?: CardAction[];
   values: Record<string, string>; onValue: (slot: string, v: string) => void;
 }) {
   const { t } = useTranslation();
-  const slots = variableSlots(tpl.doc);
+  const slots = requiredSlots(tpl);
   const desc = tpl.source === "base" ? t(`fastEdit.tpl.${tpl.id}_desc`) : null;
   const showUses = tpl.source === "public" || (tpl.source === "mine" && tpl.isPublic);
   return (
@@ -510,7 +613,7 @@ function TemplateCard({ tpl, on, onClick, clock, actions, values, onValue }: {
             {tpl.source === "public" && tpl.mine && <span className="shrink-0"><Badge variant="neutral">{t("fastEdit.yours")}</Badge></span>}
           </div>
           {desc && <p className="truncate text-xs text-ink-muted" title={desc}>{desc}</p>}
-          {showUses && <p className="text-xs text-ink-muted">{t("fastEdit.uses", { n: tpl.useCount ?? 0 })}</p>}
+          {showUses && <p className="text-xs text-ink-muted">{plural(t, "fastEdit.uses", tpl.useCount ?? 0)}</p>}
         </div>
       </button>
       {/* Badges et actions PAR-DESSUS l'aperçu (frères du bouton : pas de bouton dans un bouton). */}

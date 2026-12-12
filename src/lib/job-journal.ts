@@ -101,7 +101,9 @@ export class JobHandle {
     const now = Date.now();
     if (now - this.lastWrite < 5_000) return;
     this.lastWrite = now;
-    void createAdminClient().from("server_jobs").update({ delivered: this.delivered }).eq("id", this.id).then(() => {}, () => {});
+    // Seulement tant que la ligne est « running » : une écriture en retard ne
+    // doit jamais écraser le chiffre exact posé par settle() / l'interruption.
+    void createAdminClient().from("server_jobs").update({ delivered: this.delivered }).eq("id", this.id).eq("status", "running").then(() => {}, () => {});
   }
 
   /**

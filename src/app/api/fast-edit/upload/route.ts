@@ -16,7 +16,7 @@ import fsp from "fs/promises";
 import { fastEditGate } from "@/lib/fast-edit/access";
 import { fastEditPlanError } from "@/lib/fast-edit/quota";
 import { editorScopeForUser } from "@/lib/ai-editor/scope";
-import { newUpload, uploadDir, uploadPath, pendingUploads, pendingBytes, diskHasRoomFor, MAX_UPLOAD_BYTES, MAX_PENDING_UPLOADS, MAX_PENDING_BYTES, UPLOAD_CHUNK_BYTES } from "@/lib/fast-edit/uploads";
+import { newUpload, uploadDir, uploadPath, declaredSize, pendingUploads, pendingBytes, diskHasRoomFor, MAX_UPLOAD_BYTES, MAX_PENDING_UPLOADS, MAX_PENDING_BYTES, UPLOAD_CHUNK_BYTES } from "@/lib/fast-edit/uploads";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   const name = (sp.get("name") ?? "video.mp4").slice(0, 200);
   const size = Number(sp.get("size") ?? 0);
   if (!/\.(mp4|mov|webm|m4v)$/i.test(name)) return NextResponse.json({ error: "Format non pris en charge (MP4, MOV, WEBM)." }, { status: 415 });
-  if (!(size > 0)) return NextResponse.json({ error: "Vidéo vide." }, { status: 400 });
+  if (!Number.isInteger(size) || !(size > 0)) return NextResponse.json({ error: "Vidéo vide." }, { status: 400 });
   if (size > MAX_UPLOAD_BYTES) return NextResponse.json({ error: "Vidéo trop lourde (2 Go max) : compresse-la (Compresseur) puis réessaie." }, { status: 413 });
   if ((await pendingUploads(w.storeKey)) >= MAX_PENDING_UPLOADS) {
     return NextResponse.json({ error: "Trop de vidéos en attente : lance (ou recharge) ta série avant d'en envoyer d'autres." }, { status: 429 });
@@ -50,32 +50,65 @@ export async function POST(req: NextRequest) {
     console.warn(`[fast-edit/upload] disque presque plein : envoi de ${Math.round(size / 1e6)} Mo refusé`);
     return NextResponse.json({ error: "Le serveur est très chargé en ce moment : réessaie dans quelques minutes." }, { status: 507 });
   }
-  const up = newUpload(w.storeKey, name);
+  const up = newUpload(w.storeKey, name, size);
   if (!up) return NextResponse.json({ error: "Nom de fichier invalide." }, { status: 400 });
-  await fsp.mkdir(uploadDir(), { recursive: true });
   await fsp.writeFile(up.abs, "");
   return NextResponse.json({ uploadId: up.id, chunk: UPLOAD_CHUNK_BYTES });
+}
+
+/** Envois en train d'écrire un morceau : deux PUT du même envoi (réessai
+ *  réseau pendant que le premier tourne encore) ne s'écrivent jamais en même
+ *  temps — sinon le morceau serait ajouté deux fois et la vidéo corrompue. */
+const g = globalThis as unknown as { __feUploadBusy?: Set<string> };
+const busy = (g.__feUploadBusy ??= new Set<string>());
+
+/** Lit le corps EN FLUX en comptant les octets : au-delà de `max`, on coupe
+ *  tout de suite (jamais plus de `max` octets en mémoire, même si le client
+ *  n'annonce pas sa taille ou ment dessus). */
+async function readCapped(req: NextRequest, max: number): Promise<Buffer | null> {
+  const reader = req.body?.getReader();
+  if (!reader) return Buffer.alloc(0);
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) { await reader.cancel().catch(() => {}); return null; }
+    parts.push(value);
+  }
+  return Buffer.concat(parts, total);
 }
 
 export async function PUT(req: NextRequest) {
   const w = await who(req);
   if (w.error) return w.error;
   const sp = req.nextUrl.searchParams;
-  const abs = uploadPath(w.storeKey, sp.get("id"));
+  const id = sp.get("id") ?? "";
+  const abs = uploadPath(w.storeKey, id);
   if (!abs) return NextResponse.json({ error: "Envoi inconnu : recommence." }, { status: 404 });
   const offset = Number(sp.get("offset"));
-  // Morceau annoncé trop gros → refusé AVANT d'être lu.
-  if (Number(req.headers.get("content-length") ?? 0) > UPLOAD_CHUNK_BYTES) return NextResponse.json({ error: "Morceau trop gros." }, { status: 413 });
+  // Taille du morceau OBLIGATOIRE et bornée, vérifiée AVANT de lire le corps.
+  const len = Number(req.headers.get("content-length"));
+  if (!Number.isInteger(len) || len < 0) return NextResponse.json({ error: "Taille du morceau manquante." }, { status: 411 });
+  if (len > UPLOAD_CHUNK_BYTES) return NextResponse.json({ error: "Morceau trop gros." }, { status: 413 });
   let cur: number;
   try { cur = (await fsp.stat(abs)).size; } catch { return NextResponse.json({ error: "Envoi inconnu : recommence." }, { status: 404 }); }
-  // Morceaux strictement à la suite (un renvoi du même morceau est ignoré).
-  if (offset !== cur) return NextResponse.json({ error: "Morceau hors séquence.", received: cur }, { status: 409 });
-  const buf = Buffer.from(await req.arrayBuffer());
-  if (buf.length > UPLOAD_CHUNK_BYTES) return NextResponse.json({ error: "Morceau trop gros." }, { status: 413 });
-  if (cur + buf.length > MAX_UPLOAD_BYTES) {
-    await fsp.rm(abs, { force: true }).catch(() => {});
-    return NextResponse.json({ error: "Vidéo trop lourde (2 Go max)." }, { status: 413 });
+  // Morceaux strictement à la suite (un renvoi du même morceau est ignoré),
+  // et un seul morceau à la fois par envoi.
+  if (offset !== cur || busy.has(abs)) return NextResponse.json({ error: "Morceau hors séquence.", received: cur }, { status: 409 });
+  busy.add(abs);
+  try {
+    const buf = await readCapped(req, Math.min(len, UPLOAD_CHUNK_BYTES));
+    if (!buf) return NextResponse.json({ error: "Morceau trop gros." }, { status: 413 });
+    // Jamais plus que la taille annoncée à l'ouverture (celle qui a été réservée).
+    if (cur + buf.length > declaredSize(id)) {
+      await fsp.rm(abs, { force: true }).catch(() => {});
+      return NextResponse.json({ error: "La vidéo envoyée ne correspond pas à celle annoncée : recommence." }, { status: 413 });
+    }
+    await fsp.appendFile(abs, buf);
+    return NextResponse.json({ received: cur + buf.length });
+  } finally {
+    busy.delete(abs);
   }
-  await fsp.appendFile(abs, buf);
-  return NextResponse.json({ received: cur + buf.length });
 }

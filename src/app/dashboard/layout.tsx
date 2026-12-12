@@ -33,6 +33,7 @@ import { syncStripeStateIfStale } from "@/lib/billing-sync";
 import { effectivePlanForUser } from "@/lib/usage";
 import { PlanGateProvider } from "./components/PlanGate";
 import { isPaidPlan } from "@/lib/plans";
+import { canUseFastEdit } from "@/lib/fast-edit/access";
 
 export const dynamic = "force-dynamic";
 export const metadata = appMetadata;
@@ -78,6 +79,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // reste l'autorité (chaque route revérifie), on n'enferme personne à tort.
   let gatePlan = "pro";
   let gateIsGuest = false;
+  // Fast Edit (en construction) : lien direct pour les comptes autorisés.
+  let fastEditOpen = false;
 
   try {
     const supabase = await createClient();
@@ -98,6 +101,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         .single();
       gatePlan = (await effectivePlanForUser(user.id)) ?? "free";
       gateIsGuest = profile?.is_guest === true;
+      fastEditOpen = await canUseFastEdit(user).catch(() => false);
 
       if (profile?.payment_overdue) {
         overdue = {
@@ -275,7 +279,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       className="app-shell notranslate flex h-screen overflow-hidden bg-subtle text-ink"
     >
       {/* Sidebar — owns its own collapse state, brand & width animation */}
-      <Sidebar />
+      <Sidebar fastEditOpen={fastEditOpen} />
 
       {/* Main content. overflow-x-hidden: a bare overflow-y-auto promotes the
           x-axis to "auto" too, which let the whole dashboard be dragged

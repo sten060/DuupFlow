@@ -109,10 +109,14 @@ function Bar({ label, value }: { label: string; value: number }) {
   );
 }
 
+// Le conseil dépend du mode qui a produit la copie : on ne propose jamais de
+// « relancer en Variations » à quelqu'un qui y est déjà, ni d'« intensité »
+// là où ce réglage n'existe pas (duplication IA).
 const RELAUNCH = {
-  simple: { href: "/dashboard/videos/simple?intensite=strong", hint: "relaunchHint" },
-  advanced: { href: "/dashboard/videos/advanced", hint: "relaunchHintAdvanced" },
-  ai: { href: "/dashboard/videos/ai", hint: "relaunchHintAi" },
+  simple: { href: "/dashboard/videos/simple?intensite=strong", cta: "relaunch", hint: "relaunchHint" },
+  advanced: { href: "/dashboard/videos/advanced", cta: "relaunch", hint: "relaunchHintAdvanced" },
+  ai: { href: "/dashboard/videos/ai", cta: "relaunchAi", hint: "relaunchHintAi" },
+  aiVariations: { href: "/dashboard/videos/simple?intensite=strong", cta: "relaunchAiVariations", hint: "relaunchHintAiVariations" },
 } as const;
 
 export function UniquenessDetail({ score, mode = "simple" }: { score: UniquenessPublic | undefined; mode?: keyof typeof RELAUNCH }) {
@@ -166,7 +170,7 @@ export function UniquenessDetail({ score, mode = "simple" }: { score: Uniqueness
           {score.level === "red" && (
             <div className="flex flex-col gap-1.5">
               <a href={RELAUNCH[mode].href} className={buttonClasses({ fullWidth: true })}>
-                {t("dashboard.uniqueness.relaunch")}
+                {t(`dashboard.uniqueness.${RELAUNCH[mode].cta}`)}
               </a>
               <p className="text-xs text-ink-muted">{t(`dashboard.uniqueness.${RELAUNCH[mode].hint}`)}</p>
             </div>
