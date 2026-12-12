@@ -208,7 +208,12 @@ export const AI_ROLES: AiRole[] = [
     keyEnv: ["ANTHROPIC_API_KEY"],
     role: "Reformule la caption du user pour chaque variante (même sens, mots différents). C'est TOUT.",
     decides: ["Le texte reformulé des captions"],
-    neverDecides: ["Le STYLE des variantes : 10 looks dessinés à la main (variants.ts → LOOKS), choisis par le code", "La position, la taille, la police"],
+    neverDecides: [
+      "Le STYLE des variantes : 10 looks dessinés à la main (variants.ts → LOOKS), choisis par le code",
+      "Les fonds colorés : un fond PAR LIGNE, à la largeur de la ligne (jamais un grand bloc vide)",
+      "La TAILLE des zones (variants.ts → sizeScales) : ± 10 % par variante ; fond ajouté sur une zone sans fond → on réduit en priorité ; la hiérarchie des tailles du template est toujours respectée",
+      "La position et la police (police sobre de la même famille)",
+    ],
     why: "Décembre 2026 : laissée libre sur le style, l'IA faisait des variantes laides (« aucune notion du beau », Sten). Le style est donc revenu au code ; l'IA ne fait plus que ce qu'elle fait bien : réécrire du texte.",
     fallback: "Plus de tokens ou échec → captions d'origine gardées (une note le dit), les looks s'appliquent quand même.",
     cost: "≈ 200 tokens par groupe de variantes (estimation affichée avant de lancer), payé en tokens par le propriétaire.",

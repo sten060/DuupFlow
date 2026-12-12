@@ -223,6 +223,7 @@ function styleWith(s: TextStyle, el: SheetEl): TextStyle {
   const color = PALETTE[el.color];
   const out: TextStyle = {
     ...s, color, fontSize: size,
+    ...(s.wrapWidth ? { wrapWidth: Math.round(s.wrapWidth * el.scale) } : {}),
     ...(el.font ? { font: el.font } : {}),
     x: Math.round(inSafe((s.x ?? 50) + el.dx, SAFE.xMin, SAFE.xMax, s.x ?? 50) * 10) / 10,
     y: Math.round(inSafe((s.y ?? 50) + el.dy, SAFE.yMin, SAFE.yMax, s.y ?? 50) * 10) / 10,
@@ -249,6 +250,16 @@ function styleWith(s: TextStyle, el: SheetEl): TextStyle {
   return out;
 }
 
+/** Dessin d'origine gardé ; seules la police et la TAILLE de la zone changent. */
+function keptStyle(s: TextStyle, el: SheetEl): TextStyle {
+  if (el.scale === 1) return { ...s, ...(el.font ? { font: el.font } : {}) };
+  return {
+    ...s, ...(el.font ? { font: el.font } : {}),
+    fontSize: Math.round((s.fontSize ?? 62) * el.scale),
+    ...(s.wrapWidth ? { wrapWidth: Math.round(s.wrapWidth * el.scale) } : {}),
+  };
+}
+
 /** Le template décliné selon une fiche (structure, timing, images, hook intacts). */
 export function applySheet(doc: TemplateDoc, sheet: VariantSheet): TemplateDoc {
   return {
@@ -257,7 +268,7 @@ export function applySheet(doc: TemplateDoc, sheet: VariantSheet): TemplateDoc {
       if (e.kind !== "text" && e.kind !== "subtitles") return e;
       const el = sheet.els[e.id];
       if (!el) return e;
-      const style = el.keep ? { ...e.style, ...(el.font ? { font: el.font } : {}) } : styleWith(e.style, el);
+      const style = el.keep ? keptStyle(e.style, el) : styleWith(e.style, el);
       if (e.kind === "subtitles") {
         if (el.highlight) style.highlightColor = PALETTE[el.highlight];
         return { ...e, style, mode: el.subMode ?? e.mode };
@@ -316,6 +327,41 @@ export const LOOKS: Look[] = [
 /** Mot actif des sous-titres : une couleur franche par variante. */
 const SUB_HIGHLIGHTS: PaletteKey[] = ["yellow", "cyan", "green", "pink", "orange", "red", "purple", "blue", "white"];
 
+/**
+ * ── TAILLE DES ZONES DE TEXTE (règles Sten, 12/12/2026) ─────────────────────
+ * 1. Chaque variante change LÉGÈREMENT la taille des zones (± 10 % max) pour
+ *    des variantes plus distinctes.
+ * 2. Fond AJOUTÉ sur une zone qui n'en avait pas : on RÉDUIT en priorité (le
+ *    fond grossit la zone ; jamais d'agrandissement dans ce cas).
+ * 3. HIÉRARCHIE : une zone plus grande qu'une autre sur le template reste plus
+ *    grande sur la variante (si elle rétrécit, la plus petite rétrécit encore
+ *    plus) ; deux zones de même taille restent de même taille.
+ */
+const SIZE_STEPS = [0.94, 1.06, 0.9, 1.1, 0.97, 1.03] as const;
+const SIZE_MIN = 0.86, SIZE_MAX = 1.1;
+/** Réduction quand un fond est ajouté : compense le padding du fond. */
+const ADDED_BG_SHRINK = 0.92;
+
+function sizeScales(els: StyledEl[], base: number, addedBg: (e: StyledEl) => boolean): Record<string, number> {
+  const scale: Record<string, number> = {};
+  for (const e of els) {
+    const f = addedBg(e) ? Math.min(base, 1) * ADDED_BG_SHRINK : base;
+    scale[e.id] = clamp(f, SIZE_MIN, SIZE_MAX);
+  }
+  // Hiérarchie : on parcourt du plus grand au plus petit (taille d'origine).
+  const sz = (e: StyledEl) => e.style.fontSize ?? 62;
+  const sorted = [...els].sort((a, b) => sz(b) - sz(a));
+  for (let i = 1; i < sorted.length; i++) {
+    const big = sorted[i - 1], small = sorted[i];
+    const bigNew = sz(big) * scale[big.id], smallNew = sz(small) * scale[small.id];
+    if (sz(small) === sz(big)) { scale[small.id] = scale[big.id] = Math.min(scale[small.id], scale[big.id]); continue; }
+    // Plus petite à l'origine → doit rester strictement plus petite (même écart relatif au minimum).
+    if (smallNew >= bigNew) scale[small.id] = (bigNew * (sz(small) / sz(big))) / sz(small);
+  }
+  for (const k in scale) scale[k] = Math.round(scale[k] * 1000) / 1000;
+  return scale;
+}
+
 /** Polices SOBRES par famille (jamais de cartoon) ; script / serif : on garde l'originale. */
 const CLEAN_FONTS: Partial<Record<string, CaptionFont[]>> = {
   sans: ["sans", "grotesk", "geometric", "dmsans", "figtree"],
@@ -355,6 +401,8 @@ export function curatedSheets(doc: TemplateDoc, count: number, seedKey: string):
     const look = pool[(start + i) % pool.length];
     const round = Math.floor(i / pool.length); // au-delà de la liste : on change la police
     const sheet: VariantSheet = { els: {} };
+    const scales = sizeScales(els, SIZE_STEPS[(start + i) % SIZE_STEPS.length],
+      (e) => e.kind === "text" && look.text.bg !== "none" && describeEl(e).bg === "none");
     for (const e of els) {
       const orig = (e.style.font ?? "sans") as string;
       const fonts = CLEAN_FONTS[fontGroup(orig)];
@@ -365,12 +413,12 @@ export function curatedSheets(doc: TemplateDoc, count: number, seedKey: string):
         const o = describeEl(e);
         const hls = SUB_HIGHLIGHTS.filter((c) => c !== o.color && c !== o.highlight);
         sheet.els[e.id] = {
-          color: o.color, bg: o.bg, ...(o.bgColor ? { bgColor: o.bgColor } : {}), scale: 1, dx: 0, dy: 0,
+          color: o.color, bg: o.bg, ...(o.bgColor ? { bgColor: o.bgColor } : {}), scale: scales[e.id], dx: 0, dy: 0,
           highlight: hls[(start + i) % hls.length], subMode: e.mode, keep: true, ...(font ? { font } : {}),
         };
       } else {
         const t = look.text;
-        sheet.els[e.id] = { color: t.color, bg: t.bg, ...(t.bgColor ? { bgColor: t.bgColor } : {}), scale: t.bg === "none" ? 1 : 0.94, dx: 0, dy: 0, ...(font ? { font } : {}) };
+        sheet.els[e.id] = { color: t.color, bg: t.bg, ...(t.bgColor ? { bgColor: t.bgColor } : {}), scale: scales[e.id], dx: 0, dy: 0, ...(font ? { font } : {}) };
       }
     }
     out.push(sheet);
