@@ -387,38 +387,120 @@ function originalLookKey(doc: TemplateDoc): string | null {
   return hit?.key ?? null;
 }
 
+/** Tirage pseudo-aléatoire reproductible à partir d'une graine (mulberry32). */
+function rngFrom(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const shuffle = <T,>(a: readonly T[], rnd: () => number): T[] => {
+  const b = [...a];
+  for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+  return b;
+};
+
+/** Couleurs d'un texte SANS fond (lisibles grâce au contour automatique). */
+const NOBG_COLORS: PaletteKey[] = ["white", "yellow", "cyan", "green", "pink", "orange", "red"];
+/** Couples texte / fond pour un texte AVEC fond. */
+const BG_PAIRS = LOOKS.filter((l) => l.text.bg !== "none").map((l) => ({ color: l.text.color, bgColor: l.text.bgColor! }));
+
+type GroupStyle = { color: PaletteKey; bg: BgKind; bgColor?: PaletteKey };
+const gsKey = (g: GroupStyle) => `${g.color}/${g.bg}/${g.bgColor ?? "-"}`;
+
 /**
- * `count` fiches (variantes 2…N) tirées des LOOKS : toutes différentes entre
- * elles et de l'original, dans un ordre propre à chaque template.
+ * ── LES VARIANTES = LA LOGIQUE DU TEMPLATE, D'AUTRES COULEURS ──────────────
+ * Règles (Sten, 12/12/2026) — « du copié-collé tout en faisant des variantes » :
+ * 1. Les zones de texte sont regroupées par STYLE D'ORIGINE (couleur + fond).
+ *    Deux zones identiques sur le template restent identiques entre elles.
+ * 2. Template à UN seul style : un look de LOOKS pour toutes les zones (il
+ *    peut ajouter ou retirer le fond → règle de taille « fond ajouté »).
+ * 3. Template à PLUSIEURS styles : chaque groupe GARDE sa logique — une zone
+ *    sans fond reste sans fond (nouvelle couleur de texte), une zone avec fond
+ *    garde un fond de même forme (nouveau couple texte/fond) — et les groupes
+ *    restent DIFFÉRENTS entre eux (jamais la même couleur partout).
+ * 4. Aléatoire à CHAQUE lancement (graine = template + lancement), jamais
+ *    deux variantes identiques dans une série, jamais une copie de l'original.
  */
 export function curatedSheets(doc: TemplateDoc, count: number, seedKey: string): VariantSheet[] {
   const els = styledElements(doc);
   if (!els.length || count <= 0) return [];
-  const skip = originalLookKey(doc);
-  const pool = LOOKS.filter((l) => l.key !== skip);
-  const start = hashStr(seedKey) % pool.length;
+  const rnd = rngFrom(hashStr(seedKey));
+  const texts = els.filter((e) => e.kind === "text");
+
+  // Groupes par style d'origine.
+  const groups = new Map<string, { orig: GroupStyle; ids: string[] }>();
+  for (const e of texts) {
+    const o = describeEl(e);
+    const g: GroupStyle = { color: o.color, bg: o.bg, ...(o.bgColor ? { bgColor: o.bgColor } : {}) };
+    const k = gsKey(g);
+    if (!groups.has(k)) groups.set(k, { orig: g, ids: [] });
+    groups.get(k)!.ids.push(e.id);
+  }
+  const gl = [...groups.values()];
+  const origSig = gl.map((g) => gsKey(g.orig)).join("+");
+
+  /** Un tirage de styles pour tous les groupes (null si impossible à rendre distinct). */
+  const draw = (): GroupStyle[] | null => {
+    if (gl.length <= 1) {
+      const skip = originalLookKey(doc);
+      const look = shuffle(LOOKS.filter((l) => l.key !== skip), rnd)[0];
+      return gl.map(() => ({ ...look.text }));
+    }
+    const used = new Set<PaletteKey>(); // couleurs « dominantes » déjà prises (texte nu ou fond)
+    const out: GroupStyle[] = [];
+    for (const g of gl) {
+      if (g.orig.bg === "none") {
+        const c = shuffle(NOBG_COLORS, rnd).find((k) => !used.has(k));
+        if (!c) return null;
+        used.add(c); out.push({ color: c, bg: "none" });
+      } else {
+        const p = shuffle(BG_PAIRS, rnd).find((q) => !used.has(q.bgColor) && (q.color === "white" || q.color === "black" || !used.has(q.color)));
+        if (!p) return null;
+        used.add(p.bgColor); out.push({ color: p.color, bg: g.orig.bg, bgColor: p.bgColor });
+      }
+    }
+    return out;
+  };
+
+  const seen = new Set<string>([origSig]);
+  const fontStart = Math.floor(rnd() * 16);
   const out: VariantSheet[] = [];
   for (let i = 0; i < count; i++) {
-    const look = pool[(start + i) % pool.length];
-    const round = Math.floor(i / pool.length); // au-delà de la liste : on change la police
+    let pick: GroupStyle[] | null = null;
+    for (let tries = 0; tries < 40; tries++) {
+      const d = draw();
+      if (!d) continue;
+      const sig = d.map(gsKey).join("+");
+      if (!seen.has(sig) || tries === 39) { pick = d; seen.add(sig); break; }
+    }
+    pick ??= gl.map((g) => g.orig);
+    const styleOf = new Map<string, GroupStyle>();
+    gl.forEach((g, k) => g.ids.forEach((id) => styleOf.set(id, pick![k])));
+
     const sheet: VariantSheet = { els: {} };
-    const scales = sizeScales(els, SIZE_STEPS[(start + i) % SIZE_STEPS.length],
-      (e) => e.kind === "text" && look.text.bg !== "none" && describeEl(e).bg === "none");
+    const scales = sizeScales(els, SIZE_STEPS[Math.floor(rnd() * SIZE_STEPS.length)],
+      (e) => e.kind === "text" && styleOf.get(e.id)!.bg !== "none" && describeEl(e).bg === "none");
+    const hlStart = Math.floor(rnd() * SUB_HIGHLIGHTS.length);
     for (const e of els) {
       const orig = (e.style.font ?? "sans") as string;
       const fonts = CLEAN_FONTS[fontGroup(orig)];
-      const font = fonts ? fonts[(fonts.indexOf(orig as CaptionFont) + 1 + i + round) % fonts.length] : undefined;
+      const font = fonts ? fonts[(fonts.indexOf(orig as CaptionFont) + 1 + fontStart + i) % fonts.length] : undefined;
       if (e.kind === "subtitles") {
         // Sous-titres : on garde LEUR dessin (couleur, fond, mode) — seuls le
-        // mot actif et la police changent, sinon le style d'origine est cassé.
+        // mot actif, la police et la taille changent.
         const o = describeEl(e);
         const hls = SUB_HIGHLIGHTS.filter((c) => c !== o.color && c !== o.highlight);
         sheet.els[e.id] = {
           color: o.color, bg: o.bg, ...(o.bgColor ? { bgColor: o.bgColor } : {}), scale: scales[e.id], dx: 0, dy: 0,
-          highlight: hls[(start + i) % hls.length], subMode: e.mode, keep: true, ...(font ? { font } : {}),
+          highlight: hls[(hlStart + i) % hls.length], subMode: e.mode, keep: true, ...(font ? { font } : {}),
         };
       } else {
-        const t = look.text;
+        const t = styleOf.get(e.id)!;
         sheet.els[e.id] = { color: t.color, bg: t.bg, ...(t.bgColor ? { bgColor: t.bgColor } : {}), scale: scales[e.id], dx: 0, dy: 0, ...(font ? { font } : {}) };
       }
     }

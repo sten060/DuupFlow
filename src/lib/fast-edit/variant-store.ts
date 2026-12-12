@@ -70,19 +70,21 @@ export type ResolvedSheets = {
 /**
  * Les fiches d'un template pour un lot de `count` variantes :
  *   · le STYLE vient des looks dessinés à la main (curatedSheets) — aucun
- *     appel IA, aucun token, toujours les mêmes pour un même template ;
+ *     appel IA, aucun token, tirés au hasard à chaque lancement ;
  *   · « Varier la caption » : UN appel IA qui reformule les textes variables
  *     (une version par variante). Sans tokens : textes d'origine gardés.
  */
 export async function resolveSheets(opts: {
   userId: string; storeKey: string; templateId: string; doc: TemplateDoc; count: number;
   captions?: Record<string, string>;
+  /** Graine du tirage : change à chaque lancement (sinon mêmes designs). */
+  seed?: string;
   /** false = plus de tokens : aucun appel IA. */
   allowAi?: boolean;
 }): Promise<ResolvedSheets> {
   const need = Math.max(0, Math.floor(opts.count) - 1);
   if (!need) return { sheets: [], called: false, by: "looks", usage: null };
-  const sheets = curatedSheets(opts.doc, need, opts.templateId);
+  const sheets = curatedSheets(opts.doc, need, `${opts.templateId}:${opts.seed ?? Date.now()}`);
   const wantCaptions = !!opts.captions && Object.values(opts.captions).some((t) => t.trim());
   if (!wantCaptions) return { sheets, called: false, by: "looks", usage: null };
   const { rewriteCaptions } = await import("./variants-ai");

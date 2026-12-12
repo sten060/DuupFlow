@@ -318,7 +318,7 @@ async function prepareAndLaunch(o: {
         for (const [k, values] of groups) {
           // Plus de tokens (ni offerts, ni solde) : pas d'appel IA, la série part quand même.
           const allowAi = !noTokens && (await biller.allowance().catch(() => null))?.canSend !== false;
-          const r = await resolveSheets({ userId, storeKey, templateId: tid, doc, count: nVariants, captions: varyCaption ? values : undefined, allowAi });
+          const r = await resolveSheets({ userId, storeKey, templateId: tid, doc, count: nVariants, captions: varyCaption ? values : undefined, allowAi, seed: batch.id });
           if (r.usage) {
             add(total, r.usage); add(pending, r.usage);
             const due = usageCents(total) - batch.tokensCents;

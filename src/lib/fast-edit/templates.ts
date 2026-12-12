@@ -61,11 +61,12 @@ export const FAST_EDIT_LIMITS = { videos: 20, variants: { min: 1, max: 10 }, upl
 
 /* ── Tokens IA des variantes (estimation affichée avant lancement) ─────────────
  * Seule la reformulation des captions (« Varier la caption ») appelle Claude
- * (Sonnet 5.5) : 1 appel par template et par caption différente. Coût mesuré
+ * (Opus 5.5) : 1 appel par template et par caption différente. Coût mesuré
  * (12/12) : ~0,5 c de base + ~0,25 c par variante, × la marge
  * (AI_EDITOR_CHAT_MARKUP, 2 par défaut). C'est un MAXIMUM affiché. */
 export function fastEditTokenEstimateCents(calls: number, variants: number): number {
   if (calls <= 0 || variants < 2) return 0;
-  const usdPerCall = 0.005 + 0.0025 * (variants - 1);
+  // Opus 5.5 (4 $ / 20 $ par M) : ≈ 2× l'estimation Sonnet d'origine.
+  const usdPerCall = 0.01 + 0.005 * (variants - 1);
   return Math.ceil(calls * usdPerCall * 100 * 2);
 }

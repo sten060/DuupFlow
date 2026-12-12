@@ -1,7 +1,7 @@
 // src/lib/fast-edit/variants-ai.ts
 // 🤖 Rôle IA : voir src/lib/ai-registry.ts → fast-edit.captions (page admin /admin/ia).
 //
-// UN SEUL appel Claude (Sonnet 5.5) par lot : il écrit N fiches de variantes (JSON
+// UN SEUL appel Claude (Opus 5.5) par lot : il écrit N fiches de variantes (JSON
 // imposé par schéma) pour UN template, et — si « Varier la caption » est
 // coché — N reformulations des textes variables, dans le même appel. Les
 // fiches passent ensuite par sanitizeSheet (rien hors liste ne passe) puis
@@ -18,7 +18,7 @@ import {
   styledElements, describeEl, sanitizeSheet, ensureDistinct, randomSheet, type VariantSheet,
 } from "./variants";
 
-export const VARIANTS_MODEL = process.env.FAST_EDIT_VARIANTS_MODEL || "claude-sonnet-5-5";
+export const VARIANTS_MODEL = process.env.FAST_EDIT_VARIANTS_MODEL || "claude-opus-5-5"; // Opus 5.5 : décision Sten 12/12
 
 export type VariantsUsage = { model: string; input: number; output: number; cacheRead: number; cacheWrite: number; usd: number };
 /** Tarifs ($ / million de tokens) par modèle (écriture cache = 1,25 × entrée). */
@@ -148,6 +148,8 @@ export async function rewriteCaptions(captions: Record<string, string>, count: n
   try {
     const res = await client.beta.messages.create({
       model: VARIANTS_MODEL, max_tokens: 8000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default", // refus de sécurité → l'API relance sur un autre modèle
       output_config: { effort: "low", format: { type: "json_schema", schema: sch } },
       system: [{ type: "text", text: CAPTION_SYSTEM, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: `Écris ${n} variante(s). Textes d'origine (mêmes id) :\n${JSON.stringify(entries.map(([id, text]) => ({ id, text })))}` }],
