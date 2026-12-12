@@ -1,6 +1,6 @@
-// 🤖 Rôle IA : voir src/lib/ai-registry.ts → fast-edit.captions, transcription (page admin /admin/ia).
+// 🤖 Rôle IA : voir src/lib/ai-registry.ts → fast-edit.art-director, fast-edit.captions, transcription (page admin /admin/ia).
 // POST /api/fast-edit/render  (JSON)
-//   { uploads: [uploadId…], names, variants, varyCaption,
+//   { uploads: [uploadId…], names, variants, varyCaption, variantAi,
 //     jobs: [{ video, templateId, base, values, label }] }
 //   → { batchId, renders }  TOUT DE SUITE (préparation en tâche de fond)
 // GET  /api/fast-edit/render?batch=<batchId> → { status, step, projectId, jobs, notes, error }
@@ -45,6 +45,7 @@ import { resolveSheets, type ResolvedSheets } from "@/lib/fast-edit/variant-stor
 import { sampleFrames, ensureLegible, type Frames } from "@/lib/fast-edit/legibility";
 import { readJsonCapped, RENDER_BODY_MAX } from "@/lib/fast-edit/body";
 import { VARIANTS_MODEL } from "@/lib/fast-edit/variants-ai";
+import { grabFrameJpeg } from "@/lib/fast-edit/art-director";
 import { effectivePlanForUser } from "@/lib/usage";
 import { payerFor } from "@/lib/ai-editor/chat-context";
 import { turnBiller, usageCents, emptyUsage, type TurnUsage } from "@/lib/ai-editor/builtin-chat";
@@ -167,6 +168,8 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
   // Variantes VISUELLES (fiches IA) : n°1 = le template tel quel.
   const nVariants = Math.max(1, Math.min(MAX_VARIANTS, Math.floor(Number((raw as { variants?: unknown }).variants) || 1)));
   const varyCaption = (raw as { varyCaption?: unknown }).varyCaption === true;
+  // Variantes IA (directeur artistique, tokens) ou classiques (règles, gratuit).
+  const variantAi = (raw as { variantAi?: unknown }).variantAi !== false;
   if (jobs.length * nVariants > MAX_RENDERS) {
     return NextResponse.json({ error: `${MAX_RENDERS} vidéos maximum par lancement (${jobs.length} montages × ${nVariants} variantes = ${jobs.length * nVariants}) : baisse les variantes ou décoche des cases.` }, { status: 400 });
   }
@@ -218,7 +221,7 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
     status: "preparing", step: "Préparation des vidéos…", projectId: null, jobs: [], notes: [], error: null, tokensCents: 0,
   };
   BATCHES.set(batch.id, batch);
-  void prepareAndLaunch({ batch, userId: user.id, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, ledger, payerId, plan });
+  void prepareAndLaunch({ batch, userId: user.id, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, ledger, payerId, plan });
   return NextResponse.json({ batchId: batch.id, renders: nRenders });
 }
 
@@ -228,10 +231,10 @@ class PrepError extends Error {}
 /** Préparation + lancement d'une série, EN TÂCHE DE FOND (voir Batch). */
 async function prepareAndLaunch(o: {
   batch: Batch; userId: string; storeKey: string; jobs: JobIn[]; docs: Map<string, TemplateDoc>;
-  files: string[]; names: unknown[]; nVariants: number; varyCaption: boolean; ledger: Awaited<ReturnType<typeof openJob>>;
+  files: string[]; names: unknown[]; nVariants: number; varyCaption: boolean; variantAi: boolean; ledger: Awaited<ReturnType<typeof openJob>>;
   payerId: string; plan: string | null; variantsOf: Map<string, number>;
 }) {
-  const { batch, userId, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, ledger, payerId, plan } = o;
+  const { batch, userId, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, ledger, payerId, plan } = o;
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "duup_fe_"));
   // Matières déjà copiées : supprimées si le lancement échoue en route.
   const added: string[] = [];
@@ -315,10 +318,13 @@ async function prepareAndLaunch(o: {
         const groups = new Map<string, Record<string, string>>();
         for (const j of jobs) if (j.templateId === tid) groups.set(varyCaption ? valuesKey(j.values) : "", j.values);
         let first: ResolvedSheets | null = null;
+        // Directeur artistique : il regarde le milieu de la 1re vidéo de ce template.
+        const vi = jobs.find((j) => j.templateId === tid)?.video ?? -1;
+        const frame = !variantAi ? undefined : vi >= 0 && files[vi] ? await grabFrameJpeg(ffmpegBinPath(), files[vi]!, (vids[vi]?.dur ?? 1) / 2).catch(() => null) : null;
         for (const [k, values] of groups) {
           // Plus de tokens (ni offerts, ni solde) : pas d'appel IA, la série part quand même.
           const allowAi = !noTokens && (await biller.allowance().catch(() => null))?.canSend !== false;
-          const r = await resolveSheets({ userId, storeKey, templateId: tid, doc, count: nVariants, captions: varyCaption ? values : undefined, allowAi, seed: batch.id });
+          const r = await resolveSheets({ userId, storeKey, templateId: tid, doc, count: nVariants, captions: varyCaption ? values : undefined, allowAi, seed: batch.id, ...(first || frame === undefined ? {} : { frame }) });
           if (r.usage) {
             add(total, r.usage); add(pending, r.usage);
             const due = usageCents(total) - batch.tokensCents;
@@ -332,7 +338,7 @@ async function prepareAndLaunch(o: {
           const sheets = first ? first.sheets.map((s, i) => ({ ...s, captions: r.sheets[i]?.captions })) : r.sheets;
           if (!first) first = r;
           sheetsOf.set(`${tid}::${k}`, { ...r, sheets });
-          if (r.error === "tokens épuisés") notes.push("Plus de tokens IA : captions non reformulées (le style des variantes, lui, ne coûte aucun token). Recharge dans « Plan & tokens ».");
+          if (r.error === "tokens épuisés") notes.push("Plus de tokens IA : styles des variantes tirés au hasard dans les règles, captions non reformulées. Recharge dans « Plan & tokens ».");
           else if (r.error && varyCaption) notes.push("L'IA n'a pas pu reformuler certaines captions : le texte d'origine est gardé.");
         }
       }

@@ -198,6 +198,34 @@ export const AI_ROLES: AiRole[] = [
 
   /* ── Fast Edit ────────────────────────────────────────────────────────── */
   {
+    id: "fast-edit.art-director",
+    module: "Fast Edit",
+    where: "Fast Edit → Variantes > 1 + choix « Variantes IA » (badge Tokens). L'autre choix, « Variantes classiques » (Gratuit), n'appelle aucune IA",
+    status: "actif",
+    provider: "Anthropic (Claude)",
+    model: "claude-sonnet-5-5",
+    modelEnv: "FAST_EDIT_ART_MODEL",
+    keyEnv: ["ANTHROPIC_API_KEY"],
+    role: "Directeur artistique ENCADRÉ : regarde une image de la vidéo et choisit, pour chaque groupe de zones et chaque variante, un style dans un CATALOGUE FERMÉ (texte sans fond de telle couleur, ou couple fond/texte).",
+    decides: [
+      "Avec ou sans fond pour chaque groupe de zones (tout peut varier : c'est le principe d'une variante)",
+      "Les couleurs, uniquement parmi le catalogue (variants.ts → STYLE_OPTIONS) — jamais une couleur inventée",
+      "L'harmonie et la lisibilité par rapport à l'image (texte nu clair sur fond clair évité, au plus 2 couleurs vives)",
+    ],
+    neverDecides: [
+      "Les RÈGLES, vérifiées par le CODE derrière chaque choix (pickFromIds + curatedSheets) : style hors catalogue, deux groupes de même couleur dominante, doublon dans la série ou copie de l'original → choix écarté, remplacé par un tirage au hasard dans les mêmes règles",
+      "Les zones de même style sur le template restent identiques entre elles (groupes)",
+      "La forme du fond : celle du template si la zone en avait un, sinon arrondie ; UN SEUL fond par zone, ajusté au texte (aucun surplus, même avec un emoji en bout de ligne)",
+      "La TAILLE (variants.ts → sizeScales) : ± 10 % par variante ; fond ajouté sur une zone sans fond → réduite en priorité ; hiérarchie des tailles du template toujours respectée",
+      "La position et la police (police sobre de la même famille), le mot actif des sous-titres",
+      "Le hasard entre lancements : catalogue présenté dans un ordre propre au lancement + graine = template + lancement",
+    ],
+    why: "Décembre 2026 : l'IA libre faisait des variantes criardes, le pur hasard du code ne voyait pas la vidéo (couleurs incohérentes, texte illisible sur l'image). Compromis validé par Sten le 12/12 : l'IA juge l'harmonie en regardant l'image, le code garde les règles.",
+    fallback: "Plus de tokens : le choix « Variantes IA » est grisé, seules les variantes classiques (tirage au hasard dans les mêmes règles, gratuit) restent possibles. Image introuvable ou échec → même tirage, la série part quand même.",
+    cost: "≈ 1 à 3 c (100 à 300 tokens) par template et par lancement, image comprise, payé en tokens par le propriétaire (estimation affichée avant de lancer).",
+    files: ["src/lib/fast-edit/art-director.ts (directArt)", "src/lib/fast-edit/variants.ts (STYLE_OPTIONS, pickFromIds, curatedSheets)", "src/lib/fast-edit/variant-store.ts", "src/app/api/fast-edit/render/route.ts"],
+  },
+  {
     id: "fast-edit.captions",
     module: "Fast Edit",
     where: "Fast Edit → Variantes > 1 + « Varier la caption » coché",
@@ -209,17 +237,13 @@ export const AI_ROLES: AiRole[] = [
     role: "Reformule la caption du user pour chaque variante (même sens, mots différents). C'est TOUT.",
     decides: ["Le texte reformulé des captions"],
     neverDecides: [
-      "Le STYLE des variantes (variants.ts → curatedSheets) — du CODE, tiré au hasard à chaque lancement (graine = template + lancement), jamais 2 variantes identiques ni une copie de l'original",
-      "Chaque groupe de zones (même style d'origine) tire SON style au hasard : avec OU sans fond, couleur, taille — c'est ça une variante. Seule contrainte : deux groupes n'ont jamais la même couleur dominante (jamais le même style partout) ; template à un seul style → un look de LOOKS pour tout",
-      "Les fonds colorés : UN SEUL fond par zone, sans coupure entre les lignes, ajusté au texte (marges égales, aucun surplus — même avec un emoji en bout de ligne)",
-      "La TAILLE des zones (variants.ts → sizeScales) : ± 10 % par variante ; fond ajouté sur une zone sans fond → on réduit en priorité ; la hiérarchie des tailles du template est toujours respectée (une zone plus petite ne grossit jamais plus que la plus grande)",
-      "La position et la police (police sobre de la même famille)",
+      "Le STYLE des variantes : c'est le directeur artistique (fast-edit.art-director) et les règles du code",
+      "La TAILLE, la position et la police des zones",
     ],
-    why: "Décembre 2026 : laissée libre sur le style, l'IA faisait des variantes laides (« aucune notion du beau », Sten). Le style est donc des RÈGLES de code (fiables à 100 %) ; l'IA ne fait que réécrire du texte. Sonnet 5.5 suffit pour reformuler une caption (Opus testé puis écarté par Sten le 12/12 : le design n'est pas fait par l'IA, inutile de payer 2×).",
-    fallback: "Plus de tokens ou échec → captions d'origine gardées (une note le dit), les looks s'appliquent quand même.",
-    cost: "≈ 200 tokens par groupe de variantes (estimation affichée avant de lancer), payé en tokens par le propriétaire. Le style ne coûte rien.",
-    files: ["src/lib/fast-edit/variants-ai.ts (rewriteCaptions)", "src/lib/fast-edit/variant-store.ts", "src/lib/fast-edit/variants.ts (LOOKS)"],
-    next: "Si on rend un jour le style à l'IA : lui faire CHOISIR parmi les LOOKS (jamais inventer de couleurs).",
+    why: "Reformuler une caption est un travail d'écriture court : Sonnet 5.5 suffit (Opus testé puis écarté par Sten le 12/12).",
+    fallback: "Plus de tokens ou échec → captions d'origine gardées (une note le dit).",
+    cost: "≈ 200 tokens par groupe de variantes (estimation affichée avant de lancer), payé en tokens par le propriétaire.",
+    files: ["src/lib/fast-edit/variants-ai.ts (rewriteCaptions)", "src/lib/fast-edit/variant-store.ts"],
   },
 
   /* ── Images ───────────────────────────────────────────────────────────── */

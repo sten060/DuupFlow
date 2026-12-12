@@ -409,8 +409,49 @@ const NOBG_COLORS: PaletteKey[] = ["white", "yellow", "cyan", "green", "pink", "
 /** Couples texte / fond pour un texte AVEC fond. */
 const BG_PAIRS = LOOKS.filter((l) => l.text.bg !== "none").map((l) => ({ color: l.text.color, bgColor: l.text.bgColor! }));
 
-type GroupStyle = { color: PaletteKey; bg: BgKind; bgColor?: PaletteKey };
+export type GroupStyle = { color: PaletteKey; bg: BgKind; bgColor?: PaletteKey };
 const gsKey = (g: GroupStyle) => `${g.color}/${g.bg}/${g.bgColor ?? "-"}`;
+/** Couleur qui saute aux yeux : celle du texte nu, ou celle du fond. */
+const dominant = (g: GroupStyle) => (g.bg === "none" ? g.color : g.bgColor!);
+
+export type ArtGroup = { orig: GroupStyle; ids: string[] };
+/** Zones de texte regroupées par style d'origine (couleur + fond). */
+export function artGroups(doc: TemplateDoc): ArtGroup[] {
+  const groups = new Map<string, ArtGroup>();
+  for (const e of styledElements(doc)) {
+    if (e.kind !== "text") continue;
+    const o = describeEl(e);
+    const g: GroupStyle = { color: o.color, bg: o.bg, ...(o.bgColor ? { bgColor: o.bgColor } : {}) };
+    const k = gsKey(g);
+    if (!groups.has(k)) groups.set(k, { orig: g, ids: [] });
+    groups.get(k)!.ids.push(e.id);
+  }
+  return [...groups.values()];
+}
+
+/** CATALOGUE fermé des styles de zone : le directeur artistique (IA) ne
+ *  choisit QUE là-dedans — jamais de couleur inventée. */
+export const STYLE_OPTIONS: { id: string; style: GroupStyle }[] = [
+  ...NOBG_COLORS.map((c) => ({ id: `sans-fond:${c}`, style: { color: c, bg: "none" as BgKind } })),
+  ...BG_PAIRS.map((p) => ({ id: `fond:${p.bgColor}/texte:${p.color}`, style: { color: p.color, bg: "rounded" as BgKind, bgColor: p.bgColor } })),
+];
+const OPTION_BY_ID = new Map(STYLE_OPTIONS.map((o) => [o.id, o.style]));
+
+/** Convertit le choix de l'IA (un id du catalogue par groupe) en styles, en
+ *  gardant la FORME du fond d'origine. null = choix hors règles. */
+export function pickFromIds(gl: ArtGroup[], ids: unknown): GroupStyle[] | null {
+  if (!Array.isArray(ids) || ids.length !== gl.length) return null;
+  const out: GroupStyle[] = [];
+  for (const [k, id] of ids.entries()) {
+    const st = typeof id === "string" ? OPTION_BY_ID.get(id) : undefined;
+    if (!st) return null;
+    const ob = gl[k].orig.bg;
+    out.push(st.bg === "none" ? { ...st } : { ...st, bg: ob !== "none" ? ob : "rounded" });
+  }
+  // Règle : deux groupes n'ont jamais la même couleur dominante.
+  if (new Set(out.map(dominant)).size !== out.length) return null;
+  return out;
+}
 
 /**
  * ── LES VARIANTES = LA LOGIQUE DU TEMPLATE, D'AUTRES COULEURS ──────────────
@@ -427,22 +468,12 @@ const gsKey = (g: GroupStyle) => `${g.color}/${g.bg}/${g.bgColor ?? "-"}`;
  * 4. Aléatoire à CHAQUE lancement (graine = template + lancement), jamais
  *    deux variantes identiques dans une série, jamais une copie de l'original.
  */
-export function curatedSheets(doc: TemplateDoc, count: number, seedKey: string): VariantSheet[] {
+export function curatedSheets(doc: TemplateDoc, count: number, seedKey: string, picks?: (GroupStyle[] | null)[]): VariantSheet[] {
   const els = styledElements(doc);
   if (!els.length || count <= 0) return [];
   const rnd = rngFrom(hashStr(seedKey));
-  const texts = els.filter((e) => e.kind === "text");
 
-  // Groupes par style d'origine.
-  const groups = new Map<string, { orig: GroupStyle; ids: string[] }>();
-  for (const e of texts) {
-    const o = describeEl(e);
-    const g: GroupStyle = { color: o.color, bg: o.bg, ...(o.bgColor ? { bgColor: o.bgColor } : {}) };
-    const k = gsKey(g);
-    if (!groups.has(k)) groups.set(k, { orig: g, ids: [] });
-    groups.get(k)!.ids.push(e.id);
-  }
-  const gl = [...groups.values()];
+  const gl = artGroups(doc);
   const origSig = gl.map((g) => gsKey(g.orig)).join("+");
 
   /** Un tirage de styles pour tous les groupes (null si impossible à rendre distinct). */
@@ -472,8 +503,15 @@ export function curatedSheets(doc: TemplateDoc, count: number, seedKey: string):
   const fontStart = Math.floor(rnd() * 16);
   const out: VariantSheet[] = [];
   for (let i = 0; i < count; i++) {
+    // 1) Le choix du directeur artistique (IA), s'il respecte les règles.
     let pick: GroupStyle[] | null = null;
-    for (let tries = 0; tries < 40; tries++) {
+    const ai = picks?.[i];
+    if (ai && ai.length === gl.length) {
+      const sig = ai.map(gsKey).join("+");
+      if (!seen.has(sig)) { pick = ai; seen.add(sig); }
+    }
+    // 2) Sinon tirage au hasard dans les mêmes règles.
+    for (let tries = 0; !pick && tries < 40; tries++) {
       const d = draw();
       if (!d) continue;
       const sig = d.map(gsKey).join("+");

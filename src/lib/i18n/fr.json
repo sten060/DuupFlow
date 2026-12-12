@@ -3481,7 +3481,17 @@
     "s4Title": "Variantes",
     "s4Hint": "Combien de versions de chaque montage ?",
     "variantsTitle": "Faire des variantes",
-    "variantsDesc": "Le même template décliné dans des looks soignés (couleurs, fond, police sobre) : un look par variante, appliqué à tous les textes de la vidéo. Gratuit, sans tokens.",
+    "variantsDesc": "Le même template décliné en plusieurs versions (couleurs, fonds, tailles), pour poster sur plusieurs comptes sans doublon.",
+    "mode": {
+      "title": "Comment créer les variantes ?",
+      "aiTitle": "Variantes IA",
+      "aiBadge": "Tokens",
+      "aiDesc": "L'IA regarde ta vidéo et choisit les couleurs et les fonds qui vont avec, en respectant nos règles. Le plus beau rendu.",
+      "aiNoTokens": "Plus de tokens : seules les variantes classiques sont disponibles.",
+      "classicTitle": "Variantes classiques",
+      "classicBadge": "Gratuit",
+      "classicDesc": "Couleurs et fonds tirés au hasard dans nos règles (zones lisibles, tailles respectées). Sans IA, sans tokens."
+    },
     "varyCaptionTitle": "Varier la caption",
     "varyCaptionDesc": "L'IA reformule ta caption pour chaque variante, avec le même sens et le même ton.",
     "summaryEmpty": "Aucun montage sélectionné",
@@ -3715,13 +3725,14 @@
       "noText": "(templates sans texte : 1 seule version)"
     },
     "tokens": {
-      "est": "Coût de ce lancement : ≈ {tokens} tokens maximum (reformulation des captions par l'IA)",
+      "est": "Coût de ce lancement : ≈ {tokens} tokens maximum (direction artistique des variantes par l'IA, + reformulation des captions si cochée)",
       "left": "il te reste {included} tokens offerts ce mois-ci + {balance} de ton solde",
       "unlimited": "tokens illimités sur ce compte",
       "empty": "Plus de tokens IA : les captions ne seront pas reformulées (le style des variantes reste gratuit).",
       "buy": "Recharger des tokens",
       "used": "{tokens} tokens IA utilisés",
-      "free": "Coût de ce lancement : 0 token (les looks des variantes sont gratuits ; seule « Varier la caption » consomme des tokens)",
+      "free": "Coût de ce lancement : 0 token (pas de variante à créer : l'IA n'intervient pas)",
+      "freeClassic": "Coût de ce lancement : 0 token (variantes classiques, sans IA)",
       "none": "0 token disponible"
     },
     "unchecked_one": "1 vidéo n'est cochée dans aucun template ({names}) : coche-la ou retire-la pour lancer.",

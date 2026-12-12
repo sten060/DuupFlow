@@ -19,6 +19,7 @@
 import { scopedKey, setStorageScope } from "./storage-scope";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useTranslation } from "@/lib/i18n/context";
 import { Badge, Button, Card, Input, Select } from "@/components/ui";
 import { FAST_EDIT_TEMPLATES, FAST_EDIT_LIMITS } from "@/lib/fast-edit/templates";
@@ -55,7 +56,7 @@ type Saved = {
   tplIds: string[]; chosen: Record<string, Tpl>; cells: string[];
   vals: Record<string, Record<string, string>>;
   perVid: Record<string, Record<string, Record<string, string>>>;
-  perVidOn: string[]; variants: number; varyCaption: boolean; videoKeys: string[];
+  perVidOn: string[]; variants: number; varyCaption: boolean; variantMode?: "ai" | "classic"; videoKeys: string[];
 };
 function readSaved(): Saved | null {
   try { const s = JSON.parse(localStorage.getItem(scopedKey(STORE_KEY)) ?? "null"); return s && Array.isArray(s.tplIds) ? s as Saved : null; } catch { return null; }
@@ -77,6 +78,16 @@ export default function FastEditClient({ userId }: { userId: string }) {
   const [cells, setCells] = useState<Set<string>>(new Set());
   const [variants, setVariants] = useState(1);
   const [varyCaption, setVaryCaption] = useState(false);
+  // Variantes IA (directeur artistique, tokens) ou classiques (règles, gratuit).
+  const [variantMode, setVariantMode] = useState<"ai" | "classic">("ai");
+  // Solde de tokens : sans tokens, seul le mode classique est possible.
+  const [noTokens, setNoTokens] = useState(false);
+  useEffect(() => {
+    void fetch("/api/ai-dup/allowance").then((r) => r.json()).then((d) => {
+      const a = d?.allowance;
+      if (a) setNoTokens(!a.unlimited && !a.canSend);
+    }).catch(() => {});
+  }, []);
   // Caption COMMUNE par template (texte variable → texte), et caption PAR
   // VIDÉO (template → vidéo → texte variable → texte) quand on l'active.
   const [vals, setVals] = useState<Record<string, Record<string, string>>>({});
@@ -231,6 +242,7 @@ export default function FastEditClient({ userId }: { userId: string }) {
       setPerVidOn(s.perVidOn ?? []);
       setVariants(Math.min(FAST_EDIT_LIMITS.variants.max, Math.max(FAST_EDIT_LIMITS.variants.min, s.variants || 1)));
       setVaryCaption(!!s.varyCaption);
+      if (s.variantMode === "classic" || s.variantMode === "ai") setVariantMode(s.variantMode);
       (s.cells ?? []).forEach((k) => restoredKeys.current.add(k.split("::")[0]));
       if (s.videoKeys?.length) setRestoredNote(true);
     }
@@ -240,10 +252,10 @@ export default function FastEditClient({ userId }: { userId: string }) {
     if (!hydrated) return;
     const timer = setTimeout(() => writeSaved({
       tplIds, chosen: Object.fromEntries(tplIds.filter((id) => chosen[id]).map((id) => [id, chosen[id]])),
-      cells: Array.from(cells), vals, perVid, perVidOn, variants, varyCaption, videoKeys: videos.map((v) => v.key),
+      cells: Array.from(cells), vals, perVid, perVidOn, variants, varyCaption, variantMode, videoKeys: videos.map((v) => v.key),
     }), 300);
     return () => clearTimeout(timer);
-  }, [hydrated, tplIds, chosen, cells, vals, perVid, perVidOn, variants, varyCaption, videos]);
+  }, [hydrated, tplIds, chosen, cells, vals, perVid, perVidOn, variants, varyCaption, variantMode, videos]);
 
   useEffect(() => {
     const fresh = videos.filter((v) => !known.current.has(v.key));
@@ -278,7 +290,8 @@ export default function FastEditClient({ userId }: { userId: string }) {
   const captionTpls = templates.filter((x) => requiredSlots(x).length && videos.some((v) => cells.has(cellKey(v.key, x.id))));
   // « Varier la caption » n'a de sens qu'avec 2 variantes et une caption.
   const anyText = templates.some((x) => variableSlots(x.doc).length > 0);
-  const varyDisabled = variants < 2 || !anyText;
+  const varyDisabled = variants < 2 || !anyText || noTokens;
+  const aiVariants = variantMode === "ai" && !noTokens;
 
   const clock = useLoopClock(2200) - 0.3;
 
@@ -506,9 +519,10 @@ export default function FastEditClient({ userId }: { userId: string }) {
         {missingCaption && <p className="mt-2 text-xs font-medium text-warning">{t("fastEdit.missingCaption")}</p>}
       </Step>
 
-      {/* 4 · Variantes : le même template décliné visuellement (fiches IA). */}
+      {/* 4 · Variantes : combien → comment (IA / classiques) → caption. */}
       <Step n={4} title={t("fastEdit.s4Title")} hint={t("fastEdit.s4Hint")}>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="space-y-3">
+          {/* a · Combien */}
           <div className="rounded-card border border-line bg-surface px-4 py-3">
             <p className="text-sm font-semibold text-ink">{t("fastEdit.variantsTitle")}</p>
             <p className="mt-0.5 text-xs leading-snug text-ink-muted">{t("fastEdit.variantsDesc")}</p>
@@ -519,12 +533,42 @@ export default function FastEditClient({ userId }: { userId: string }) {
               <span className="text-xs text-ink-muted">{plural(t, "fastEdit.perEdit", variants)}</span>
             </div>
           </div>
+
+          {/* b · Comment : avec l'IA (tokens) ou classiques (gratuit) */}
+          {variants > 1 && (
+            <div>
+              <p className="mb-2 text-sm font-semibold text-ink">{t("fastEdit.mode.title")}</p>
+              <div className="grid gap-3 md:grid-cols-2" role="radiogroup" aria-label={t("fastEdit.mode.title")}>
+                <label className={`flex items-start gap-3 rounded-card border px-4 py-3 transition ${noTokens ? "cursor-not-allowed border-line bg-subtle opacity-70" : aiVariants ? "cursor-pointer border-primary bg-primary/10" : "cursor-pointer border-line bg-surface hover:border-line-strong"}`}>
+                  <input type="radio" name="variantMode" checked={aiVariants} disabled={noTokens} onChange={() => setVariantMode("ai")} className="mt-1 h-4 w-4 accent-primary" />
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">✨ {t("fastEdit.mode.aiTitle")} <Badge variant="primary">{t("fastEdit.mode.aiBadge")}</Badge></span>
+                    <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{t("fastEdit.mode.aiDesc")}</span>
+                    {noTokens && (
+                      <span className="mt-1.5 block text-xs font-medium text-warning">
+                        {t("fastEdit.mode.aiNoTokens")} <Link href="/dashboard/abonnement" className="font-semibold underline">{t("fastEdit.tokens.buy")}</Link>
+                      </span>
+                    )}
+                  </span>
+                </label>
+                <label className={`flex cursor-pointer items-start gap-3 rounded-card border px-4 py-3 transition ${!aiVariants ? "border-primary bg-primary/10" : "border-line bg-surface hover:border-line-strong"}`}>
+                  <input type="radio" name="variantMode" checked={!aiVariants} onChange={() => setVariantMode("classic")} className="mt-1 h-4 w-4 accent-primary" />
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">⚡ {t("fastEdit.mode.classicTitle")} <Badge variant="success">{t("fastEdit.mode.classicBadge")}</Badge></span>
+                    <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{t("fastEdit.mode.classicDesc")}</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          )}
+
+          {/* c · Option : reformuler la caption (IA, tokens) */}
           <label className={`flex items-start gap-3 rounded-card border px-4 py-3 transition ${varyDisabled ? "cursor-not-allowed border-line bg-subtle opacity-60" : varyCaption ? "cursor-pointer border-primary bg-primary/10" : "cursor-pointer border-line bg-surface hover:border-line-strong"}`}>
             <input type="checkbox" checked={varyCaption && !varyDisabled} disabled={varyDisabled} onChange={(e) => setVaryCaption(e.target.checked)} className="mt-1 h-4 w-4 accent-primary" />
             <span>
-              <span className="block text-sm font-semibold text-ink">{t("fastEdit.varyCaptionTitle")}</span>
+              <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">{t("fastEdit.varyCaptionTitle")} <Badge variant="primary">{t("fastEdit.mode.aiBadge")}</Badge></span>
               <span className="mt-0.5 block text-xs leading-snug text-ink-muted">
-                {variants < 2 ? t("fastEdit.varyNeed2") : !anyText ? t("fastEdit.varyNoText") : t("fastEdit.varyCaptionDesc")}
+                {variants < 2 ? t("fastEdit.varyNeed2") : !anyText ? t("fastEdit.varyNoText") : noTokens ? t("fastEdit.mode.aiNoTokens") : t("fastEdit.varyCaptionDesc")}
               </span>
             </span>
           </label>
@@ -533,7 +577,7 @@ export default function FastEditClient({ userId }: { userId: string }) {
 
       {/* Barre d'action + rendu du montage en série */}
       <RenderPanel
-        edits={edits} outputs={outputs} variants={variants} varyCaption={varyCaption && !varyDisabled} blocked={unchecked.length ? plural(t, "fastEdit.unchecked", unchecked.length, { names: unchecked.map((v) => v.file.name).join(", ") }) : missingCaption ? t("fastEdit.run.blocked") : null}
+        edits={edits} outputs={outputs} variants={variants} varyCaption={varyCaption && !varyDisabled} variantAi={aiVariants} blocked={unchecked.length ? plural(t, "fastEdit.unchecked", unchecked.length, { names: unchecked.map((v) => v.file.name).join(", ") }) : missingCaption ? t("fastEdit.run.blocked") : null}
         buildJobs={(): { files: File[]; jobs: LaunchJob[] } => {
           const used = videos.filter((v) => templates.some((x) => cells.has(cellKey(v.key, x.id))));
           const jobs: LaunchJob[] = [];

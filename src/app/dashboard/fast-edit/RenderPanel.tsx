@@ -98,8 +98,8 @@ function videoDuration(file: File): Promise<number> {
   });
 }
 
-export function RenderPanel({ edits, outputs, variants, varyCaption, blocked, buildJobs }: {
-  edits: number; outputs: number; variants: number; varyCaption: boolean;
+export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, blocked, buildJobs }: {
+  edits: number; outputs: number; variants: number; varyCaption: boolean; variantAi: boolean;
   /** Raison qui empêche de lancer (affichée telle quelle), ou null. */
   blocked: string | null;
   buildJobs: () => { files: File[]; jobs: LaunchJob[] };
@@ -180,7 +180,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, blocked, bu
       const r = await fetch("/api/fast-edit/render", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          uploads, names: files.map((f) => f.name), variants, varyCaption,
+          uploads, names: files.map((f) => f.name), variants, varyCaption, variantAi,
           jobs: jobs.map((j) => ({ video: j.video, templateId: j.templateId, base: j.base, values: j.values, label: `${j.templateName} · ${j.videoName.replace(/\.[a-z0-9]+$/i, "")}` })),
         }),
       }).catch(() => null);
@@ -277,12 +277,14 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, blocked, bu
     patch(b.batchId, (x) => ({ ...x, dup: { id: body.id, status: "running", progress: 0, requested: body.requested ?? ids.length, files: [] } }));
   };
 
-  // Appels IA : seulement pour « Varier la caption » (1 par template et par
-  // caption différente). Le style des variantes (looks) ne coûte rien.
+  // Appels IA : 1 directeur artistique par template à varier, + 1 par
+  // caption différente si « Varier la caption » est coché.
   let aiCalls = 0;
-  if (variants > 1 && edits && varyCaption) {
+  if (variants > 1 && edits) {
     const { jobs } = buildJobs();
-    aiCalls = new Set(jobs.filter((j) => j.textual).map((j) => j.templateId + (varyCaption ? JSON.stringify(j.values) : ""))).size;
+    const textual = jobs.filter((j) => j.textual);
+    if (variantAi) aiCalls = new Set(textual.map((j) => j.templateId)).size;
+    if (varyCaption) aiCalls += new Set(textual.map((j) => j.templateId + JSON.stringify(j.values))).size;
   }
   const estCents = fastEditTokenEstimateCents(aiCalls, variants);
   const busy = !!sending || preparing.length > 0 || runningIds.length > 0;
@@ -402,7 +404,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, blocked, bu
               // Toujours visible : coût du lancement (0 sans « Varier la caption »)
               // + ce qu'il reste au user, pour qu'il sache avant de cliquer.
               <p className="mt-1 text-xs text-ink-muted">
-                {estCents > 0 ? t("fastEdit.tokens.est", { tokens: formatTokens(estCents) }) : t("fastEdit.tokens.free")}
+                {estCents > 0 ? t("fastEdit.tokens.est", { tokens: formatTokens(estCents) }) : t(variants > 1 ? "fastEdit.tokens.freeClassic" : "fastEdit.tokens.free")}
                 {allowance && (allowance.unlimited ? <> · {t("fastEdit.tokens.unlimited")}</>
                   : allowance.canSend ? <> · {t("fastEdit.tokens.left", { included: formatTokens(allowance.includedLeftCents), balance: formatTokens(allowance.balanceCents) })}</>
                   : estCents > 0 ? <> · <span className="text-warning">{t("fastEdit.tokens.empty")}</span> <Link href="/dashboard/abonnement" className="font-semibold underline">{t("fastEdit.tokens.buy")}</Link></>

@@ -27,7 +27,7 @@ const PRICES: Record<string, { input: number; output: number; cacheRead: number;
   "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
   "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
 };
-const usdOf = (model: string, u: Omit<VariantsUsage, "usd" | "model">) => {
+export const usdOf = (model: string, u: Omit<VariantsUsage, "usd" | "model">) => {
   const p = PRICES[model] ?? PRICES["claude-sonnet-5-5"];
   return (u.input * p.input + u.output * p.output + u.cacheRead * p.cacheRead + u.cacheWrite * p.cacheWrite) / 1e6;
 };

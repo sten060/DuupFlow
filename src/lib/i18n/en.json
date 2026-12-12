@@ -3481,7 +3481,17 @@
     "s4Title": "Variants",
     "s4Hint": "How many versions of each edit?",
     "variantsTitle": "Make variants",
-    "variantsDesc": "The same template in polished looks (colors, background, clean font): one look per variant, applied to every text in the video. Free, no tokens.",
+    "variantsDesc": "The same template in several versions (colors, backgrounds, sizes), to post on several accounts without duplicates.",
+    "mode": {
+      "title": "How should variants be made?",
+      "aiTitle": "AI variants",
+      "aiBadge": "Tokens",
+      "aiDesc": "AI looks at your video and picks matching colors and backgrounds, within our rules. The best-looking result.",
+      "aiNoTokens": "No tokens left: only classic variants are available.",
+      "classicTitle": "Classic variants",
+      "classicBadge": "Free",
+      "classicDesc": "Colors and backgrounds drawn at random within our rules (readable zones, sizes kept). No AI, no tokens."
+    },
     "varyCaptionTitle": "Vary the caption",
     "varyCaptionDesc": "AI rephrases your caption for each variant, same meaning and tone.",
     "summaryEmpty": "No edit selected",
@@ -3715,13 +3725,14 @@
       "noText": "(templates without text: 1 version only)"
     },
     "tokens": {
-      "est": "Cost of this run: ≈ {tokens} tokens max (AI caption rewriting)",
+      "est": "Cost of this run: ≈ {tokens} tokens max (AI art direction of the variants, + caption rewriting if checked)",
       "left": "you have {included} free tokens left this month + {balance} in your balance",
       "unlimited": "unlimited tokens on this account",
       "empty": "No AI tokens left: captions won't be rephrased (variant styles stay free).",
       "buy": "Top up tokens",
       "used": "{tokens} AI tokens used",
-      "free": "Cost of this run: 0 tokens (variant looks are free; only \"Vary the caption\" uses tokens)",
+      "free": "Cost of this run: 0 tokens (no variant to create: no AI involved)",
+      "freeClassic": "Cost of this run: 0 tokens (classic variants, no AI)",
       "none": "0 tokens available"
     },
     "unchecked_one": "1 video isn't ticked under any template ({names}): tick it or remove it to launch.",
