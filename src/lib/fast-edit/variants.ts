@@ -354,10 +354,10 @@ function sizeScales(els: StyledEl[], base: number, addedBg: (e: StyledEl) => boo
   const sorted = [...els].sort((a, b) => sz(b) - sz(a));
   for (let i = 1; i < sorted.length; i++) {
     const big = sorted[i - 1], small = sorted[i];
-    const bigNew = sz(big) * scale[big.id], smallNew = sz(small) * scale[small.id];
     if (sz(small) === sz(big)) { scale[small.id] = scale[big.id] = Math.min(scale[small.id], scale[big.id]); continue; }
-    // Plus petite à l'origine → doit rester strictement plus petite (même écart relatif au minimum).
-    if (smallNew >= bigNew) scale[small.id] = (bigNew * (sz(small) / sz(big))) / sz(small);
+    // Plus petite à l'origine → ne grossit jamais plus que la grande : l'écart
+    // d'origine est gardé ou creusé (si la grande rétrécit, la petite aussi).
+    if (scale[small.id] > scale[big.id]) scale[small.id] = scale[big.id];
   }
   for (const k in scale) scale[k] = Math.round(scale[k] * 1000) / 1000;
   return scale;
@@ -419,10 +419,11 @@ const gsKey = (g: GroupStyle) => `${g.color}/${g.bg}/${g.bgColor ?? "-"}`;
  *    Deux zones identiques sur le template restent identiques entre elles.
  * 2. Template à UN seul style : un look de LOOKS pour toutes les zones (il
  *    peut ajouter ou retirer le fond → règle de taille « fond ajouté »).
- * 3. Template à PLUSIEURS styles : chaque groupe GARDE sa logique — une zone
- *    sans fond reste sans fond (nouvelle couleur de texte), une zone avec fond
- *    garde un fond de même forme (nouveau couple texte/fond) — et les groupes
- *    restent DIFFÉRENTS entre eux (jamais la même couleur partout).
+ * 3. Template à PLUSIEURS styles : chaque groupe tire SON style au hasard,
+ *    indépendamment des autres — AVEC ou SANS fond, couleur libre (c'est le
+ *    principe d'une variante ; Sten 12/12 : « la liste peut être avec ou
+ *    sans fond, les % aussi ») — mais les groupes restent DIFFÉRENTS entre
+ *    eux : jamais la même couleur dominante sur deux groupes.
  * 4. Aléatoire à CHAQUE lancement (graine = template + lancement), jamais
  *    deux variantes identiques dans une série, jamais une copie de l'original.
  */
@@ -454,14 +455,14 @@ export function curatedSheets(doc: TemplateDoc, count: number, seedKey: string):
     const used = new Set<PaletteKey>(); // couleurs « dominantes » déjà prises (texte nu ou fond)
     const out: GroupStyle[] = [];
     for (const g of gl) {
-      if (g.orig.bg === "none") {
+      if (rnd() < 0.5) {
         const c = shuffle(NOBG_COLORS, rnd).find((k) => !used.has(k));
         if (!c) return null;
         used.add(c); out.push({ color: c, bg: "none" });
       } else {
         const p = shuffle(BG_PAIRS, rnd).find((q) => !used.has(q.bgColor) && (q.color === "white" || q.color === "black" || !used.has(q.color)));
         if (!p) return null;
-        used.add(p.bgColor); out.push({ color: p.color, bg: g.orig.bg, bgColor: p.bgColor });
+        used.add(p.bgColor); out.push({ color: p.color, bg: g.orig.bg !== "none" ? g.orig.bg : (rnd() < 0.7 ? "rounded" : "square"), bgColor: p.bgColor });
       }
     }
     return out;

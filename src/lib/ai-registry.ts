@@ -210,9 +210,9 @@ export const AI_ROLES: AiRole[] = [
     decides: ["Le texte reformulé des captions"],
     neverDecides: [
       "Le STYLE des variantes (variants.ts → curatedSheets) — du CODE, tiré au hasard à chaque lancement (graine = template + lancement), jamais 2 variantes identiques ni une copie de l'original",
-      "La LOGIQUE du template est copiée : zones regroupées par style d'origine ; une zone sans fond reste sans fond (autre couleur), une zone avec fond garde un fond de même forme (autre couple texte/fond) ; les zones différentes restent différentes (jamais la même couleur partout) ; template à un seul style → un look de LOOKS pour tout",
+      "Chaque groupe de zones (même style d'origine) tire SON style au hasard : avec OU sans fond, couleur, taille — c'est ça une variante. Seule contrainte : deux groupes n'ont jamais la même couleur dominante (jamais le même style partout) ; template à un seul style → un look de LOOKS pour tout",
       "Les fonds colorés : UN SEUL fond par zone, sans coupure entre les lignes, ajusté au texte (marges égales, aucun surplus — même avec un emoji en bout de ligne)",
-      "La TAILLE des zones (variants.ts → sizeScales) : ± 10 % par variante ; fond ajouté sur une zone sans fond → on réduit en priorité ; la hiérarchie des tailles du template est toujours respectée",
+      "La TAILLE des zones (variants.ts → sizeScales) : ± 10 % par variante ; fond ajouté sur une zone sans fond → on réduit en priorité ; la hiérarchie des tailles du template est toujours respectée (une zone plus petite ne grossit jamais plus que la plus grande)",
       "La position et la police (police sobre de la même famille)",
     ],
     why: "Décembre 2026 : laissée libre sur le style, l'IA faisait des variantes laides (« aucune notion du beau », Sten). Le style est donc des RÈGLES de code (fiables à 100 %) ; l'IA ne fait que réécrire du texte. Sonnet 5.5 suffit pour reformuler une caption (Opus testé puis écarté par Sten le 12/12 : le design n'est pas fait par l'IA, inutile de payer 2×).",
