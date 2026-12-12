@@ -67,7 +67,23 @@ export type SubtitleConfig = {
   place: { x: number; y: number } | null;
 };
 
-export type TextOverlayConfig = { caption: CaptionConfig; subtitles: SubtitleConfig };
+/** HOOK : un EFFET VISUEL ANIMÉ d'ouverture (rideau, flash…), joué sur les
+ *  toutes premières images de la copie. Même système que les autres blocs :
+ *  « Varier les hooks » → plusieurs effets cochés, chaque copie en prend un. */
+export const HOOK_EFFECTS = ["curtain", "shutter", "wipe", "flash", "fade", "shake"] as const;
+export type HookEffect = (typeof HOOK_EFFECTS)[number];
+export type HookConfig = {
+  enabled: boolean;
+  /** Effets cochés (jamais vide). */
+  hooks: HookEffect[];
+  vary: boolean;
+};
+/** Durée de chaque effet (s) — courte : c'est un « coup » d'ouverture. */
+export const HOOK_DURATION: Record<HookEffect, number> = {
+  curtain: 0.8, shutter: 0.8, wipe: 0.6, flash: 0.5, fade: 0.7, shake: 0.6,
+};
+
+export type TextOverlayConfig = { caption: CaptionConfig; subtitles: SubtitleConfig; hook: HookConfig };
 
 export const MAX_CAPTION_CHARS = 120;
 /** Fenêtre par défaut quand on passe en « Personnalisé » (s). */
@@ -85,7 +101,8 @@ export const DEFAULT_SUBTITLES: SubtitleConfig = {
   styles: ["karaoke"], fonts: ["black"], textColors: ["#FFFFFF"], accentColors: ["#FFD60A"], positions: ["bottom"],
   place: null,
 };
-export const DEFAULT_TEXT_OVERLAY: TextOverlayConfig = { caption: DEFAULT_CAPTION, subtitles: DEFAULT_SUBTITLES };
+export const DEFAULT_HOOK: HookConfig = { enabled: false, hooks: ["curtain"], vary: false };
+export const DEFAULT_TEXT_OVERLAY: TextOverlayConfig = { caption: DEFAULT_CAPTION, subtitles: DEFAULT_SUBTITLES, hook: DEFAULT_HOOK };
 
 export type CaptionVariant = { font: TextFont; bg: TextBg; textColor: string; bgColor: string; position: TextPosition };
 export type SubtitleVariant = { style: SubtitleStyle; font: TextFont; textColor: string; accentColor: string; position: TextPosition };
@@ -104,7 +121,8 @@ export function normalizeTextOverlay(raw: unknown): TextOverlayConfig {
   let o: Partial<TextOverlayConfig> = {};
   try { o = ((typeof raw === "string" ? JSON.parse(raw) : raw) as Partial<TextOverlayConfig>) ?? {}; } catch { /* défauts */ }
   const c = (o.caption ?? {}) as Partial<CaptionConfig>, s = (o.subtitles ?? {}) as Partial<SubtitleConfig>;
-  const dc = DEFAULT_CAPTION, ds = DEFAULT_SUBTITLES;
+  const h = (o.hook ?? {}) as Partial<HookConfig>;
+  const dc = DEFAULT_CAPTION, ds = DEFAULT_SUBTITLES, dh = DEFAULT_HOOK;
   return {
     caption: {
       enabled: !!c.enabled,
@@ -130,6 +148,12 @@ export function normalizeTextOverlay(raw: unknown): TextOverlayConfig {
       accentColors: list(s.accentColors, hexOk, ds.accentColors),
       positions: list(s.positions, TEXT_POSITIONS, ds.positions),
       place: placeOf(s.place),
+    },
+    // Réglages enregistrés avant l'arrivée du hook : hook éteint par défaut.
+    hook: {
+      enabled: !!h.enabled,
+      hooks: list(h.hooks, HOOK_EFFECTS, dh.hooks),
+      vary: !!h.vary,
     },
   };
 }
@@ -158,7 +182,7 @@ export function parseTextOverlay(raw: unknown): TextOverlayConfig | null {
   const cfg = normalizeTextOverlay(raw);
   cfg.caption.text = cfg.caption.text.trim();
   if (!cfg.caption.text) cfg.caption.enabled = false;
-  return cfg.caption.enabled || cfg.subtitles.enabled ? cfg : null;
+  return cfg.caption.enabled || cfg.subtitles.enabled || cfg.hook.enabled ? cfg : null;
 }
 
 /* ── Combinaisons par copie ───────────────────────────────────────────────── */
@@ -232,6 +256,14 @@ function subtitleCombos(s: SubtitleConfig): SubtitleVariant[] {
   }
   return s.vary ? spread(out, seedOfSubs(s)) : out.slice(0, 1);
 }
+
+/** L'effet de la copie i : une seule liste à faire tourner, mélangée de façon
+ *  déterministe (mêmes tirages côté aperçu et côté serveur). */
+function hookList(h: HookConfig): HookEffect[] {
+  return h.vary ? spread(h.hooks.map((e) => ({ e })), [h.hooks]).map((x) => x.e) : h.hooks.slice(0, 1);
+}
+export const hookVariant = (h: HookConfig, i: number): HookEffect => { const all = hookList(h); return all[i % all.length]; };
+export const hookVariantCount = (h: HookConfig) => hookList(h).length;
 
 export const captionVariant = (c: CaptionConfig, i: number) => { const all = captionCombos(c); return all[i % all.length]; };
 export const subtitleVariant = (s: SubtitleConfig, i: number) => { const all = subtitleCombos(s); return all[i % all.length]; };

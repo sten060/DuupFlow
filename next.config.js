@@ -124,6 +124,9 @@ const nextConfig = {
     serverComponentsExternalPackages: [
       "@remotion/bundler",
       "@remotion/renderer",
+      // Score d'unicité : modèle CLIP (binaires natifs onnxruntime, à ne pas empaqueter).
+      "@huggingface/transformers",
+      "onnxruntime-node",
     ],
   },
 };

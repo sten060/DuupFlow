@@ -18,11 +18,27 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
-import type { EditPlan, EditSegment, EditCaption } from "@/lib/ai-editor/plan-types";
-import { CAPTION_FONTS, FONT_CATALOG, type CaptionFont } from "@/lib/ai-editor/font-catalog";
+import type { EditPlan, EditSegment, EditCaption, SegOverlay } from "@/lib/ai-editor/plan-types";
 import { usePlanGate } from "../components/PlanGate";
 import { wsParam } from "../components/WorkspaceSwitcher";
 import { Badge, Button, fieldClasses } from "@/components/ui";
+import {
+  clampN, fmt, captionDisplayText, captionForPreview, capLanes, useCaptionPngs, captionBox, wrapFromBox, clampWrap,
+} from "../components/editor-kit/core";
+import { TimelineEditor, type Row, type TimelineAction } from "../components/editor-kit/Timeline";
+import { PreviewStage, CaptionLayer, type StageItem } from "../components/editor-kit/Stage";
+import { useEditorKeys } from "../components/editor-kit/keys";
+import { toFrame, MIN_LEN } from "../components/editor-kit/timeline-model";
+/** Plan VIDÉO : le moteur ne descend pas sous 0,1 s (3 frames) — on aligne
+ *  la timeline dessus pour qu'un plan ne « ressaute » pas à l'export. Textes
+ *  et images, eux, descendent à 1 frame (MIN_LEN). */
+const MIN_SEG = 0.1;
+/** clamp tolérant : si la borne basse dépasse la haute (élément collé à la
+ *  fin), on se pose sur la haute au lieu de sortir de la vidéo. */
+const clampSafe = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(Math.min(lo, hi), v));
+import { INSTA_TEXT_STYLE } from "@/lib/fast-edit/template-doc";
+import { TextStyleFields } from "../components/editor-kit/TextStyleFields";
+import { Field, NumField, inputCls, IconBtn, SplitIcon } from "../components/editor-kit/controls";
 
 const CANVAS: Record<string, [number, number]> = { "9:16": [1080, 1920], "1:1": [1080, 1080], "16:9": [1920, 1080] };
 
@@ -43,8 +59,6 @@ type ProjectLite = {
    dans la source. Freeze : plateau (la source ne bouge plus, la timeline si).
    Rampe : approchée par la vitesse MOYENNE (l'export, lui, fait la vraie rampe). */
 type SegTiming = { dur: number; speed: number; toSrc: (local: number) => { src: number; frozen: boolean } };
-
-function clampN(v: number, lo: number, hi: number) { return Math.max(lo, Math.min(hi, v)); }
 
 function segTiming(seg: EditSegment, mat: Mat | undefined): SegTiming {
   const isImage = mat?.kind === "image";
@@ -81,27 +95,6 @@ function gradeFilter(plan: EditPlan, seg?: EditSegment): string {
   return parts.join(" ");
 }
 
-/* ── PISTES de textes : deux textes qui se chevauchent dans le temps ne sont
-   JAMAIS sur la même ligne — la timeline s'empile (façon CapCut). `lane` (choisi
-   au drag vertical) est respecté quand c'est possible, sinon on pousse vers le
-   bas ; les pistes vides sont compactées. ── */
-function capLanes(captions: EditCaption[]): { lanes: number[]; count: number } {
-  const order = captions.map((_, i) => i).sort((a, b) => (captions[a].startSec - captions[b].startSec) || (a - b));
-  const busy: Array<Array<[number, number]>> = []; // par piste : fenêtres occupées
-  const overlaps = (L: number, s: number, e: number) => (busy[L] ?? []).some(([s2, e2]) => s < e2 - 0.01 && e > s2 + 0.01);
-  const lanes = new Array<number>(captions.length).fill(0);
-  for (const i of order) {
-    const c = captions[i];
-    let L = Math.max(0, Math.floor(c.lane ?? 0));
-    while (overlaps(L, c.startSec, c.endSec)) L++;
-    lanes[i] = L;
-    (busy[L] ??= []).push([c.startSec, c.endSec]);
-  }
-  // Compacte les pistes vides (ex. tout le monde en piste 1 → redevient piste 0).
-  const used = [...new Set(lanes)].sort((a, b) => a - b);
-  const remap = new Map(used.map((l, n) => [l, n]));
-  return { lanes: lanes.map((l) => remap.get(l)!), count: Math.max(1, used.length) };
-}
 
 /* ── SCISSION à la tête de lecture ────────────────────────────────────────────
    Un texte se coupe en deux fenêtres ; les mots horodatés (karaoké) suivent
@@ -168,103 +161,6 @@ function splitSegment(seg: EditSegment, srcSplit: number, mat: Mat | undefined):
 function segEffectCount(seg: EditSegment): number {
   return (seg.blurRegions?.length ?? 0) + (seg.shakeAt?.length ?? 0) + (seg.zoomPunch ? 1 : 0)
     + (seg.speedRamp ? 1 : 0) + (seg.reverse ? 1 : 0) + (seg.freezeAt != null ? 1 : 0);
-}
-
-function fmt(t: number): string {
-  const s = Math.max(0, t);
-  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}.${Math.floor((s % 1) * 10)}`;
-}
-
-/* Texte affiché d'une caption (compteur → valeur finale, spans → concaténation). */
-function captionDisplayText(c: EditCaption): string {
-  if (c.counter) return `${c.counter.prefix ?? ""}${c.counter.to}${c.counter.suffix ?? ""}`;
-  if (Array.isArray(c.spans) && c.spans.length) return c.spans.map((s) => s.text).join(" ");
-  return c.text ?? "";
-}
-
-/* Caption → version envoyée au rasteriseur d'aperçu (statique). */
-function captionForPreview(c: EditCaption): EditCaption {
-  const out: EditCaption = { ...c };
-  if (c.counter) { out.text = captionDisplayText(c); out.counter = undefined; out.spans = undefined; }
-  return out;
-}
-
-/* Position EFFECTIVE d'une caption (centre, % du cadre) — la même règle que le
-   moteur : x explicite sinon centré ; y explicite sinon dérivé du preset. */
-function capX(c: EditCaption): number { return c.x ?? 50; }
-function capY(c: EditCaption): number { return c.y ?? (c.position === "top" ? 14 : c.position === "center" ? 50 : 82); }
-/* Taille effective (px @1080) — mêmes défauts que le panneau. */
-function capSize(c: EditCaption): number { return c.fontSize ?? (c.size === "s" ? 52 : c.size === "l" ? 92 : 70); }
-
-/* ── « Styles » du panneau texte ──────────────────────────────────────────────
-   Le moteur n'a que 3 styles de BASE (contour/fond/sticker) mais sait faire le
-   néon (glow) et l'ombre sans contour : le panneau les expose comme des styles
-   à part entière — c'est comme ça que le user les pense (cf. CapCut). */
-function captionStyleKey(c: EditCaption): string {
-  if (c.style === "sticker") return "sticker";
-  if (c.style === "box" || (typeof c.background === "string" && c.background.toLowerCase() !== "none")) return "box";
-  if (c.glow) return "neon";
-  const noStroke = String(c.strokeColor ?? "").toLowerCase() === "none" || (c.strokeWidth != null && c.strokeWidth <= 0);
-  if (noStroke && c.shadowColor) return "shadow";
-  return "outline";
-}
-function applyCaptionStyle(cc: EditCaption, key: string): void {
-  // On repart d'une base propre puis on pose UNIQUEMENT ce que le style demande.
-  cc.glow = undefined; cc.shadowColor = undefined; cc.shadowBlur = undefined; cc.shadowOffset = undefined;
-  cc.strokeColor = undefined; cc.strokeWidth = undefined;
-  if (key === "sticker") { cc.style = "sticker"; }
-  else if (key === "box") { cc.style = "box"; if (typeof cc.background !== "string" || cc.background.toLowerCase() === "none") cc.background = "#111111"; }
-  else {
-    cc.style = "outline"; cc.background = undefined;
-    if (key === "neon") { cc.glow = { color: /^#[0-9a-f]{6}$/i.test(cc.color ?? "") ? cc.color! : "#22d3ee", intensity: 0.9 }; cc.strokeColor = "none"; }
-    else if (key === "shadow") { cc.strokeColor = "none"; cc.shadowColor = "#000000"; cc.shadowBlur = 14; cc.shadowOffset = 5; }
-  }
-}
-
-/* ── Cache de PNGs de captions (rasterisés par le moteur) ─────────────────────
-   « Stale-while-revalidate » : pendant qu'on tape ou qu'on GLISSE une caption,
-   on continue d'afficher le dernier PNG servi (avec sa position d'origine `ex/ey`
-   pour que la scène puisse le décaler en CSS), et le PNG frais le remplace dès
-   qu'il arrive. Sans ça, chaque frappe faisait clignoter le texte. */
-type CapPng = { url: string | null; ex: number; ey: number; es: number };
-function useCaptionPngs(captions: EditCaption[], aspect: string): CapPng[] {
-  const cache = useRef(new Map<string, string>()); // clé JSON → objectURL ("" = en cours)
-  const lastGood = useRef(new Map<number, { url: string; ex: number; ey: number; es: number }>()); // par index de caption
-  const [, bump] = useState(0);
-  const keys = captions.map((c) => JSON.stringify({ ...captionForPreview(c), startSec: 0, endSec: 0, aspect }));
-
-  useEffect(() => {
-    let dead = false;
-    // Débounce : pendant la frappe/le drag on ne rasterise pas à chaque geste.
-    const timer = window.setTimeout(() => {
-      keys.forEach((key, i) => {
-        if (cache.current.has(key)) return;
-        cache.current.set(key, ""); // marqueur « en cours » (évite les doublons)
-        void fetch("/api/ai-editor/edit/caption", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ caption: captionForPreview(captions[i]), aspect }),
-        }).then(async (r) => {
-          if (!r.ok) throw new Error(String(r.status));
-          const url = URL.createObjectURL(await r.blob());
-          if (!dead) { cache.current.set(key, url); bump((n) => n + 1); }
-        }).catch(() => { cache.current.delete(key); });
-      });
-    }, 350);
-    return () => { dead = true; window.clearTimeout(timer); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(keys)]);
-
-  useEffect(() => {
-    const map = cache.current;
-    return () => { for (const url of map.values()) if (url) URL.revokeObjectURL(url); };
-  }, []);
-
-  return captions.map((c, i) => {
-    const url = cache.current.get(keys[i]);
-    const ex = capX(c), ey = capY(c), es = capSize(c);
-    if (url) { lastGood.current.set(i, { url, ex, ey, es }); return { url, ex, ey, es }; }
-    return lastGood.current.get(i) ?? { url: null, ex, ey, es }; // PNG périmé en attendant le frais
-  });
 }
 
 /* ════════════════════════════ COMPOSANT ════════════════════════════ */
@@ -337,7 +233,7 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
       const coalesce = coalesceKey && coalesceKey === h.lastKey && now - h.lastAt < 1500;
       h.stack = h.stack.slice(0, h.idx + 1);
       if (coalesce) h.stack[h.idx] = structuredClone(next);
-      else { h.stack.push(structuredClone(next)); h.idx++; }
+      else { h.stack.push(structuredClone(next)); h.idx++; if (h.stack.length > 150) { h.stack.shift(); h.idx--; } }
       h.lastKey = coalesceKey; h.lastAt = now;
       return next;
     });
@@ -356,8 +252,23 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
   }, []);
 
   /* ── Sélection + export + zoom timeline ── */
-  const [sel, setSel] = useState<{ kind: "segment" | "caption" | "audio"; idx: number } | null>(null);
-  const [tlZoom, setTlZoom] = useState(1); // 1 = tout le montage visible, jusqu'à ×8
+  /* Sélection MULTIPLE (timeline : Maj/⌘-clic, rectangle ; ⌘A). Ids :
+     "seg:i" · "cap:i" · "audio" · "ov:<plan>:<i>" (incrustation). Le DERNIER
+     sélectionné est celui du panneau de droite. */
+  const [selIds, setSelIds] = useState<string[]>([]);
+  type Sel = { kind: "segment" | "caption" | "audio" | "overlay"; idx: number; seg?: number };
+  const parseSel = (id: string | undefined): Sel | null => {
+    if (!id) return null;
+    if (id === "audio") return { kind: "audio", idx: 0 };
+    const [k, a, b] = id.split(":");
+    if (k === "seg") return { kind: "segment", idx: Number(a) };
+    if (k === "cap") return { kind: "caption", idx: Number(a) };
+    if (k === "ov") return { kind: "overlay", seg: Number(a), idx: Number(b) };
+    return null;
+  };
+  const idOf = (x: Sel) => (x.kind === "audio" ? "audio" : x.kind === "segment" ? `seg:${x.idx}` : x.kind === "caption" ? `cap:${x.idx}` : `ov:${x.seg}:${x.idx}`);
+  const sel = parseSel(selIds[selIds.length - 1]);
+  const setSel = useCallback((x: Sel | null) => setSelIds(x ? [idOf(x)] : []), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [exportTick, setExportTick] = useState(0); // horloge 1 s de la modale d'export (chrono)
   const [exportState, setExportState] = useState<{ jobId: string; queued: boolean; startedAt: number } | { done: string } | { error: string } | null>(null);
   const [exportLabel, setExportLabel] = useState("");
@@ -378,7 +289,6 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
 
   /* Pistes de textes (empilement sans chevauchement, façon CapCut). */
   const capLaneInfo = useMemo(() => capLanes(plan?.captions ?? []), [plan]);
-  const LANE_H = 30; // hauteur d'une piste texte (28 px de chip + 2 d'inter-piste)
 
   /* ── LECTEUR ──────────────────────────────────────────────────────────────
      Horloge maîtresse (rAF) → elle pilote tout : le plan actif, la frame des
@@ -473,191 +383,85 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
   // Le plan change (montage retouché) → l'instant courant peut dépasser la fin.
   useEffect(() => { if (clock.current.t > total) seek(total); else apply(clock.current.t, clock.current.playing); }, [total, apply, seek]);
 
+  // Après une annulation / suppression, des ids sélectionnés peuvent ne plus exister.
+  useEffect(() => {
+    if (!plan) return;
+    setSelIds((ids) => {
+      const ok = ids.filter((id) => {
+        const x = parseSel(id);
+        if (!x) return false;
+        if (x.kind === "segment") return x.idx < plan.segments.length;
+        if (x.kind === "caption") return x.idx < (plan.captions?.length ?? 0);
+        if (x.kind === "audio") return !!plan.audio;
+        return !!plan.segments[x.seg!]?.overlays?.[x.idx];
+      });
+      return ok.length === ids.length ? ids : ok;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan]);
+
   /* Captions rasterisées par le moteur (pixel-perfect). */
   const captionPngs = useCaptionPngs(plan?.captions ?? [], aspect);
 
-  /* ── DRAG d'un texte SUR LA VIDÉO : on attrape la poignée et on pose x/y en %
-     du cadre. Le PNG suit en CSS (voir le rendu), le moteur re-rasterise en
-     débounce. React réutilise le même nœud DOM pendant le drag → la capture de
-     pointeur et les listeners survivent aux re-rendus. */
-  const startStageDrag = useCallback((e: React.PointerEvent<HTMLDivElement>, i: number) => {
-    e.stopPropagation();
-    e.preventDefault();
-    setSel({ kind: "caption", idx: i });
-    const stage = stageRef.current;
-    const c = plan?.captions?.[i];
-    if (!stage || !c) return;
-    const rect = stage.getBoundingClientRect();
-    const o = { x: e.clientX, y: e.clientY, cx: capX(c), cy: capY(c) };
-    const el = e.currentTarget;
-    el.setPointerCapture(e.pointerId);
-    const onMove = (ev: PointerEvent) => {
-      ev.stopPropagation(); // sinon l'événement remonte et déclenche d'autres zones
-      const nx = clampN(o.cx + ((ev.clientX - o.x) / rect.width) * 100, 2, 98);
-      const ny = clampN(o.cy + ((ev.clientY - o.y) / rect.height) * 100, 4, 96);
+  /* ── TIMELINE : les gestes arrivent en ACTIONS (appliquées au relâchement →
+     un geste = une seule annulation). La piste des plans est SÉQUENTIELLE
+     (pas de trous) : glisser un plan change son ORDRE, tirer un bord rogne
+     l'entrée/la sortie DANS LA SOURCE (1 s de timeline = speed s de rush). */
+  const onTimelineAction = useCallback((a: TimelineAction): string | null => {
+    if (!plan) return null;
+    if (a.kind === "reorder") {
+      const from = Number(a.id.split(":")[1]);
+      mutate((d) => { const [x] = d.segments.splice(from, 1); d.segments.splice(a.toIndex, 0, x); });
+      setSelIds([`seg:${a.toIndex}`]);
+      return null;
+    }
+    if (a.kind === "trim") {
+      if (a.id === "audio") {
+        mutate((d) => { if (d.audio) d.audio.endSec = a.value >= total - 0.05 ? undefined : toFrame(a.value); });
+        return null;
+      }
+      const [k, n] = a.id.split(":"); const i = Number(n);
+      if (k === "cap") {
+        mutate((d) => { const c = d.captions?.[i]; if (!c) return; if (a.edge === "start") c.startSec = toFrame(clampSafe(a.value, 0, c.endSec - MIN_LEN)); else c.endSec = toFrame(clampSafe(a.value, c.startSec + MIN_LEN, total)); });
+        return null;
+      }
+      const seg = plan.segments[i];
+      const mat = seg && mats.get(seg.materialId);
+      if (!seg) return null;
+      const isImage = mat?.kind === "image";
+      const sp = isImage ? 1 : timings[i].speed;
+      const s0 = seg.startSec ?? 0;
+      const s1 = seg.endSec ?? (isImage ? s0 + 3 : mat?.analysis?.durationSec ?? s0 + 3);
       mutate((d) => {
-        const cc = d.captions?.[i];
-        if (cc) { cc.x = Math.round(nx * 10) / 10; cc.y = Math.round(ny * 10) / 10; }
-      }, `capxy${i}`);
-    };
-    const onUp = () => { el.removeEventListener("pointermove", onMove); el.removeEventListener("pointerup", onUp); };
-    el.addEventListener("pointermove", onMove);
-    el.addEventListener("pointerup", onUp);
-  }, [plan, mutate]);
-
-  /* ── DRAG d'un bloc texte SUR LA TIMELINE : le corps déplace le bloc dans le
-     temps, les bords (9 px) rognent début/fin. Un simple clic (< 4 px de
-     mouvement) reste une sélection + seek, comme avant. */
-  const startCapTimelineDrag = useCallback((e: React.PointerEvent<HTMLButtonElement>, i: number) => {
-    e.stopPropagation();
-    const c = plan?.captions?.[i];
-    const el = e.currentTarget;
-    const row = el.parentElement;
-    if (!c || !row) return;
-    const rowW = row.getBoundingClientRect().width;
-    const r = el.getBoundingClientRect();
-    const mode = e.clientX - r.left < 9 ? "start" : r.right - e.clientX < 9 ? "end" : "move";
-    // Piste de départ + nb de pistes AU DÉBUT du drag (glisser verticalement =
-    // changer de piste ; une piste de plus que l'existant est autorisée).
-    const lanesNow = capLanes(plan?.captions ?? []);
-    const o = { x: e.clientX, y: e.clientY, start: c.startSec, end: c.endSec, lane: lanesNow.lanes[i] ?? 0, laneMax: lanesNow.count };
-    let moved = false;
-    el.setPointerCapture(e.pointerId);
-    const onMove = (ev: PointerEvent) => {
-      ev.stopPropagation(); // sinon le fond de la timeline scrubbe pendant le drag du bloc
-      if (Math.abs(ev.clientX - o.x) > 4 || Math.abs(ev.clientY - o.y) > 8) moved = true;
-      if (!moved || rowW === 0) return;
-      const dt = ((ev.clientX - o.x) / rowW) * total;
-      const nLane = clampN(o.lane + Math.round((ev.clientY - o.y) / 30), 0, o.laneMax);
-      mutate((d) => {
-        const cc = d.captions?.[i];
-        if (!cc) return;
-        const round = (v: number) => Math.round(v * 20) / 20; // pas de 0,05 s
-        if (mode === "move") {
-          const dur = o.end - o.start;
-          cc.startSec = round(clampN(o.start + dt, 0, Math.max(0, total - dur)));
-          cc.endSec = round(cc.startSec + dur);
-          cc.lane = nLane; // capLanes repousse automatiquement en cas de chevauchement
-        } else if (mode === "start") {
-          cc.startSec = round(clampN(o.start + dt, 0, o.end - 0.2));
-        } else {
-          cc.endSec = round(clampN(o.end + dt, o.start + 0.2, total));
-        }
-      }, `captl${i}`);
-    };
-    const onUp = () => {
-      el.removeEventListener("pointermove", onMove);
-      el.removeEventListener("pointerup", onUp);
-      // Clic sans mouvement = sélection + seek au début du texte (comportement d'avant).
-      if (!moved) { setSel({ kind: "caption", idx: i }); seek((plan?.captions?.[i]?.startSec ?? 0) + 0.01); }
-      else setSel({ kind: "caption", idx: i });
-    };
-    el.addEventListener("pointermove", onMove);
-    el.addEventListener("pointerup", onUp);
-  }, [plan, mutate, total, seek]);
-
-  /* ── ROGNAGE d'un PLAN sur la timeline : les bords (9 px) tirent l'entrée/la
-     sortie DANS LA SOURCE (converti par la vitesse : 1 s de timeline = speed s
-     de rush). Le corps reste un clic = sélection + seek — déplacer un plan se
-     fait par « Avancer/Reculer » (réordonner ≠ glisser, sur une timeline sans trous). */
-  const startSegTimelineDrag = useCallback((e: React.PointerEvent<HTMLButtonElement>, i: number) => {
-    e.stopPropagation();
-    const seg = plan?.segments?.[i];
-    const el = e.currentTarget;
-    const row = el.parentElement;
-    if (!seg || !row) return;
-    const mat = mats.get(seg.materialId);
-    const isImage = mat?.kind === "image";
-    const rowW = row.getBoundingClientRect().width;
-    const r = el.getBoundingClientRect();
-    const mode = e.clientX - r.left < 9 ? "start" : r.right - e.clientX < 9 ? "end" : "select";
-    const speed = timings[i]?.speed ?? 1;
-    const o = { x: e.clientX, start: seg.startSec ?? 0, end: seg.endSec ?? (isImage ? (seg.startSec ?? 0) + 3 : mat?.analysis?.durationSec ?? 3) };
-    let moved = false;
-    el.setPointerCapture(e.pointerId);
-    const onMove = (ev: PointerEvent) => {
-      ev.stopPropagation();
-      if (Math.abs(ev.clientX - o.x) > 4) moved = true;
-      if (!moved || mode === "select" || rowW === 0) return;
-      const ds = ((ev.clientX - o.x) / rowW) * total * (isImage ? 1 : speed); // s SOURCE
-      mutate((d) => {
-        const s = d.segments[i];
-        if (!s) return;
-        const round = (v: number) => Math.round(v * 20) / 20;
-        if (mode === "start") s.startSec = round(clampN(o.start + ds, 0, o.end - 0.2));
+        const sg = d.segments[i];
+        if (a.edge === "start") sg.startSec = toFrame(clampN(s0 + (a.value - starts[i]) * sp, 0, s1 - MIN_SEG * sp));
         else {
           const maxEnd = !isImage && mat?.analysis?.durationSec != null ? mat.analysis.durationSec : Number.POSITIVE_INFINITY;
-          s.endSec = round(clampN(o.end + ds, o.start + 0.2, maxEnd));
+          sg.endSec = toFrame(clampN(s1 + (a.value - (starts[i] + timings[i].dur)) * sp, s0 + MIN_SEG * sp, maxEnd));
         }
-      }, `segtl${i}`);
-    };
-    const onUp = () => {
-      el.removeEventListener("pointermove", onMove);
-      el.removeEventListener("pointerup", onUp);
-      setSel({ kind: "segment", idx: i });
-      if (mode === "select" || !moved) seek(starts[i] + 0.01);
-    };
-    el.addEventListener("pointermove", onMove);
-    el.addEventListener("pointerup", onUp);
-  }, [plan, mats, timings, total, starts, mutate, seek]);
-
-  /* ── ROGNAGE de la MUSIQUE : le bord droit du bloc fixe audio.endSec (silence
-     ensuite). Tiré jusqu'au bout = la limite disparaît (musique entière). */
-  const startMusicDrag = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    const el = e.currentTarget;
-    const row = el.parentElement;
-    if (!plan?.audio || !row) return;
-    const rowW = row.getBoundingClientRect().width;
-    const r = el.getBoundingClientRect();
-    const mode = r.right - e.clientX < 9 ? "end" : "select";
-    const o = { x: e.clientX, end: plan.audio.endSec ?? total };
-    let moved = false;
-    el.setPointerCapture(e.pointerId);
-    const onMove = (ev: PointerEvent) => {
-      ev.stopPropagation();
-      if (Math.abs(ev.clientX - o.x) > 4) moved = true;
-      if (!moved || mode === "select" || rowW === 0) return;
-      const nEnd = clampN(o.end + ((ev.clientX - o.x) / rowW) * total, 1, total);
-      mutate((d) => {
-        if (!d.audio) return;
-        d.audio.endSec = nEnd >= total - 0.05 ? undefined : Math.round(nEnd * 20) / 20;
-      }, "audiotl");
-    };
-    const onUp = () => {
-      el.removeEventListener("pointermove", onMove);
-      el.removeEventListener("pointerup", onUp);
-      setSel({ kind: "audio", idx: 0 });
-    };
-    el.addEventListener("pointermove", onMove);
-    el.addEventListener("pointerup", onUp);
-  }, [plan, total, mutate]);
-
-  /* ── REDIMENSIONNER un texte SUR LA VIDÉO : la pastille en bas-droite de la
-     poignée (caption sélectionnée) se tire vers l'extérieur pour agrandir. Le
-     PNG périmé est mis à l'échelle en CSS en attendant le rendu frais. */
-  const startStageResize = useCallback((e: React.PointerEvent<HTMLSpanElement>, i: number) => {
-    e.stopPropagation();
-    e.preventDefault();
-    const c = plan?.captions?.[i];
-    const stage = stageRef.current;
-    if (!c || !stage) return;
-    const rect = stage.getBoundingClientRect();
-    const o = { x: e.clientX, y: e.clientY, size: capSize(c) };
-    const el = e.currentTarget;
-    el.setPointerCapture(e.pointerId);
-    const onMove = (ev: PointerEvent) => {
-      ev.stopPropagation();
-      const k = 1 + (ev.clientX - o.x + (ev.clientY - o.y)) / (rect.width * 1.1);
-      mutate((d) => {
-        const cc = d.captions?.[i];
-        if (cc) cc.fontSize = Math.round(clampN(o.size * k, 20, 200));
-      }, `capsz${i}`);
-    };
-    const onUp = () => { el.removeEventListener("pointermove", onMove); el.removeEventListener("pointerup", onUp); };
-    el.addEventListener("pointermove", onMove);
-    el.addEventListener("pointerup", onUp);
-  }, [plan, mutate]);
+      });
+      return null;
+    }
+    // Déplacement de textes (seuls les textes sont libres dans le temps).
+    const caps = a.ids.map((id) => Number(id.split(":")[1]));
+    const list = plan.captions ?? [];
+    if (caps.some((i) => (list[i]?.endSec ?? 0) + a.delta > total + 0.01)) return t("editorKit.errPastEnd");
+    const lanes = capLanes(list);
+    mutate((d) => {
+      // Les numéros de piste AFFICHÉS sont compactés : on les réécrit d'abord
+      // sur tous les textes pour que « piste n » veuille dire la même chose
+      // pour le texte déplacé et pour les autres.
+      if (a.toLane != null) (d.captions ?? []).forEach((c, n) => { c.lane = lanes.lanes[n]; });
+      for (const i of caps) {
+        const c = d.captions?.[i];
+        if (!c) continue;
+        c.startSec = toFrame(Math.max(0, c.startSec + a.delta));
+        c.endSec = toFrame(c.endSec + a.delta);
+        if (a.toLane != null) c.lane = a.toLane === "new" ? lanes.count : a.toLane;
+      }
+    });
+    return null;
+  }, [plan, mats, timings, starts, total, mutate, t]);
 
   /* ── SCINDER / ROGNER à la tête de lecture (barre d'outils de la timeline).
      keep: "both" = scinder · "left"/"right" = la partie qu'on GARDE. */
@@ -698,13 +502,24 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
     return { split: false, left: tNow > 0.5, right: false }; // musique : borner seulement
   }, [plan, sel, tNow, starts, timings, segAt]);
 
-  /** Supprime l'élément sélectionné (bouton corbeille + touche Suppr). */
+  /** Supprime la sélection (bouton corbeille + touche Suppr) — plusieurs
+   *  éléments d'un coup. Le montage garde toujours au moins un plan. */
   const deleteSelection = useCallback(() => {
-    if (!plan || !sel) return;
-    if (sel.kind === "caption") { mutate((d) => { d.captions?.splice(sel.idx, 1); }); setSel(null); }
-    else if (sel.kind === "segment" && plan.segments.length > 1) { mutate((d) => { d.segments.splice(sel.idx, 1); }); setSel(null); }
-    else if (sel.kind === "audio") { mutate((d) => { d.audio = undefined; }); setSel(null); }
-  }, [plan, sel, mutate]);
+    if (!plan || !selIds.length) return;
+    const all = selIds.map(parseSel).filter((x): x is Sel => !!x);
+    const caps = all.filter((x) => x.kind === "caption").map((x) => x.idx).sort((a, b) => b - a);
+    let segs = all.filter((x) => x.kind === "segment").map((x) => x.idx).sort((a, b) => b - a);
+    if (segs.length >= plan.segments.length) segs = segs.slice(0, plan.segments.length - 1);
+    const ovs = all.filter((x) => x.kind === "overlay").sort((a, b) => b.idx - a.idx);
+    mutate((d) => {
+      for (const o of ovs) d.segments[o.seg!]?.overlays?.splice(o.idx, 1);
+      for (const i of caps) d.captions?.splice(i, 1);
+      for (const i of segs) d.segments.splice(i, 1);
+      if (all.some((x) => x.kind === "audio")) d.audio = undefined;
+    });
+    setSelIds([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan, selIds, mutate]);
 
   /** Ajoute un texte à la tête de lecture (bouton « + Texte » du header). */
   const addCaption = useCallback(() => {
@@ -712,23 +527,38 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
     const start = Math.round(Math.min(tNow, Math.max(0, total - 1)) * 10) / 10;
     mutate((d) => {
       if (!d.captions) d.captions = [];
-      d.captions.push({ text: t("dashboard.aiEditor.editor.newText"), startSec: start, endSec: Math.min(total, start + 2.5), position: "bottom", size: "m" });
+      d.captions.push({ text: t("dashboard.aiEditor.editor.newText"), startSec: start, endSec: Math.min(total, start + 2.5), ...INSTA_TEXT_STYLE, x: 50, y: 50 });
     });
     setSel({ kind: "caption", idx: plan.captions?.length ?? 0 });
   }, [plan, tNow, total, mutate, t]);
 
-  useEffect(() => { // espace = lecture/pause · ⌘Z = annuler · ⌫/suppr = supprimer la sélection (sauf en train d'écrire)
-    const onKey = (e: KeyboardEvent) => {
-      const el = document.activeElement;
-      const typing = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el as HTMLElement | null)?.isContentEditable;
-      if (typing) return;
-      if (e.code === "Space") { e.preventDefault(); playPause(); }
-      if ((e.metaKey || e.ctrlKey) && e.key === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); }
-      if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); deleteSelection(); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [playPause, undo, redo, deleteSelection]);
+  /* Clavier (guide §4.8) : espace · S / ⌘B = couper · Suppr · ⌘Z / ⇧⌘Z · ⌘A ·
+     ← → (1 frame, ⇧ = 1 s) sur les textes sélectionnés, sinon la tête · Échap. */
+  useEditorKeys({
+    playPause, undo, redo,
+    remove: deleteSelection,
+    split: () => {
+      if (!plan) return;
+      if (sel?.kind === "caption" && cuttable.split) { cutSelection("both"); return; }
+      const i = segAt(tNow);
+      const seg = plan.segments[i];
+      const parts = seg && splitSegment(seg, timings[i].toSrc(tNow - starts[i]).src, mats.get(seg.materialId));
+      if (!parts) return;
+      mutate((d) => { d.segments.splice(i, 1, ...parts); });
+      setSelIds([`seg:${i + 1}`]);
+    },
+    selectAll: () => { if (plan) setSelIds([...plan.segments.map((_, i) => `seg:${i}`), ...(plan.captions ?? []).map((_, i) => `cap:${i}`)]); },
+    clear: () => setSelIds([]),
+    nudge: (sec) => {
+      const caps = selIds.map(parseSel).filter((x): x is Sel => x?.kind === "caption").map((x) => x.idx);
+      if (!caps.length || !plan) return false;
+      const list = plan.captions ?? [];
+      if (caps.some((i) => (list[i]?.startSec ?? 0) + sec < 0 || (list[i]?.endSec ?? 0) + sec > total + 0.01)) return true;
+      mutate((d) => { for (const i of caps) { const c = d.captions?.[i]; if (c) { c.startSec = toFrame(c.startSec + sec); c.endSec = toFrame(c.endSec + sec); } } }, "nudge");
+      return true;
+    },
+    seekBy: (sec) => seek(clock.current.t + sec),
+  });
 
   /* Échelle d'affichage du cadre (px rendus @1080 → px écran, pour les overlays). */
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -740,6 +570,80 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
     ro.observe(el);
     return () => ro.disconnect();
   }, [W, plan]);
+
+  /* ── Gestes sur l'APERÇU : toujours relatifs à l'état du DÉBUT du geste
+     (aucune erreur cumulée) ; une clé de fusion par geste = 1 annulation. ── */
+  const gesture = useRef<{ key: string; plan: EditPlan; wrap0?: number } | null>(null);
+  const gestureN = useRef(0);
+  const onStageBegin = useCallback((id: string, kind: "move" | "resize" | "width") => {
+    if (!plan) return;
+    gestureN.current++;
+    // Largeur de zone de départ = la boîte VISIBLE (sinon la poignée sauterait).
+    const x = parseSel(id);
+    const c = x?.kind === "caption" ? plan.captions?.[x.idx] : undefined;
+    const wrap0 = kind === "width" && c && x ? wrapFromBox(c, captionBox(c, captionPngs[x.idx], W / H).w) : undefined;
+    gesture.current = { key: `stage${gestureN.current}`, plan: structuredClone(plan), wrap0 };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan, captionPngs, W, H]);
+  const onStageWidth = useCallback((id: string, f: number) => {
+    const g = gesture.current; const x = parseSel(id);
+    if (!g || !x || x.kind !== "caption" || g.wrap0 == null) return;
+    mutate((d) => { const c = d.captions?.[x.idx]; if (c) c.wrapWidth = clampWrap(g.wrap0! * f); }, g.key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mutate]);
+  const onStageMove = useCallback((id: string, dx: number, dy: number) => {
+    const g = gesture.current; const x = parseSel(id);
+    if (!g || !x) return;
+    mutate((d) => {
+      if (x.kind === "caption") {
+        const c0 = g.plan.captions?.[x.idx], c = d.captions?.[x.idx];
+        if (!c0 || !c) return;
+        const x0 = c0.x ?? 50, y0 = c0.y ?? (c0.position === "top" ? 14 : c0.position === "center" ? 50 : 82);
+        c.x = Math.round(clampN(x0 + dx * 100, 0, 100) * 10) / 10;
+        c.y = Math.round(clampN(y0 + dy * 100, 0, 100) * 10) / 10;
+      } else if (x.kind === "overlay") {
+        const o0 = g.plan.segments[x.seg!]?.overlays?.[x.idx], o = d.segments[x.seg!]?.overlays?.[x.idx];
+        if (!o0 || !o) return;
+        o.x = Math.round(((o0.x ?? 0) + dx * 100) * 10) / 10;
+        o.y = Math.round(((o0.y ?? 0) + dy * 100) * 10) / 10;
+      } else if (x.kind === "segment") {
+        // Recadrage du plan (actif seulement s'il est zoomé, comme le moteur).
+        const s0 = g.plan.segments[x.idx], sg = d.segments[x.idx];
+        const k = (s0?.scale ?? 1) - 1;
+        if (!s0 || !sg || k < 0.001) return;
+        sg.offsetX = Math.round(clampN((s0.offsetX ?? 0) - (dx * 100) / k, -50, 50) * 10) / 10;
+        sg.offsetY = Math.round(clampN((s0.offsetY ?? 0) - (dy * 100) / k, -50, 50) * 10) / 10;
+      }
+    }, g.key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mutate]);
+  const onStageResize = useCallback((id: string, f: number) => {
+    const g = gesture.current; const x = parseSel(id);
+    if (!g || !x) return;
+    mutate((d) => {
+      if (x.kind === "caption") {
+        const c0 = g.plan.captions?.[x.idx], c = d.captions?.[x.idx];
+        if (!c0 || !c) return;
+        const s0 = c0.fontSize ?? (c0.size === "s" ? 52 : c0.size === "l" ? 92 : 70);
+        c.fontSize = Math.round(clampN(s0 * f, 20, 400));
+      } else if (x.kind === "overlay") {
+        const o0 = g.plan.segments[x.seg!]?.overlays?.[x.idx], o = d.segments[x.seg!]?.overlays?.[x.idx];
+        if (!o0 || !o) return;
+        const w0 = o0.width ?? 40, h0 = o0.height ?? (o0.shape === "circle" || o0.shape === "square" ? w0 * (W / H) : w0);
+        const w = clampN(w0 * f, 3, 200), h = clampN(h0 * f, 3, 200);
+        o.x = Math.round(((o0.x ?? 0) + (w0 - w) / 2) * 10) / 10;
+        o.y = Math.round(((o0.y ?? 0) + (h0 - h) / 2) * 10) / 10;
+        o.width = Math.round(w * 10) / 10;
+        if (o0.height != null) o.height = Math.round(h * 10) / 10;
+      } else if (x.kind === "segment") {
+        const s0 = g.plan.segments[x.idx], sg = d.segments[x.idx];
+        if (!s0 || !sg) return;
+        sg.scale = Math.round(clampN((s0.scale ?? 1) * f, 1, 3) * 100) / 100;
+      }
+    }, g.key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mutate, W, H]);
+  const onStageEnd = useCallback(() => { gesture.current = null; }, []);
 
   /* ── Export ── */
   const { guard: planGuard } = usePlanGate();
@@ -801,7 +705,7 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
     try { localStorage.removeItem(draftKey); } catch { /* sans effet */ }
     setDraftRestored(false);
     history.current = { stack: [structuredClone(basePlan)], idx: 0, lastKey: "", lastAt: 0 };
-    setSel(null);
+    setSelIds([]);
   }, [basePlan, draftKey, t]);
 
   /* ══════════ RENDU ══════════ */
@@ -830,12 +734,79 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
   const activeMat = activeSeg ? mats.get(activeSeg.materialId) : undefined;
   const filter = gradeFilter(plan, activeSeg);
   const objectFit = (activeSeg?.fit ?? "cover") === "contain" || activeSeg?.fit === "blurFill" ? "contain" : "cover";
+  // Ordre CSS = inverse de l'application : miroir et rotation d'abord, puis
+  // zoom, puis décalage — comme le moteur (hflip/rotate → crop).
   const transform = activeSeg ? [
-    activeSeg.flipH ? "scaleX(-1)" : "", activeSeg.flipV ? "scaleY(-1)" : "",
+    // Même recadrage que le moteur : fenêtre 1/scale décalée de offset % de la marge.
+    (activeSeg.scale ?? 1) > 1 && (activeSeg.offsetX || activeSeg.offsetY)
+      ? `translate(${-((clampN(activeSeg.scale ?? 1, 1, 3) - 1) * clampN(activeSeg.offsetX ?? 0, -50, 50))}%, ${-((clampN(activeSeg.scale ?? 1, 1, 3) - 1) * clampN(activeSeg.offsetY ?? 0, -50, 50))}%)` : "",
     (activeSeg.scale ?? 1) !== 1 ? `scale(${clampN(activeSeg.scale ?? 1, 1, 3)})` : "",
-    activeSeg.offsetX || activeSeg.offsetY ? `translate(${-(activeSeg.offsetX ?? 0)}%, ${-(activeSeg.offsetY ?? 0)}%)` : "",
     activeSeg.rotate ? `rotate(${activeSeg.rotate}deg)` : "",
+    activeSeg.flipH ? "scaleX(-1)" : "", activeSeg.flipV ? "scaleY(-1)" : "",
   ].filter(Boolean).join(" ") : "";
+
+  /* Éléments attrapables sur l'aperçu, du PLUS HAUT au plus bas. */
+  const ratio = W / H;
+  const stageItems: StageItem[] = [];
+  (plan.captions ?? []).forEach((c, i) => {
+    if (tNow < c.startSec || tNow > c.endSec) return;
+    stageItems.unshift({ id: `cap:${i}`, kind: "text", widthHandle: true, ...captionBox(c, captionPngs[i], ratio) });
+  });
+  const localT = tNow - (starts[activeIdx] ?? 0);
+  [...(activeSeg?.overlays ?? [])].map((o, i) => ({ o, i })).sort((a, b) => (b.o.zIndex ?? 0) - (a.o.zIndex ?? 0)).forEach(({ o, i }) => {
+    if ((o.startSec != null && localT < o.startSec) || (o.endSec != null && localT > o.endSec)) return;
+    const w = (o.width ?? 40) / 100;
+    const h = (o.height ?? (o.shape === "circle" || o.shape === "square" ? (o.width ?? 40) * (W / H) : o.width ?? 40)) / 100;
+    stageItems.push({ id: `ov:${activeIdx}:${i}`, kind: "media", cx: (o.x ?? 0) / 100 + w / 2, cy: (o.y ?? 0) / 100 + h / 2, w, h });
+  });
+  if (activeSeg) {
+    const sc = clampN(activeSeg.scale ?? 1, 1, 3);
+    stageItems.push({
+      id: `seg:${activeIdx}`, kind: "main", w: sc, h: sc,
+      cx: 0.5 - ((sc - 1) * clampN(activeSeg.offsetX ?? 0, -50, 50)) / 100,
+      cy: 0.5 - ((sc - 1) * clampN(activeSeg.offsetY ?? 0, -50, 50)) / 100,
+    });
+  }
+  const stageSelected = sel?.kind === "segment" ? (sel.idx === activeIdx ? `seg:${activeIdx}` : null) : selIds[selIds.length - 1] ?? null;
+
+  /* Pistes de la timeline : plans (séquentiels) · textes (une rangée par piste) · musique. */
+  const capInfo = capLaneInfo;
+  const tlRows: Row[] = [
+    {
+      id: "main", kind: "main",
+      clips: plan.segments.map((sg, i) => {
+        const m = mats.get(sg.materialId);
+        const isImage = m?.kind === "image";
+        const sp = isImage ? 1 : timings[i].speed;
+        const s0 = sg.startSec ?? 0;
+        const s1 = sg.endSec ?? (isImage ? s0 + 3 : m?.analysis?.durationSec ?? s0 + 3);
+        const fx = segEffectCount(sg);
+        const end = starts[i] + timings[i].dur;
+        return {
+          id: `seg:${i}`, start: starts[i], end, label: `${timings[i].dur.toFixed(1)}s`, tone: "main" as const,
+          move: plan.segments.length > 1 ? "reorder" as const : false as const, trimStart: true, trimEnd: true,
+          minStart: isImage ? starts[i] - 60 : starts[i] - s0 / sp,
+          maxEnd: isImage || m?.analysis?.durationSec == null ? undefined : end + (m.analysis.durationSec - s1) / sp,
+          thumb: m?.analysis?.thumb ?? null, title: m?.name,
+          badges: [...(sg.transition && sg.transition !== "cut" ? [sg.transition] : []), ...(fx ? [`✨${fx}`] : [])],
+        };
+      }),
+    },
+    ...Array.from({ length: (plan.captions ?? []).length ? capInfo.count : 0 }, (_, lane): Row => ({
+      id: `lane${lane}`, kind: "lane", laneIndex: lane,
+      clips: (plan.captions ?? []).map((c, i) => ({ c, i })).filter(({ i }) => capInfo.lanes[i] === lane).map(({ c, i }) => ({
+        id: `cap:${i}`, start: clampN(c.startSec, 0, total), end: clampN(c.endSec, 0, total), label: `💬 ${captionDisplayText(c)}`,
+        tone: "text" as const, move: "free" as const, trimStart: true, trimEnd: true, maxEnd: total,
+      })),
+    })),
+    ...(plan.audio ? [{
+      id: "audio", kind: "audio" as const,
+      clips: [{
+        id: "audio", start: 0, end: clampN(plan.audio.endSec ?? total, 0.5, Math.max(0.5, total)), tone: "audio" as const, move: false as const, trimEnd: true, maxEnd: total,
+        label: `🎵 ${mats.get(plan.audio.materialId)?.name ?? t("dashboard.aiEditor.editor.music")} · ${plan.audio.mode === "replace" ? t("dashboard.aiEditor.editor.modeReplace") : t("dashboard.aiEditor.editor.modeMix")}`,
+      }],
+    }] : []),
+  ];
 
   return (
     <Overlay onClose={onClose}>
@@ -871,120 +842,76 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
       {/* ── Corps : lecteur | panneau ── */}
       <div className="grid min-h-0 flex-1" style={{ gridTemplateColumns: "1fr 320px" }}>
         {/* Scène */}
-        <div className="flex min-h-0 flex-col items-center justify-center gap-3 overflow-hidden bg-canvas p-4">
-          <div
-            ref={stageRef}
-            className="relative max-h-full overflow-hidden rounded-control"
-            style={{ aspectRatio: `${W} / ${H}`, background: plan.background ?? "#000", maxWidth: "100%", height: "min(100%, 62vh)", filter: filter || undefined }}
-         >
-            {/* blurFill : fond flouté derrière un plan « contain » */}
-            {activeSeg?.fit === "blurFill" && activeMat?.analysis?.thumb && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={activeMat.analysis.thumb} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ filter: "blur(28px)", transform: "scale(1.15)" }} />
-            )}
-            {/* Une <video> par matière vidéo — empilées, seule l'active est visible. */}
-            {videoMatIds.map((matId) => (
-              <video
-                key={matId}
-                ref={(el) => { if (el) videoEls.current.set(matId, el); else videoEls.current.delete(matId); }}
-                src={mediaUrl(matId)}
-                preload="auto"
-                playsInline
-                className="absolute inset-0 h-full w-full"
-                style={{
-                  objectFit,
-                  visibility: activeSeg?.materialId === matId && activeMat?.kind === "video" ? "visible" : "hidden",
-                  transform: activeSeg?.materialId === matId ? transform || undefined : undefined,
-                  zIndex: 1,
-                }}
-              />
-            ))}
-            {/* Plan image */}
-            {activeMat?.kind === "image" && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={mediaUrl(activeMat.id)} alt="" className="absolute inset-0 h-full w-full" style={{ objectFit, transform: transform || undefined, zIndex: 1 }} />
-            )}
+        <div className="flex min-h-0 flex-col items-center gap-3 overflow-hidden bg-canvas p-4">
+          <PreviewStage
+            ratio={ratio} items={stageItems} selected={stageSelected} playing={playing}
+            onSelect={(id) => setSelIds(id ? [id] : [])}
+            onBegin={onStageBegin} onMove={onStageMove} onResize={onStageResize} onWidth={onStageWidth} onEnd={onStageEnd}
+            background={plan.background} screenRef={stageRef}
+          >
+            <div className="absolute inset-0" style={{ filter: filter || undefined }}>
+              {/* blurFill : fond flouté derrière un plan « contain » */}
+              {activeSeg?.fit === "blurFill" && activeMat?.analysis?.thumb && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={activeMat.analysis.thumb} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ filter: "blur(28px)", transform: "scale(1.15)" }} />
+              )}
+              {/* Une <video> par matière vidéo — empilées, seule l'active est visible. */}
+              {videoMatIds.map((matId) => (
+                <video
+                  key={matId}
+                  ref={(el) => { if (el) videoEls.current.set(matId, el); else videoEls.current.delete(matId); }}
+                  src={mediaUrl(matId)}
+                  preload="auto"
+                  playsInline
+                  className="absolute inset-0 h-full w-full"
+                  style={{
+                    objectFit,
+                    visibility: activeSeg?.materialId === matId && activeMat?.kind === "video" ? "visible" : "hidden",
+                    transform: activeSeg?.materialId === matId ? transform || undefined : undefined,
+                    zIndex: 1,
+                  }}
+                />
+              ))}
+              {/* Plan image */}
+              {activeMat?.kind === "image" && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={mediaUrl(activeMat.id)} alt="" className="absolute inset-0 h-full w-full" style={{ objectFit, transform: transform || undefined, zIndex: 1 }} />
+              )}
+            </div>
             {/* Incrustations du plan actif (statiques : cartes couleur + vignettes) */}
             {(activeSeg?.overlays ?? []).map((o, i) => {
-              const local = tNow - starts[activeIdx];
-              if ((o.startSec != null && local < o.startSec) || (o.endSec != null && local > o.endSec)) return null;
+              if ((o.startSec != null && localT < o.startSec) || (o.endSec != null && localT > o.endSec)) return null;
               const om = o.materialId ? mats.get(o.materialId) : undefined;
               const wPct = o.width ?? 40;
               const hPct = o.height ?? (o.shape === "circle" || o.shape === "square" ? wPct * (W / H) : wPct);
               return (
                 <div
                   key={i}
-                  className="absolute overflow-hidden"
+                  className={`absolute overflow-hidden ${om ? "" : "bg-white"}`}
                   style={{
                     left: `${o.x ?? 0}%`, top: `${o.y ?? 0}%`, width: `${wPct}%`, height: `${hPct}%`,
-                    background: !om ? (o.color ?? "#ffffff") : undefined,
+                    background: !om && o.color ? o.color : undefined,
                     borderRadius: o.shape === "circle" ? "50%" : `${Math.round((o.borderRadius ?? 0) * stageScale)}px`,
                     opacity: o.opacity ?? 1,
                     zIndex: 2 + (o.zIndex ?? 0),
                   }}
-               >
+                >
                   {om?.analysis?.thumb ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={om.analysis.thumb} alt="" className="h-full w-full object-cover" />
+                    <img src={om.analysis.thumb} alt="" draggable={false} className="h-full w-full object-cover" />
                   ) : om ? (
                     <div className="grid h-full w-full place-items-center bg-black/40 text-xs text-white/80">{om.kind === "audio" ? "🎵" : "🎬"}</div>
                   ) : null}
                 </div>
               );
             })}
-            {/* Captions — le PNG couvre tout le cadre. Si la position a bougé
-                depuis le dernier rendu (drag en cours), on le décale en CSS en
-                attendant le PNG frais : le texte suit la souris sans clignoter.
-                Le translate est en % de l'élément = % du cadre (img plein cadre). */}
-            {(plan.captions ?? []).map((c, i) => {
-              if (tNow < c.startSec || tNow > c.endSec) return null;
-              const p = captionPngs[i];
-              if (!p.url) return null;
-              const dx = capX(c) - p.ex, dy = capY(c) - p.ey;
-              const k = capSize(c) / p.es; // redimensionnement en cours → échelle CSS en attendant le PNG frais
-              return (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={i}
-                  src={p.url}
-                  alt=""
-                  className="pointer-events-none absolute inset-0 h-full w-full"
-                  style={{
-                    zIndex: 30,
-                    transform: dx || dy || k !== 1 ? `translate(${dx}%, ${dy}%)${k !== 1 ? ` scale(${k})` : ""}` : undefined,
-                    transformOrigin: `${p.ex}% ${p.ey}%`,
-                  }}
-                />
-              );
-            })}
-            {/* Poignées de drag : une zone invisible centrée sur chaque texte
-                visible — on l'attrape à la souris et on le pose où on veut. */}
-            {(plan.captions ?? []).map((c, i) => {
-              if (tNow < c.startSec || tNow > c.endSec) return null;
-              const selected = sel?.kind === "caption" && sel.idx === i;
-              return (
-                <div
-                  key={`h${i}`}
-                  onPointerDown={(e) => startStageDrag(e, i)}
-                  title={captionDisplayText(c)}
-                  className="absolute z-40 -translate-x-1/2 -translate-y-1/2 cursor-move rounded-control"
-                  style={{
-                    left: `${capX(c)}%`, top: `${capY(c)}%`, width: "80%", height: "13%",
-                    outline: selected ? "1.5px dashed rgb(var(--ds-primary-rgb) / .9)" : undefined,
-                  }}
-               >
-                  {/* Pastille bas-droite : tirer vers l'extérieur = agrandir le texte. */}
-                  {selected && (
-                    <span
-                      onPointerDown={(e) => startStageResize(e, i)}
-                      title={t("dashboard.aiEditor.editor.resizeTitle")}
-                      className="absolute -bottom-2 -right-2 h-4 w-4 cursor-nwse-resize rounded-full border-2 border-white bg-primary shadow-1"
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
+            {/* Textes : PNG rendus par le moteur */}
+            <CaptionLayer
+              captions={plan.captions ?? []}
+              pngs={captionPngs}
+              visible={(i) => { const c = plan.captions?.[i]; return !!c && tNow >= c.startSec && tNow <= c.endSec; }}
+            />
+          </PreviewStage>
 
           {/* Transport */}
           <div className="flex w-full max-w-[560px] items-center gap-3">
@@ -1003,7 +930,13 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
 
         {/* Panneau contextuel */}
         <aside className="min-h-0 overflow-y-auto border-l border-line bg-surface p-4">
-          {sel?.kind === "caption" && plan.captions?.[sel.idx] ? (
+          {selIds.length > 1 ? (
+            <div className="space-y-3">
+              <div className="text-sm font-bold text-ink">{t("editorKit.nSelected", { n: selIds.length })}</div>
+              <p className="text-xs leading-relaxed text-ink-muted">{t("editorKit.multiHint")}</p>
+              <Button variant="danger" onClick={deleteSelection}>{t("editorKit.deleteN", { n: selIds.length })}</Button>
+            </div>
+          ) : sel?.kind === "caption" && plan.captions?.[sel.idx] ? (
             <CaptionPanel
               c={plan.captions[sel.idx]} idx={sel.idx} total={total} mutate={mutate}
               onDelete={() => { mutate((d) => { d.captions?.splice(sel.idx, 1); }); setSel(null); }}
@@ -1024,6 +957,12 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
                 setSel(null);
               }}
             />
+          ) : sel?.kind === "overlay" && plan.segments[sel.seg!]?.overlays?.[sel.idx] ? (
+            <OverlayPanel
+              o={plan.segments[sel.seg!].overlays![sel.idx]}
+              set={(fn, key) => mutate((d) => { const o = d.segments[sel.seg!]?.overlays?.[sel.idx]; if (o) fn(o); }, key)}
+              onDelete={deleteSelection}
+            />
           ) : sel?.kind === "audio" ? (
             <AudioPanel plan={plan} materials={project.materials} total={total} mutate={mutate} onRemoved={() => setSel(null)} />
           ) : (
@@ -1037,111 +976,24 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
       </div>
 
       {/* ── Timeline ── */}
-      <div className="shrink-0 select-none border-t border-line bg-surface px-4 pb-4 pt-3">
-        {/* Barre d'outils façon CapCut : annuler/refaire · scinder/rogner à la
-            tête de lecture · supprimer — puis le zoom à droite. */}
-        <div className="mb-2 flex items-center gap-1">
-          <IconBtn onClick={undo} title={t("dashboard.aiEditor.editor.undo")}>↩︎</IconBtn>
-          <IconBtn onClick={redo} title={t("dashboard.aiEditor.editor.redo")}>↪︎</IconBtn>
-          <span className="mx-1.5 h-4 w-px bg-line-strong" />
-          <IconBtn onClick={() => cutSelection("both")} disabled={!cuttable.split} title={t("dashboard.aiEditor.editor.splitLbl")}><SplitIcon /></IconBtn>
-          <IconBtn onClick={() => cutSelection("right")} disabled={!cuttable.right} title={t("dashboard.aiEditor.editor.trimLeftLbl")}><SplitIcon side="left" /></IconBtn>
-          <IconBtn onClick={() => cutSelection("left")} disabled={!cuttable.left} title={t("dashboard.aiEditor.editor.trimRightLbl")}><SplitIcon side="right" /></IconBtn>
-          <IconBtn onClick={deleteSelection} disabled={!sel} title={t("dashboard.aiEditor.editor.deleteSelLbl")}>🗑</IconBtn>
-          {/* Zoom de la timeline (aussi au trackpad : pincer, ou ⌘+molette). */}
-          <div className="ml-auto flex items-center gap-1.5">
-            <Button variant="secondary" iconOnly onClick={() => setTlZoom((z) => clampN(z / 1.25, 1, 8))} title={t("dashboard.aiEditor.editor.zoomOut")} aria-label={t("dashboard.aiEditor.editor.zoomOut")}>−</Button>
-            <input
-              type="range" min={1} max={8} step={0.1} value={tlZoom}
-              onChange={(e) => setTlZoom(Number(e.target.value))}
-              className="h-1 w-28 cursor-pointer appearance-none rounded-full bg-line-strong accent-primary"
-              title={t("dashboard.aiEditor.editor.zoomLbl")}
-            />
-            <Button variant="secondary" iconOnly onClick={() => setTlZoom((z) => clampN(z * 1.25, 1, 8))} title={t("dashboard.aiEditor.editor.zoomIn")} aria-label={t("dashboard.aiEditor.editor.zoomIn")}>+</Button>
-          </div>
-        </div>
-
-        <TimelineArea total={total} tNow={tNow} zoom={tlZoom} onZoom={setTlZoom} onSeek={seek}>
-          {/* Règle temporelle */}
-          <TimeRuler total={total} />
-          {/* Rangée plans */}
-          <div className="relative mt-1 h-14">
-            {plan.segments.map((s, i) => {
-              const m = mats.get(s.materialId);
-              const fx = segEffectCount(s);
-              return (
-                <button
-                  key={i}
-                  onPointerDown={(e) => startSegTimelineDrag(e, i)}
-                  className={`absolute inset-y-0 overflow-hidden rounded-field border text-left transition ${sel?.kind === "segment" && sel.idx === i ? "border-primary ring-1 ring-primary" : "border-line-strong hover:border-primary/60"}`}
-                  style={{ left: `${(starts[i] / Math.max(0.1, total)) * 100}%`, width: `calc(${(timings[i].dur / Math.max(0.1, total)) * 100}% - 2px)`, background: "var(--ds-bg)" }}
-                  title={m?.name}
-               >
-                  {m?.analysis?.thumb && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={m.analysis.thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
-                  )}
-                  <span className="absolute bottom-0.5 left-1 rounded-field bg-black/55 px-1 font-mono text-xs text-white">{timings[i].dur.toFixed(1)}s</span>
-                  {s.transition && s.transition !== "cut" && (
-                    <span className="absolute left-0.5 top-0.5 rounded-field bg-primary/85 px-1 text-xs font-bold text-white" title={t("dashboard.aiEditor.editor.transitionChip")}>{s.transition}</span>
-                  )}
-                  {fx > 0 && (
-                    <span className="absolute right-0.5 top-0.5 rounded-field bg-black/55 px-1 text-xs text-white" title={t("dashboard.aiEditor.editor.effectsChip")}>✨{fx}</span>
-                  )}
-                  {/* Bords = rognage entrée/sortie du plan (détectés dans startSegTimelineDrag).
-                      Sélectionné → poignées visibles ; sinon zones invisibles. */}
-                  {sel?.kind === "segment" && sel.idx === i ? <TrimHandles /> : (
-                    <>
-                      <span aria-hidden className="absolute inset-y-0 left-0 w-2 cursor-col-resize" />
-                      <span aria-hidden className="absolute inset-y-0 right-0 w-2 cursor-col-resize" />
-                    </>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          {/* Rangée captions — chips colorés façon CapCut, sur PLUSIEURS pistes
-              quand ils se chevauchent (la timeline grandit). Glisser un chip
-              verticalement le change de piste. */}
-          <div className="relative mt-1.5" style={{ height: capLaneInfo.count * LANE_H - 2 }}>
-            {(plan.captions ?? []).map((c, i) => (
-              <button
-                key={i}
-                onPointerDown={(e) => startCapTimelineDrag(e, i)}
-                className={`absolute cursor-grab truncate rounded-field border px-2 text-left text-xs font-semibold transition active:cursor-grabbing ${sel?.kind === "caption" && sel.idx === i ? "border-primary bg-primary/30 text-ink" : "border-primary/35 bg-primary/10 text-ink-muted hover:border-primary/70"}`}
-                style={{ top: capLaneInfo.lanes[i] * LANE_H, height: LANE_H - 2, left: `${(clampN(c.startSec, 0, total) / Math.max(0.1, total)) * 100}%`, width: `calc(${((clampN(c.endSec, 0, total) - clampN(c.startSec, 0, total)) / Math.max(0.1, total)) * 100}% - 2px)` }}
-             >
-                💬 {captionDisplayText(c)}
-                {sel?.kind === "caption" && sel.idx === i ? <TrimHandles /> : (
-                  <>
-                    <span aria-hidden className="absolute inset-y-0 left-0 w-2 cursor-col-resize" />
-                    <span aria-hidden className="absolute inset-y-0 right-0 w-2 cursor-col-resize" />
-                  </>
-                )}
-              </button>
-            ))}
-          </div>
-          {/* Rangée musique — la largeur du bloc = jusqu'où elle joue ; son bord
-              droit se tire pour la raccourcir (silence ensuite, exact à l'export). */}
-          {plan.audio && (
-            <div className="relative mt-1.5 h-6">
-              <button
-                onPointerDown={startMusicDrag}
-                className={`absolute inset-y-0 cursor-grab overflow-hidden truncate rounded-field border text-left text-xs font-semibold active:cursor-grabbing ${sel?.kind === "audio" ? "border-primary bg-primary/30" : "border-primary/35 bg-primary/10 hover:border-primary/70"}`}
-                style={{ left: 0, width: `${(clampN(plan.audio.endSec ?? total, 1, Math.max(1, total)) / Math.max(0.1, total)) * 100}%` }}
-             >
-                <span className="px-2 text-ink-muted">🎵 {mats.get(plan.audio.materialId)?.name ?? t("dashboard.aiEditor.editor.music")} · {plan.audio.mode === "replace" ? t("dashboard.aiEditor.editor.modeReplace") : t("dashboard.aiEditor.editor.modeMix")}{plan.audio.endSec != null ? ` · ⇥ ${plan.audio.endSec.toFixed(1)}s` : ""}</span>
-                {sel?.kind === "audio" ? (
-                  <span aria-hidden className="absolute inset-y-0 right-0 z-10 flex w-[7px] cursor-col-resize items-center justify-center rounded-r-field bg-primary">
-                    <span className="h-2/5 w-[1.5px] rounded-field bg-white/90" />
-                  </span>
-                ) : (
-                  <span aria-hidden className="absolute inset-y-0 right-0 w-2 cursor-col-resize" />
-                )}
-              </button>
-            </div>
+      <div className="shrink-0 border-t border-line bg-surface px-4 pb-3 pt-2">
+        <TimelineEditor
+          rows={tlRows} total={total} tNow={tNow} playing={playing}
+          selection={selIds} onSelect={setSelIds} onSeek={seek} onAction={onTimelineAction}
+          maxHeight={230}
+          rowName={(r) => (r.kind === "main" ? "🎬" : r.kind === "audio" ? "🎵" : "💬")}
+          toolbar={(
+            <>
+              <IconBtn onClick={undo} title={`${t("dashboard.aiEditor.editor.undo")} (⌘Z)`}>↩︎</IconBtn>
+              <IconBtn onClick={redo} title={`${t("dashboard.aiEditor.editor.redo")} (⇧⌘Z)`}>↪︎</IconBtn>
+              <span className="mx-1.5 h-4 w-px bg-line-strong" />
+              <IconBtn onClick={() => cutSelection("both")} disabled={!cuttable.split} title={`${t("dashboard.aiEditor.editor.splitLbl")} (S)`}><SplitIcon /></IconBtn>
+              <IconBtn onClick={() => cutSelection("right")} disabled={!cuttable.right} title={t("dashboard.aiEditor.editor.trimLeftLbl")}><SplitIcon side="left" /></IconBtn>
+              <IconBtn onClick={() => cutSelection("left")} disabled={!cuttable.left} title={t("dashboard.aiEditor.editor.trimRightLbl")}><SplitIcon side="right" /></IconBtn>
+              <IconBtn onClick={deleteSelection} disabled={!selIds.length} title={`${t("dashboard.aiEditor.editor.deleteSelLbl")} (⌫)`}>🗑</IconBtn>
+            </>
           )}
-        </TimelineArea>
+        />
       </div>
 
       {/* Musique (élément audio hors écran) */}
@@ -1149,7 +1001,7 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
 
       {/* ── Modale d'export ── */}
       {exportState && (
-        <div className="absolute inset-0 z-[60] grid place-items-center bg-black/50 backdrop-blur-sm" onClick={() => { if (!("jobId" in exportState)) setExportState(null); }}>
+        <div role="dialog" aria-modal="true" className="absolute inset-0 z-[60] grid place-items-center bg-black/50 backdrop-blur-sm" onClick={() => { if (!("jobId" in exportState)) setExportState(null); }}>
           <div className="w-[440px] max-w-[92%] rounded-card border border-line bg-surface p-7 text-center shadow-2" onClick={(e) => e.stopPropagation()}>
             {"jobId" in exportState ? (
               <>
@@ -1201,189 +1053,13 @@ export default function ManualEditor({ projectId, variantId, onClose, onExported
 }
 
 /* ── Habillage plein écran ── */
-function Overlay({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+// Échap ne ferme plus l'éditeur : il vide la sélection (guide §4.8) — la
+// croix reste là pour fermer.
+function Overlay({ children }: { children: React.ReactNode; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-[90] flex flex-col bg-subtle">
       {children}
     </div>
-  );
-}
-
-/* ── Règle temporelle (graduations + tampons horodatés, façon CapCut) ── */
-function TimeRuler({ total }: { total: number }) {
-  const label = total > 30 ? 5 : total > 12 ? 2 : 1; // pas des étiquettes
-  const ticks: number[] = [];
-  for (let s = 0; s <= Math.floor(Math.max(1, total)); s++) ticks.push(s);
-  return (
-    <div className="relative h-6">
-      {ticks.map((s) => (
-        <div key={s} className="absolute bottom-0" style={{ left: `${(s / Math.max(0.1, total)) * 100}%` }}>
-          <div className={`w-px ${s % label === 0 ? "h-2 bg-line-strong" : "h-1 bg-line"}`} />
-          {s % label === 0 && (
-            <span className="absolute bottom-2.5 -translate-x-1/2 font-mono text-xs tabular-nums text-ink-muted">
-              {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}
-            </span>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* ── Poignées de rognage VISIBLES sur l'élément sélectionné (les côtés qu'on
-   tire — la zone active de 9 px existe sur tous les blocs, sélectionnés ou non). ── */
-function TrimHandles() {
-  return (
-    <>
-      <span aria-hidden className="absolute inset-y-0 left-0 z-10 flex w-[7px] cursor-col-resize items-center justify-center rounded-l-field bg-primary">
-        <span className="h-2/5 w-[1.5px] rounded-field bg-white/90" />
-      </span>
-      <span aria-hidden className="absolute inset-y-0 right-0 z-10 flex w-[7px] cursor-col-resize items-center justify-center rounded-r-field bg-primary">
-        <span className="h-2/5 w-[1.5px] rounded-field bg-white/90" />
-      </span>
-    </>
-  );
-}
-
-/* ── Zone timeline cliquable + zoomable ──────────────────────────────────────
-   Le contenu (rangées en %) vit dans un panneau interne large de `zoom × 100 %`
-   dans un conteneur à défilement horizontal. Pincement trackpad / ⌘+molette =
-   zoom ANCRÉ sous le curseur ; molette simple = défilement. ── */
-function TimelineArea({ total, tNow, zoom, onZoom, onSeek, children }: {
-  total: number; tNow: number; zoom: number;
-  onZoom: (z: number) => void; onSeek: (t: number) => void;
-  children: React.ReactNode;
-}) {
-  const outerRef = useRef<HTMLDivElement | null>(null);
-  const innerRef = useRef<HTMLDivElement | null>(null);
-  // Le listener molette est natif ({passive:false} pour preventDefault) → il lit
-  // zoom/onZoom via des refs pour ne pas être ré-attaché à chaque re-render.
-  const zoomRef = useRef(zoom); zoomRef.current = zoom;
-  const onZoomRef = useRef(onZoom); onZoomRef.current = onZoom;
-  useEffect(() => {
-    const el = outerRef.current;
-    if (!el) return;
-    const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey) { // pinch trackpad (ctrlKey) ou ⌘+molette
-        e.preventDefault();
-        const inner = innerRef.current;
-        if (!inner) return;
-        const rect = inner.getBoundingClientRect();
-        const frac = clampN((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1); // instant sous le curseur
-        const nz = clampN(zoomRef.current * (e.deltaY < 0 ? 1.12 : 1 / 1.12), 1, 8);
-        onZoomRef.current(nz);
-        requestAnimationFrame(() => { // garder cet instant sous le curseur
-          const or = el.getBoundingClientRect();
-          el.scrollLeft = frac * el.clientWidth * nz - (e.clientX - or.left);
-        });
-      } else {
-        // La timeline n'a pas de défilement vertical : la molette défile en X.
-        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { el.scrollLeft += e.deltaY; e.preventDefault(); }
-      }
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, []);
-
-  const toT = (clientX: number) => {
-    const r = innerRef.current?.getBoundingClientRect();
-    if (!r || r.width === 0) return 0;
-    return clampN(((clientX - r.left) / r.width) * total, 0, total);
-  };
-  return (
-    <div ref={outerRef} className="overflow-x-auto overflow-y-hidden pb-1">
-      <div
-        ref={innerRef}
-        className="relative cursor-crosshair"
-        style={{ width: `${zoom * 100}%`, minWidth: "100%" }}
-        onPointerDown={(e) => {
-          // Un clic sur un BLOC (plan/texte/musique) sélectionne — il stoppe la
-          // propagation. Ici on ne traite que le fond : seek à la position cliquée.
-          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-          onSeek(toT(e.clientX));
-        }}
-        onPointerMove={(e) => { if (e.buttons & 1) onSeek(toT(e.clientX)); }}
-     >
-        {children}
-        {/* Tête de lecture */}
-        <div className="pointer-events-none absolute inset-y-0 z-20 w-[2px] bg-danger" style={{ left: `${(clampN(tNow, 0, total) / Math.max(0.1, total)) * 100}%` }}>
-          <div className="absolute -left-[5px] -top-1 h-3 w-3 rounded-full bg-danger" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ── Petits contrôles partagés (volontairement discrets : l'aperçu est la star,
-   les réglages sont un inspecteur, pas un formulaire). ── */
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-0.5 block text-xs font-semibold uppercase tracking-wide text-ink-muted">{label}</span>
-      {children}
-    </label>
-  );
-}
-function NumField({ label, value, step = 0.1, min, max, onChange }: { label: string; value: number; step?: number; min?: number; max?: number; onChange: (v: number) => void }) {
-  return (
-    <Field label={label}>
-      <input
-        type="number" value={Math.round(value * 100) / 100} step={step} min={min} max={max}
-        onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) onChange(v); }}
-        className={fieldClasses({ className: "h-8 !px-2 !text-xs tabular-nums" })}
-      />
-    </Field>
-  );
-}
-// Inspecteur compact : même champ que partout (fieldClasses), en 32 px / 12 px.
-const inputCls = fieldClasses({ className: "h-8 !px-2 !text-xs" });
-
-/* Petit bouton-bascule (B/U/I, casse, alignement). */
-function ToggleBtn({ active, onClick, label, bold, italic, underline }: { active: boolean; onClick: () => void; label: React.ReactNode; bold?: boolean; italic?: boolean; underline?: boolean }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`h-8 flex-1 rounded-field border text-xs transition ${bold ? "font-bold" : "font-semibold"} ${italic ? "italic" : ""} ${underline ? "underline" : ""} ${active ? "border-primary bg-primary/10 text-primary" : "border-line bg-surface text-ink-muted hover:text-ink"}`}
-   >
-      {label}
-    </button>
-  );
-}
-
-/* Bouton d'icône de la barre d'outils timeline. */
-function IconBtn({ onClick, disabled, title, children }: { onClick: () => void; disabled?: boolean; title: string; children: React.ReactNode }) {
-  return (
-    <Button variant="secondary" iconOnly onClick={onClick} disabled={disabled} title={title} aria-label={title}>
-      {children}
-    </Button>
-  );
-}
-
-/* Icône « scinder » : deux crochets dos à dos autour de la coupe. `side` = la
-   partie SUPPRIMÉE (estompée) pour les variantes rogner-gauche/rogner-droite. */
-function SplitIcon({ side }: { side?: "left" | "right" }) {
-  return (
-    <svg viewBox="0 0 18 12" className="h-3.5 w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
-      <path d="M6.5 1 H2.5 V11 H6.5" opacity={side === "left" ? 0.3 : 1} />
-      <path d="M11.5 1 H15.5 V11 H11.5" opacity={side === "right" ? 0.3 : 1} />
-      <path d="M9 0.5 V11.5" strokeDasharray={side ? undefined : "2.5 2"} />
-    </svg>
-  );
-}
-
-/* Icônes d'alignement des lignes (façon CapCut : barres alignées gauche/centre/droite). */
-function AlignIcon({ v }: { v: "left" | "center" | "right" }) {
-  const rows: Array<[number, number]> = v === "left" ? [[0, 16], [0, 10], [0, 13]] : v === "right" ? [[0, 16], [6, 10], [3, 13]] : [[0, 16], [3, 10], [1.5, 13]];
-  return (
-    <svg viewBox="0 0 16 12" className="mx-auto h-3 w-4" fill="currentColor" aria-hidden>
-      {rows.map(([x, w], i) => <rect key={i} x={x} y={i * 5} width={w} height={2} rx={1} />)}
-    </svg>
   );
 }
 
@@ -1423,7 +1099,7 @@ function CaptionPanel({ c, idx, total, mutate, onDelete }: {
         <Field label={t("dashboard.aiEditor.editor.text")}>
           <textarea
             value={c.text}
-            rows={2}
+            rows={Math.min(10, Math.max(2, (c.text ?? "").split("\n").length))}
             onChange={(e) => set((cc) => {
               cc.text = e.target.value;
               // Les timings mot-à-mot ne correspondent plus au nouveau texte :
@@ -1436,114 +1112,13 @@ function CaptionPanel({ c, idx, total, mutate, onDelete }: {
         </Field>
       )}
 
-      <div className="grid grid-cols-2 gap-2.5">
-        <Field label={t("dashboard.aiEditor.editor.color")}>
-          <input
-            type="color"
-            value={/^#[0-9a-f]{6}$/i.test(c.color ?? "") ? c.color : "#ffffff"}
-            onChange={(e) => set((cc) => { cc.color = e.target.value; if (cc.fill) cc.fill = { type: "solid", color: e.target.value }; }, `cap${idx}-color`)}
-            className="h-9 w-full cursor-pointer rounded-field border border-line bg-surface"
-          />
-        </Field>
-        <NumField
-          label={t("dashboard.aiEditor.editor.fontSizeLbl")}
-          value={c.fontSize ?? (c.size === "s" ? 52 : c.size === "l" ? 92 : 70)}
-          step={2} min={20} max={200}
-          onChange={(v) => set((cc) => { cc.fontSize = clampN(v, 20, 200); }, `cap${idx}-fsz`)}
-        />
-      </div>
-
-      <Field label={t("dashboard.aiEditor.editor.font")}>
-        <select
-          value={(c.font as string) ?? "sans"}
-          onChange={(e) => set((cc) => { cc.font = e.target.value as CaptionFont; })}
-          className={inputCls}
-       >
-          {CAPTION_FONTS.map((k) => <option key={k} value={k}>{FONT_CATALOG[k].family}</option>)}
-        </select>
-      </Field>
-
-      {/* Motif (gras/souligné/italique) + Casse — façon CapCut. */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <Field label={t("dashboard.aiEditor.editor.motifLbl")}>
-          <div className="flex gap-1.5">
-            <ToggleBtn active={(c.fontWeight ?? 800) >= 700} onClick={() => set((cc) => { cc.fontWeight = (cc.fontWeight ?? 800) >= 700 ? 400 : 900; })} label="B" bold />
-            <ToggleBtn active={!!c.underline} onClick={() => set((cc) => { cc.underline = !cc.underline || undefined; })} label="U" underline />
-            <ToggleBtn active={!!c.italic} onClick={() => set((cc) => { cc.italic = !cc.italic || undefined; })} label="I" italic />
-          </div>
-        </Field>
-        <Field label={t("dashboard.aiEditor.editor.caseLbl")}>
-          <div className="flex gap-1.5">
-            {([["uppercase", "TT"], ["lowercase", "tt"], ["capitalize", "Tt"]] as const).map(([v, lbl]) => (
-              <ToggleBtn key={v} active={c.textTransform === v} onClick={() => set((cc) => { cc.textTransform = cc.textTransform === v ? undefined : v; })} label={lbl} />
-            ))}
-          </div>
-        </Field>
-      </div>
-
-      {/* Caractère (interlettrage) + Ligne (interligne). */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <NumField
-          label={t("dashboard.aiEditor.editor.letterSpacingLbl")}
-          value={c.letterSpacing ?? 0} step={1} min={-20} max={40}
-          onChange={(v) => set((cc) => { cc.letterSpacing = clampN(v, -20, 40) || undefined; }, `cap${idx}-ls`)}
-        />
-        <NumField
-          label={t("dashboard.aiEditor.editor.lineHeightLbl")}
-          value={c.lineHeight ?? 1.24} step={0.05} min={0.9} max={2.2}
-          onChange={(v) => set((cc) => { cc.lineHeight = clampN(v, 0.9, 2.2); }, `cap${idx}-lh`)}
-        />
-      </div>
-
-      <Field label={t("dashboard.aiEditor.editor.alignLbl")}>
-        {/* Structure les LIGNES d'un texte multi-lignes dans son bloc — ne
-            déplace pas le bloc à l'écran (ça, c'est le drag sur la vidéo). */}
-        <div className="flex gap-1.5">
-          {(["left", "center", "right"] as const).map((v) => (
-            <ToggleBtn key={v} active={(c.align ?? "center") === v} onClick={() => set((cc) => { cc.align = v === "center" ? undefined : v; })} label={<AlignIcon v={v} />} />
-          ))}
-        </div>
-      </Field>
+      {/* Apparence (police, fond, contour, ombre, néon, animations) : panneau
+          PARTAGÉ avec l'éditeur de template Fast Edit. */}
+      <TextStyleFields c={c} set={set} k={`cap${idx}`} />
 
       <div className="grid grid-cols-2 gap-2.5">
-        <Field label={t("dashboard.aiEditor.editor.styleLbl")}>
-          <select
-            value={captionStyleKey(c)}
-            onChange={(e) => set((cc) => applyCaptionStyle(cc, e.target.value))}
-            className={inputCls}
-         >
-            <option value="outline">{t("dashboard.aiEditor.editor.styleOutline")}</option>
-            <option value="box">{t("dashboard.aiEditor.editor.styleBox")}</option>
-            <option value="sticker">{t("dashboard.aiEditor.editor.styleSticker")}</option>
-            <option value="neon">{t("dashboard.aiEditor.editor.styleNeon")}</option>
-            <option value="shadow">{t("dashboard.aiEditor.editor.styleShadow")}</option>
-          </select>
-        </Field>
-        {(captionStyleKey(c) === "box" || captionStyleKey(c) === "sticker") && (
-          <Field label={t("dashboard.aiEditor.editor.background")}>
-            <input
-              type="color"
-              value={/^#[0-9a-f]{6}$/i.test(c.background ?? "") ? c.background : c.style === "sticker" ? "#ffffff" : "#000000"}
-              onChange={(e) => set((cc) => { cc.background = e.target.value; }, `cap${idx}-bg`)}
-              className="h-8 w-full cursor-pointer rounded-field border border-line bg-surface"
-            />
-          </Field>
-        )}
-        {captionStyleKey(c) === "neon" && (
-          <Field label={t("dashboard.aiEditor.editor.neonColor")}>
-            <input
-              type="color"
-              value={/^#[0-9a-f]{6}$/i.test(c.glow?.color ?? "") ? c.glow!.color : "#22d3ee"}
-              onChange={(e) => set((cc) => { cc.glow = { color: e.target.value, intensity: cc.glow?.intensity ?? 0.9 }; }, `cap${idx}-glow`)}
-              className="h-8 w-full cursor-pointer rounded-field border border-line bg-surface"
-            />
-          </Field>
-        )}
-      </div>
-
-      <div className="grid grid-cols-2 gap-2.5">
-        <NumField label={t("dashboard.aiEditor.editor.from")} value={c.startSec} min={0} max={total} onChange={(v) => set((cc) => { cc.startSec = clampN(v, 0, Math.min(cc.endSec - 0.1, total)); }, `cap${idx}-start`)} />
-        <NumField label={t("dashboard.aiEditor.editor.to")} value={c.endSec} min={0} max={total} onChange={(v) => set((cc) => { cc.endSec = clampN(v, cc.startSec + 0.1, total); }, `cap${idx}-end`)} />
+        <NumField label={t("dashboard.aiEditor.editor.from")} value={c.startSec} min={0} max={total} onChange={(v) => set((cc) => { cc.startSec = toFrame(clampSafe(v, 0, Math.min(cc.endSec - MIN_LEN, total))); }, `cap${idx}-start`)} />
+        <NumField label={t("dashboard.aiEditor.editor.to")} value={c.endSec} min={0} max={total} onChange={(v) => set((cc) => { cc.endSec = toFrame(clampSafe(v, cc.startSec + MIN_LEN, total)); }, `cap${idx}-end`)} />
       </div>
 
       <Button variant="danger" fullWidth onClick={onDelete}>
@@ -1554,6 +1129,24 @@ function CaptionPanel({ c, idx, total, mutate, onDelete }: {
 }
 
 /* ── Panneau PLAN (segment) ── */
+/* ── Panneau INCRUSTATION (image / carte posée sur un plan) ── */
+function OverlayPanel({ o, set, onDelete }: { o: SegOverlay; set: (fn: (o: SegOverlay) => void, key?: string) => void; onDelete: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-2.5">
+      <div className="text-sm font-bold text-ink">🖼️ {t("editorKit.overlay")}</div>
+      <p className="text-xs leading-relaxed text-ink-muted">{t("editorKit.overlayHint")}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <NumField label={t("editorKit.posX")} value={o.x ?? 0} step={0.5} onChange={(v) => set((x) => { x.x = v; }, "ovx")} />
+        <NumField label={t("editorKit.posY")} value={o.y ?? 0} step={0.5} onChange={(v) => set((x) => { x.y = v; }, "ovy")} />
+        <NumField label={t("editorKit.width")} value={o.width ?? 40} step={0.5} min={3} max={200} onChange={(v) => set((x) => { x.width = clampN(v, 3, 200); }, "ovw")} />
+        <NumField label={t("editorKit.opacity")} value={Math.round((o.opacity ?? 1) * 100)} step={5} min={0} max={100} onChange={(v) => set((x) => { x.opacity = clampN(v, 0, 100) / 100; }, "ovo")} />
+      </div>
+      <Button variant="danger" onClick={onDelete}>{t("editorKit.delete")}</Button>
+    </div>
+  );
+}
+
 function SegmentPanel({ seg, idx, count, mat, mutate, onMove, onDelete }: {
   seg: EditSegment; idx: number; count: number; mat?: Mat;
   mutate: (fn: (d: EditPlan) => void, key?: string) => void;

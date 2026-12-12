@@ -1,0 +1,279 @@
+// src/lib/fast-edit/template-doc.ts
+//
+// ── TEMPLATE FAST EDIT (format v2) ───────────────────────────────────────────
+// Un template = des éléments posés PAR-DESSUS une vidéo, jamais une
+// modification du rush. Il est stocké en JSON (table fast_edit_templates,
+// colonne `overlay`) et appliqué tel quel à chaque vidéo du montage en série.
+//
+//   · textes        → EditCaption du moteur (mêmes réglages que l'éditeur
+//                     manuel) ; un texte peut être VARIABLE (rempli à la
+//                     génération, nommé : « Caption », « CTA »…) ;
+//   · sous-titres   → générés depuis la voix de chaque rush (mots horodatés) ;
+//   · images        → logo / sticker (data URI), incrustés via SegOverlay ;
+//   · hook          → effet d'ouverture, traduit en primitives du moteur.
+//
+// TIMING ADAPTATIF : chaque élément a un ANCRAGE — « depuis le début »
+// (offset, durée), « jusqu'à la fin » (les N dernières secondes) ou « toute la
+// vidéo ». buildPlan() résout ces ancrages sur la durée réelle de chaque rush.
+//
+// Aucune dépendance serveur : importable côté client (éditeur, aperçu) comme
+// côté serveur (rendu).
+
+import type { EditCaption, EditPlan, EditSegment, SegOverlay, OverlayAnim } from "@/lib/ai-editor/plan-types";
+import { resolveFontKey } from "@/lib/ai-editor/font-catalog";
+
+export const HOOKS = ["curtain", "shutter", "wipe", "flash", "fade", "shake"] as const;
+export type Hook = (typeof HOOKS)[number];
+export const HOOK_SECONDS: Record<Hook, number> = { curtain: 0.8, shutter: 0.8, wipe: 0.6, flash: 0.5, fade: 0.7, shake: 0.6 };
+
+export type AnchorMode = "start" | "end" | "full";
+/** start : [offset, offset+duration] · end : [D−offset−duration, D−offset] · full : [0, D] */
+export type Anchor = { mode: AnchorMode; offset: number; duration: number };
+
+/** Réglages d'un texte (EditCaption sans son timing, recalculé au rendu). */
+export type TextStyle = Omit<EditCaption, "startSec" | "endSec" | "words" | "counter" | "spans" | "lane">;
+
+export type TplText = { id: string; kind: "text"; anchor: Anchor; style: TextStyle; variable?: { name: string } };
+export type SubMode = "karaoke" | "wordByWord" | "phrase";
+export type TplSubs = { id: string; kind: "subtitles"; anchor: Anchor; style: TextStyle; mode: SubMode; maxWords: number };
+export type TplImage = {
+  id: string; kind: "image"; anchor: Anchor;
+  src: string;            // data:image/… (logo, sticker) — stocké avec le template
+  x: number; y: number;   // coin haut-gauche, % du cadre
+  width: number;          // % de la largeur du cadre
+  aspect: number;         // largeur/hauteur de l'image (garde ses proportions)
+  opacity?: number; borderRadius?: number; shape?: "rect" | "circle";
+  enter?: OverlayAnim; exit?: OverlayAnim;
+};
+export type TplElement = TplText | TplSubs | TplImage;
+
+export type TemplateDoc = {
+  v: 2;
+  hook: Hook | null;
+  elements: TplElement[];
+  /** Vignette JPEG (data URI) générée depuis l'aperçu à l'enregistrement. */
+  thumb?: string;
+};
+
+export const TPL_LIMITS = { elements: 16, images: 4, imageBytes: 400_000, thumbBytes: 200_000, textChars: 200, varName: 24 };
+/** Durée de la vidéo d'exemple quand aucune n'est chargée (démo). */
+export const DEMO_DURATION = 10;
+
+/* ── Ancrages ────────────────────────────────────────────────────────────── */
+
+/** Durée mini d'un élément = UNE image à 30 i/s (comme CapCut). */
+export const MIN_ELEMENT_SEC = 1 / 30;
+
+/** Style par DÉFAUT d'un nouveau texte (éditeur de template + éditeur manuel) :
+ *  le texte natif Instagram / TikTok — blanc, contour noir fin, Montserrat
+ *  semi-gras (la plus proche de leur police « Classique »), interligne serré. */
+export const INSTA_TEXT_STYLE = {
+  font: "grotesk", fontWeight: 600, fontSize: 62, color: "#ffffff",
+  strokeColor: "#000000", strokeWidth: 8, lineHeight: 1.12,
+  wrapWidth: 860, // ≈ 80 % du cadre : passe à la ligne comme Instagram (réglable aux poignées latérales)
+} as const;
+const toFrame = (v: number) => Math.round(Math.round(v * 30) / 30 * 1000) / 1000;
+
+export function resolveWindow(a: Anchor, D: number): [number, number] {
+  const dur = Math.max(0.1, D);
+  if (a.mode === "full") return [0, dur];
+  const len = Math.max(MIN_ELEMENT_SEC, a.duration);
+  const off = Math.max(0, a.offset);
+  let s = a.mode === "start" ? off : dur - off - len;
+  let e = s + len;
+  s = Math.max(0, Math.min(s, dur - MIN_ELEMENT_SEC));
+  e = Math.max(s + MIN_ELEMENT_SEC, Math.min(e, dur));
+  // Arrondi à la frame SANS dépasser la fin de la vidéo (10,02 s → 10,000, pas 10,033).
+  const lastFrame = Math.floor(dur * 30 + 1e-6) / 30;
+  return [Math.min(toFrame(s), Math.max(0, lastFrame - MIN_ELEMENT_SEC)), Math.min(toFrame(e), Math.max(lastFrame, MIN_ELEMENT_SEC))];
+}
+
+/** Inverse : à partir d'une fenêtre posée sur la timeline d'exemple, recalcule
+ *  l'ancrage dans le MÊME mode (le mode est un choix du user, pas déduit). */
+export function anchorFromWindow(mode: AnchorMode, s: number, e: number, D: number): Anchor {
+  const r = toFrame; // précision à l'image (avant : 0,05 s, et 0,2 s minimum)
+  if (mode === "full") return { mode, offset: 0, duration: r(D) };
+  if (mode === "start") return { mode, offset: r(Math.max(0, s)), duration: r(Math.max(MIN_ELEMENT_SEC, e - s)) };
+  return { mode, offset: r(Math.max(0, D - e)), duration: r(Math.max(MIN_ELEMENT_SEC, e - s)) };
+}
+
+/* ── Variables (textes remplis à la génération) ──────────────────────────── */
+
+export function variableSlots(doc: TemplateDoc): { id: string; name: string; sample: string }[] {
+  return doc.elements.flatMap((e) => (e.kind === "text" && e.variable ? [{ id: e.id, name: e.variable.name, sample: e.style.text }] : []));
+}
+
+/* ── Validation / nettoyage (tout ce qui vient du client) ────────────────── */
+
+const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+const ANIMS: readonly string[] = ["none", "slideLeft", "slideRight", "slideUp", "slideDown", "fade", "pop"];
+const idOk = (v: unknown) => (typeof v === "string" && /^[a-z0-9_-]{1,40}$/i.test(v) ? v : Math.random().toString(36).slice(2, 10));
+
+function cleanAnchor(a: unknown): Anchor {
+  const o = (a ?? {}) as Partial<Anchor>;
+  const mode: AnchorMode = o.mode === "end" || o.mode === "full" ? o.mode : "start";
+  return { mode, offset: clamp(num(o.offset, 0), 0, 600), duration: clamp(num(o.duration, 3), MIN_ELEMENT_SEC, 600) };
+}
+function cleanStyle(s: unknown): TextStyle {
+  const o = { ...((s ?? {}) as Record<string, unknown>) };
+  for (const k of ["startSec", "endSec", "words", "counter", "spans", "lane"]) delete o[k];
+  const st = o as TextStyle;
+  st.text = String(st.text ?? "").slice(0, TPL_LIMITS.textChars);
+  if (st.font != null && !resolveFontKey(st.font)) st.font = undefined;
+  return st;
+}
+
+export function normalizeDoc(raw: unknown): TemplateDoc | null {
+  const d = raw as Partial<TemplateDoc> | null;
+  if (!d || d.v !== 2 || !Array.isArray(d.elements)) return null;
+  const hook = HOOKS.includes(d.hook as Hook) ? (d.hook as Hook) : null;
+  const elements: TplElement[] = [];
+  let images = 0;
+  for (const e of d.elements.slice(0, TPL_LIMITS.elements)) {
+    if (!e || typeof e !== "object") continue;
+    const id = idOk((e as TplElement).id);
+    const anchor = cleanAnchor((e as TplElement).anchor);
+    if (e.kind === "text") {
+      const style = cleanStyle(e.style);
+      const name = e.variable ? String(e.variable.name ?? "").trim().slice(0, TPL_LIMITS.varName) : "";
+      if (!style.text.trim() && !name) continue;
+      elements.push({ id, kind: "text", anchor, style, ...(e.variable ? { variable: { name: name || "Caption" } } : {}) });
+    } else if (e.kind === "subtitles") {
+      const mode: SubMode = e.mode === "wordByWord" || e.mode === "phrase" ? e.mode : "karaoke";
+      elements.push({ id, kind: "subtitles", anchor, style: cleanStyle(e.style), mode, maxWords: Math.round(clamp(num(e.maxWords, 3), 1, 8)) });
+    } else if (e.kind === "image") {
+      if (images >= TPL_LIMITS.images) continue;
+      if (typeof e.src !== "string" || !/^data:image\/(png|jpeg|webp|gif);base64,/.test(e.src) || e.src.length > TPL_LIMITS.imageBytes * 1.37) continue;
+      images++;
+      elements.push({
+        id, kind: "image", anchor, src: e.src,
+        x: clamp(num(e.x, 10), -50, 100), y: clamp(num(e.y, 10), -50, 100),
+        width: clamp(num(e.width, 30), 3, 100), aspect: clamp(num(e.aspect, 1), 0.1, 10),
+        opacity: e.opacity != null ? clamp(num(e.opacity, 1), 0.05, 1) : undefined,
+        borderRadius: e.borderRadius != null ? clamp(num(e.borderRadius, 0), 0, 400) : undefined,
+        shape: e.shape === "circle" ? "circle" : undefined,
+        enter: ANIMS.includes(String(e.enter)) ? e.enter : undefined,
+        exit: ANIMS.includes(String(e.exit)) ? e.exit : undefined,
+      });
+    }
+  }
+  if (!hook && !elements.length) return null;
+  const thumb = typeof d.thumb === "string" && d.thumb.startsWith("data:image/jpeg;base64,") && d.thumb.length < TPL_LIMITS.thumbBytes * 1.37 ? d.thumb : undefined;
+  return { v: 2, hook, elements, ...(thumb ? { thumb } : {}) };
+}
+
+export const docHas = (doc: TemplateDoc, what: "hook" | "caption" | "subtitles" | "image"): boolean =>
+  what === "hook" ? !!doc.hook
+    : what === "caption" ? doc.elements.some((e) => e.kind === "text")
+      : doc.elements.some((e) => e.kind === (what === "subtitles" ? "subtitles" : "image"));
+
+/* ── Sous-titres : mots horodatés → blocs de N mots (coupés aux pauses) ── */
+
+export type Word = { text: string; startSec: number; endSec: number };
+export function subtitleCaptions(el: TplSubs, words: Word[], win: [number, number]): EditCaption[] {
+  const ws = words.filter((w) => w.startSec >= win[0] - 0.01 && w.endSec <= win[1] + 0.05 && w.text.trim());
+  const out: EditCaption[] = [];
+  let cur: Word[] = [];
+  const flush = () => {
+    if (!cur.length) return;
+    const start = cur[0].startSec, end = Math.max(cur[cur.length - 1].endSec, start + 0.25);
+    const c: EditCaption = { ...el.style, text: cur.map((w) => w.text).join(" "), startSec: start, endSec: end };
+    if (el.mode !== "phrase") {
+      c.animation = el.mode;
+      c.words = cur.map((w) => ({ text: w.text, start: w.startSec, end: w.endSec }));
+    }
+    out.push(c);
+    cur = [];
+  };
+  for (const w of ws) {
+    const prev = cur[cur.length - 1];
+    if (prev && (w.startSec - prev.endSec > 0.6 || /[.!?…]$/.test(prev.text) || cur.length >= el.maxWords)) flush();
+    cur.push(w);
+  }
+  flush();
+  // Pas de chevauchement : un bloc s'arrête quand le suivant commence.
+  for (let i = 0; i + 1 < out.length; i++) out[i].endSec = Math.min(out[i].endSec, out[i + 1].startSec);
+  return out;
+}
+
+/* ── Hook → primitives du moteur ─────────────────────────────────────────── */
+
+function hookPrimitives(h: Hook): { seg: Partial<EditSegment>; overlays: SegOverlay[] } {
+  const d = HOOK_SECONDS[h];
+  const panel = (o: Partial<SegOverlay>): SegOverlay => ({ color: "#000000", startSec: 0, endSec: d, exitDuration: d, easing: "easeOut", zIndex: 50, ...o });
+  switch (h) {
+    case "curtain": return { seg: {}, overlays: [panel({ x: 0, y: 0, width: 51, height: 100, exit: "slideLeft" }), panel({ x: 49, y: 0, width: 51, height: 100, exit: "slideRight" })] };
+    case "shutter": return { seg: {}, overlays: [panel({ x: 0, y: 0, width: 100, height: 51, exit: "slideUp" }), panel({ x: 0, y: 49, width: 100, height: 51, exit: "slideDown" })] };
+    case "wipe": return { seg: {}, overlays: [panel({ x: 0, y: 0, width: 100, height: 100, exit: "slideLeft" })] };
+    case "flash": return { seg: { fadeIn: d, fadeColor: "white", fadeEasing: "linear" }, overlays: [] };
+    case "fade": return { seg: { fadeIn: d, fadeColor: "black" }, overlays: [] };
+    case "shake": return { seg: { shakeAt: [{ t: 0.05, intensity: 0.9, duration: d }] }, overlays: [] };
+  }
+}
+
+/* ── Le cœur : template + un rush → EditPlan du moteur ───────────────────── */
+
+export type BuildInput = {
+  materialId: string;
+  durationSec: number;
+  portrait: boolean;
+  words?: Word[] | null;
+  /** id d'élément image → id de matière (image déjà déposée dans le projet). */
+  imageMaterials: Record<string, string>;
+  /** id de texte variable → texte saisi (ou varié). */
+  values: Record<string, string>;
+  label?: string;
+};
+
+export function buildPlan(doc: TemplateDoc, inp: BuildInput): EditPlan {
+  const D = Math.max(0.5, inp.durationSec);
+  const seg: EditSegment = { materialId: inp.materialId, startSec: 0, endSec: Math.round(D * 100) / 100, fit: inp.portrait ? "cover" : "blurFill" };
+  const overlays: SegOverlay[] = [];
+  const captions: EditCaption[] = [];
+
+  for (const el of doc.elements) {
+    const [s, e] = resolveWindow(el.anchor, D);
+    if (el.kind === "text") {
+      const given = Object.prototype.hasOwnProperty.call(inp.values, el.id) ? inp.values[el.id] : "";
+      const text = el.variable ? (typeof given === "string" ? given : "").trim() || el.style.text : el.style.text;
+      if (!text.trim()) continue;
+      captions.push({ ...el.style, text, startSec: s, endSec: e });
+    } else if (el.kind === "subtitles") {
+      if (inp.words?.length) captions.push(...subtitleCaptions(el, inp.words, [s, e]));
+    } else {
+      const mid = inp.imageMaterials[el.id];
+      if (!mid) continue;
+      const hPct = (el.width / el.aspect) * (9 / 16); // % de la hauteur d'un cadre 9:16
+      overlays.push({
+        materialId: mid, x: el.x, y: el.y, width: el.width, height: Math.round(hPct * 100) / 100,
+        startSec: s, endSec: e, opacity: el.opacity, borderRadius: el.borderRadius,
+        shape: el.shape === "circle" ? "circle" : "rect", enter: el.enter, exit: el.exit, zIndex: 10,
+      });
+    }
+  }
+  if (doc.hook) {
+    const hp = hookPrimitives(doc.hook);
+    Object.assign(seg, hp.seg);
+    overlays.push(...hp.overlays);
+  }
+  if (overlays.length) seg.overlays = overlays;
+  return { aspect: "9:16", segments: [seg], captions, ...(inp.label ? { label: inp.label } : {}) };
+}
+
+/* ── Fabrique d'éléments (valeurs par défaut de l'éditeur) ───────────────── */
+
+export const newId = () => Math.random().toString(36).slice(2, 10);
+export function newText(over: Partial<TextStyle> = {}, variable?: string): TplText {
+  return {
+    id: newId(), kind: "text", anchor: { mode: "start", offset: 0, duration: 3 },
+    style: { text: variable ? "Ta caption ici" : "Nouveau texte", ...INSTA_TEXT_STYLE, x: 50, y: 22, ...over },
+    ...(variable ? { variable: { name: variable } } : {}),
+  };
+}
+export function newSubtitles(over: Partial<TextStyle> = {}): TplSubs {
+  return {
+    id: newId(), kind: "subtitles", anchor: { mode: "full", offset: 0, duration: 10 }, mode: "karaoke", maxWords: 3,
+    style: { text: "", font: "spartan", fontWeight: 900, fontSize: 74, color: "#ffffff", strokeColor: "#000000", strokeWidth: 9, highlightColor: "#facc15", textTransform: "uppercase", x: 50, y: 68, ...over },
+  };
+}

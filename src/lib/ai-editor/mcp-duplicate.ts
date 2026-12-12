@@ -27,6 +27,9 @@ import { isUserOnFreePlan } from "@/lib/plan-gate";
 import { maxVideoHeightForPlan } from "@/lib/plans";
 
 import { creatorOutDir } from "@/lib/creator-out-dir";
+import { enqueueCopy, closeBatch } from "@/lib/uniqueness/queue";
+import { getScores } from "@/lib/uniqueness/store";
+import { THRESHOLDS } from "@/lib/uniqueness/thresholds";
 export { creatorOutDir };
 
 const VIDEO_EXTS = [".mp4", ".mov", ".m4v", ".mkv", ".avi", ".webm"];
@@ -112,12 +115,19 @@ function sweep() { const now = Date.now(); for (const [k, j] of JOBS) if (j.fini
 export function getDupJob(id: string): DupJob | null { sweep(); return JOBS.get(id) ?? null; }
 export function dupJobsFor(storeKey: string): DupJob[] { sweep(); return [...JOBS.values()].filter((j) => j.storeKey === storeKey).sort((a, b) => b.startedAt - a.startedAt); }
 
-const SIMPLE_PACKS = ["metadata", "metadata_technical", "pixel_magic", "audio", "motion", "motion_dynamic", "visual"];
+const SIMPLE_PACKS = ["metadata", "metadata_technical", "pixel_magic", "audio", "audio_volume", "audio_pitch", "motion", "motion_dynamic", "visual"];
 
-export async function startVideoDuplication(userId: string, storeKey: string, args: Record<string, unknown>): Promise<{ job?: DupJob; error?: string }> {
+/** `given` : sources déjà sur le serveur (Fast Edit : les montages finis,
+ *  copiés dans un dossier temporaire que la tâche efface à la fin). */
+export async function startVideoDuplication(
+  userId: string, storeKey: string, args: Record<string, unknown>,
+  given?: { name: string; tmpPath: string }[],
+): Promise<{ job?: DupJob; error?: string }> {
   const mode = args.mode === "advanced" ? "advanced" : "simple";
   const count = Math.max(1, Math.min(10, Math.floor(Number(args.count) || 1)));
-  const { sources, errors } = await resolveSources(storeKey, args, "video");
+  const { sources, errors } = given
+    ? { sources: given.map((x) => ({ ...x, owned: true })), errors: [] as string[] }
+    : await resolveSources(storeKey, args, "video");
   if (!sources.length) { await cleanup(sources); return { error: errors.join("\n") || "Aucune vidéo source." }; }
 
   const requested = sources.length * count;
@@ -138,6 +148,8 @@ export async function startVideoDuplication(userId: string, storeKey: string, ar
       .filter((p): p is string => typeof p === "string" && SIMPLE_PACKS.includes(p));
     fd.append("packs", packs.join(","));
     if (args.watermark === true) fd.append("simpleWatermark", "1");
+    // Niveau d'intensité de la page Duplication (zoom/dézoom + coupe début/fin).
+    if (args.intensity === "light" || args.intensity === "balanced" || args.intensity === "strong") fd.append("intensity", args.intensity);
     const o = (args.options && typeof args.options === "object" ? args.options : {}) as Record<string, unknown>;
     fd.append("singles", JSON.stringify({
       flip: o.flip === true,
@@ -167,6 +179,7 @@ export async function startVideoDuplication(userId: string, storeKey: string, ar
 
   void (async () => {
     const workDir = creatorOutDir(storeKey);
+    const uniqEnqueued: Promise<void>[] = [];
     try {
       await fs.mkdir(workDir, { recursive: true });
       const { processVideos } = await import("@/app/dashboard/videos/processVideos");
@@ -176,6 +189,14 @@ export async function startVideoDuplication(userId: string, storeKey: string, ar
         workDir,
         sources.map((s) => ({ name: s.name, tmpPath: s.tmpPath })),
         async () => { lease.setDelivered(lease.delivered + 1); }, // copie écrite → gardée quoi qu'il arrive
+        undefined,
+        // Score d'unicité en tâche de fond (lib/uniqueness).
+        (c) => {
+          uniqEnqueued.push(enqueueCopy({
+            batchId: job.id, scope: storeKey, userId, mode: "mcp",
+            sourcePath: c.sourcePath, fileName: path.basename(c.outPath), copyPaths: [c.outPath, c.tempPath],
+          }));
+        },
       );
       job.outputs = out.outputPaths.map((p) => path.basename(p));
       if (out.rejectedFiles.length) job.warnings.push(...out.rejectedFiles);
@@ -190,11 +211,37 @@ export async function startVideoDuplication(userId: string, storeKey: string, ar
       if (produced) void logUsageEvent(userId, "videos", produced, { storeKey, origin: "mcp", label: sources[0]?.name ?? null });
       job.progress = 100;
       job.finishedAt = Date.now();
+      await Promise.allSettled(uniqEnqueued); // liens vers les sources posés avant de les effacer
+      closeBatch(job.id);
       await cleanup(sources);
     }
   })();
 
   return { job };
+}
+
+/** Score d'unicité de chaque copie, ajouté au texte de get_duplication. */
+export async function uniquenessLines(job: DupJob): Promise<string> {
+  if (job.status !== "done" || !job.outputs.length) return "";
+  const scores = await getScores(job.storeKey, job.outputs);
+  if (!Object.keys(scores).length) return "";
+  const meta = (v: boolean | null | undefined) => (v === null || v === undefined ? "—" : v ? "✅" : "❌");
+  const lines = job.outputs.map((n) => {
+    const u = scores[n];
+    if (!u) return `  • ${n} : score non disponible`;
+    if (u.status === "pending") return `  • ${n} : calcul en cours…`;
+    if (u.status === "failed") return `  • ${n} : score non calculé`;
+    const audio = u.audio_applicable ? `${u.audio} %` : "pas de son";
+    const m = u.metadata;
+    const pairs = u.alerts.filter((a) => a.type === "pair").map((a) => ` ⚠ trop proche de ${a.with} (${a.score} %)`).join("");
+    return `  • ${n} : ${u.global} % (image ${u.image} %, audio ${audio}) — appareil ${meta(m?.device)} date ${meta(m?.date)} GPS ${meta(m?.gps)} encodage ${meta(m?.encoding)}${pairs}`;
+  });
+  const done = Object.values(scores).filter((u) => u.status === "done" && u.global !== null);
+  const avg = done.length ? Math.round(done.reduce((s, u) => s + (u.global ?? 0), 0) / done.length) : null;
+  const low = done.filter((u) => (u.global ?? 0) < THRESHOLDS.orange).length;
+  return `\n\nSCORE D'UNICITÉ (estimation — écart avec l'original pour un détecteur de doublons ; ≥ ${THRESHOLDS.green} % bon, ${THRESHOLDS.orange}–${THRESHOLDS.green - 1} % moyen, < ${THRESHOLDS.orange} % trop proche) :` +
+    (avg !== null ? ` moyenne ${avg} %, ${low} copie(s) sous ${THRESHOLDS.orange} %.` : "") +
+    `\n${lines.join("\n")}`;
 }
 
 export function describeDupJob(job: DupJob): string {

@@ -11,6 +11,7 @@ import { checkUsage, reserveUsage, releaseUsage, logUsageEvent } from "@/lib/usa
 import { openJob } from "@/lib/job-journal";
 import { hasProFeatures, maxVideoHeightForPlan } from "@/lib/plans";
 import { jobRegistry, type JobEntry } from "./jobRegistry";
+import { enqueueCopy, closeBatch } from "@/lib/uniqueness/queue";
 
 const INPUT_BUCKET = "video-uploads";
 const OUTPUT_BUCKET = "video-outputs";
@@ -221,6 +222,8 @@ export async function POST(req: Request) {
       let failReason: string | null = null; // raison technique, pour l'espace admin
       let stopped = false;
       let deliveredCount = 0;
+      const uniqEnqueued: Promise<void>[] = [];
+      let uniqBatchId: string | null = null;
 
       try {
         type PreDownloaded = { name: string; tmpPath: string };
@@ -283,6 +286,20 @@ export async function POST(req: Request) {
         // (récupération des sources, ffmpeg, sauvegarde storage, téléchargement
         // navigateur). Sans ces mesures, les logs ne permettent pas de trancher.
         const tProcess = Date.now();
+        // Score d'unicité : programmé copie par copie, calculé EN TÂCHE DE FOND
+        // (lib/uniqueness). Seulement avec le volume : sans lui, les copies
+        // partent dans Supabase et sont effacées du disque avant le calcul.
+        const uniqBatch = `dup_${job.id}`;
+        const uniqMode = (formData.get("channel") as string) === "advanced" ? "advanced" : "simple";
+        const onCopyDone = hasVolume
+          ? (c: { sourcePath: string; outPath: string; tempPath: string }) => {
+              uniqEnqueued.push(enqueueCopy({
+                batchId: uniqBatch, scope: userId, userId: usageUserId, mode: uniqMode,
+                sourcePath: c.sourcePath, fileName: path.basename(c.outPath), copyPaths: [c.outPath, c.tempPath],
+              }));
+            }
+          : undefined;
+        uniqBatchId = uniqBatch;
         const { channel, outputPaths, skippedCount, rejectedFiles, stopped: jobStopped } = await processVideos(
           formData,
           async (pct, msg) => { send({ percent: 8 + Math.round(pct * 0.91), msg }); },
@@ -296,6 +313,7 @@ export async function POST(req: Request) {
               }
             : undefined,
           jobAbort.signal,
+          onCopyDone,
         );
         stopped = jobStopped;
         deliveredCount = outputPaths.length;
@@ -400,6 +418,10 @@ export async function POST(req: Request) {
         // Mark job done BEFORE deleting temp files so any active reconnect
         // streams can flush their remaining buffered events first.
         jobEntry.done = true;
+        // Le score d'unicité garde un lien vers chaque source : on attend que
+        // ces liens soient posés (quelques ms) avant d'effacer les sources.
+        await Promise.allSettled(uniqEnqueued);
+        if (uniqBatchId) closeBatch(uniqBatchId);
         // Now safe to delete source temp files
         for (const p of jobEntry.tmpPaths) {
           await fs.unlink(p).catch(() => {});

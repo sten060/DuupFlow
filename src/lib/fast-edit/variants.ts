@@ -1,0 +1,282 @@
+// src/lib/fast-edit/variants.ts
+//
+// ── VARIANTES FAST EDIT : « l'IA décide, le moteur exécute » ─────────────────
+// Une variante = le MÊME template décliné visuellement (couleurs, fond, police,
+// taille, position légère, style des sous-titres). L'IA ne touche jamais la
+// vidéo : elle écrit des FICHES (JSON) que ce module VALIDE puis APPLIQUE au
+// template avant le rendu. Aucune dépendance serveur (importable côté client
+// pour les aperçus).
+//
+// LISTE FERMÉE — ce qu'une fiche peut changer, et dans quelles bornes :
+//   · couleur du texte / du fond : uniquement la PALETTE ci-dessous ;
+//   · type de fond : aucun / bandeau / bloc arrondi / bloc carré ;
+//   · police : uniquement dans la MÊME FAMILLE que l'originale (grasse reste
+//     grasse : la graisse n'est jamais changée) ;
+//   · taille : ±15 % ; position : ±6 % du cadre, toujours en zone sûre ;
+//   · sous-titres : couleur du mot actif + mode (karaoké / mot à mot / phrase).
+// Interdit : le nombre de textes, leur ancrage dans le temps, les images, le
+// hook. Toute valeur hors liste est REMPLACÉE par une valeur autorisée.
+// Variante n°1 = le template tel quel ; les fiches font les suivantes.
+
+import { FONT_CATALOG, type CaptionFont } from "@/lib/ai-editor/font-catalog";
+import type { TemplateDoc, TplElement, TextStyle, SubMode } from "./template-doc";
+
+export const MAX_VARIANTS = 10;
+
+/** Palette autorisée (texte ET fond). */
+export const PALETTE = {
+  white: "#FFFFFF", black: "#111111", yellow: "#FFD60A", red: "#FF3B30",
+  pink: "#FF4FA3", purple: "#8B5CF6", blue: "#2F80ED", cyan: "#22D3EE",
+  green: "#22C55E", orange: "#FF8A00", cream: "#FFF4D6", navy: "#14213D",
+} as const;
+export type PaletteKey = keyof typeof PALETTE;
+export const PALETTE_KEYS = Object.keys(PALETTE) as PaletteKey[];
+
+export const BG_KINDS = ["none", "band", "rounded", "square"] as const;
+export type BgKind = (typeof BG_KINDS)[number];
+export const SUB_MODES: SubMode[] = ["karaoke", "wordByWord", "phrase"];
+
+export const BOUNDS = { scale: 0.15, move: 6 } as const;
+/** Zone sûre (centre du texte, % du cadre 9:16) : hors interface TikTok/Reels. */
+export const SAFE = { xMin: 10, xMax: 90, yMin: 12, yMax: 80 } as const;
+
+export type SheetEl = {
+  color: PaletteKey;
+  bg: BgKind;
+  bgColor?: PaletteKey;
+  font?: CaptionFont;
+  scale: number;   // 0.85 – 1.15
+  dx: number;      // −6 … +6 (% du cadre)
+  dy: number;
+  highlight?: PaletteKey;  // sous-titres
+  subMode?: SubMode;       // sous-titres
+};
+export type VariantSheet = { els: Record<string, SheetEl>; captions?: Record<string, string> };
+
+/* ── Couleurs : luminance et contraste (WCAG) ─────────────────────────────── */
+
+export function hexLum(hex: string): number {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return 1;
+  const n = parseInt(m[1], 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+export const contrast = (l1: number, l2: number) => (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+/** Couleur de contour lisible pour un texte de cette couleur. */
+export const outlineFor = (textHex: string) => (hexLum(textHex) > 0.4 ? "#000000" : "#FFFFFF");
+
+/** Clé de palette la plus proche d'une couleur quelconque (pour décrire l'original). */
+export function nearestPalette(hex: string | undefined): PaletteKey {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex ?? ""));
+  if (!m) return "white";
+  const n = parseInt(m[1], 16), rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  let best: PaletteKey = "white", d = Infinity;
+  for (const k of PALETTE_KEYS) {
+    const p = parseInt(PALETTE[k].slice(1), 16), q = [(p >> 16) & 255, (p >> 8) & 255, p & 255];
+    const dist = (rgb[0] - q[0]) ** 2 + (rgb[1] - q[1]) ** 2 + (rgb[2] - q[2]) ** 2;
+    if (dist < d) { d = dist; best = k; }
+  }
+  return best;
+}
+
+/* ── Éléments déclinables ─────────────────────────────────────────────────── */
+
+type StyledEl = Extract<TplElement, { kind: "text" | "subtitles" }>;
+export const styledElements = (doc: TemplateDoc): StyledEl[] =>
+  doc.elements.filter((e): e is StyledEl => e.kind === "text" || e.kind === "subtitles");
+
+const fontGroup = (f: string | undefined) => (f && f in FONT_CATALOG ? FONT_CATALOG[f as CaptionFont].group : "sans");
+/** Polices autorisées pour un élément : la même famille que la sienne. */
+export function fontsFor(style: TextStyle): CaptionFont[] {
+  const g = fontGroup(style.font ?? "sans");
+  return (Object.keys(FONT_CATALOG) as CaptionFont[]).filter((k) => FONT_CATALOG[k].group === g);
+}
+
+/** Signature de STRUCTURE du template : des fiches faites pour une autre
+ *  structure (texte ajouté/supprimé) ne sont plus réutilisées. */
+export function structureSig(doc: TemplateDoc): string {
+  return styledElements(doc).map((e) => `${e.id}:${e.kind}`).join("|");
+}
+
+/** Description courte de l'original pour un élément (envoyée à l'IA). */
+export function describeEl(e: StyledEl) {
+  const s = e.style;
+  const bg: BgKind = s.background && s.background !== "none" ? ((s.borderRadius ?? 0) > 6 ? "rounded" : "square") : "none";
+  return {
+    id: e.id, kind: e.kind, sample: e.kind === "text" ? s.text.slice(0, 60) : "(sous-titres)",
+    color: nearestPalette(s.color), bg, bgColor: bg === "none" ? null : nearestPalette(s.background),
+    font: s.font ?? "sans", fontsAllowed: fontsFor(s), size: s.fontSize ?? 62,
+    x: Math.round(s.x ?? 50), y: Math.round(s.y ?? 50),
+    ...(e.kind === "subtitles" ? { subMode: e.mode, highlight: nearestPalette(s.highlightColor ?? "#facc15") } : {}),
+  };
+}
+
+/* ── Validation d'une fiche brute (IA) ────────────────────────────────────── */
+
+const isPal = (v: unknown): v is PaletteKey => typeof v === "string" && v in PALETTE;
+const n = (v: unknown, d = 0) => (typeof v === "number" && Number.isFinite(v) ? v : d);
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+/** Couleur de texte lisible sur ce fond (garde la demandée si elle l'est). */
+function readableOn(bg: PaletteKey, want: PaletteKey): PaletteKey {
+  const lb = hexLum(PALETTE[bg]);
+  if (contrast(hexLum(PALETTE[want]), lb) >= 3) return want;
+  return contrast(1, lb) >= contrast(hexLum(PALETTE.black), lb) ? "white" : "black";
+}
+
+/** Une fiche brute → fiche VALIDE pour ce template (rien hors liste ne passe). */
+export function sanitizeSheet(doc: TemplateDoc, raw: unknown): VariantSheet {
+  const r = (raw ?? {}) as { elements?: unknown; captions?: unknown };
+  const list = Array.isArray(r.elements) ? (r.elements as Record<string, unknown>[]) : [];
+  const byId = new Map(list.filter((x) => x && typeof x === "object").map((x) => [String(x.id), x]));
+  const els: Record<string, SheetEl> = {};
+  for (const e of styledElements(doc)) {
+    const o = byId.get(e.id) ?? {};
+    const orig = describeEl(e);
+    const bg: BgKind = BG_KINDS.includes(o.background as BgKind) ? (o.background as BgKind) : orig.bg;
+    let color: PaletteKey = isPal(o.textColor) ? o.textColor : orig.color;
+    let bgColor: PaletteKey | undefined;
+    if (bg !== "none") {
+      bgColor = isPal(o.backgroundColor) ? o.backgroundColor : (orig.bgColor ?? (hexLum(PALETTE[color]) > 0.4 ? "black" : "white"));
+      if (bgColor === color) bgColor = hexLum(PALETTE[color]) > 0.4 ? "black" : "white";
+      color = readableOn(bgColor, color);
+    }
+    const allowed = fontsFor(e.style);
+    const font = typeof o.font === "string" && (allowed as string[]).includes(o.font) ? (o.font as CaptionFont) : undefined;
+    const el: SheetEl = {
+      color, bg, ...(bgColor ? { bgColor } : {}), ...(font ? { font } : {}),
+      scale: Math.round(clamp(1 + n(o.sizePct) / 100, 1 - BOUNDS.scale, 1 + BOUNDS.scale) * 100) / 100,
+      dx: Math.round(clamp(n(o.moveX), -BOUNDS.move, BOUNDS.move)),
+      dy: Math.round(clamp(n(o.moveY), -BOUNDS.move, BOUNDS.move)),
+    };
+    if (e.kind === "subtitles") {
+      el.highlight = isPal(o.highlightColor) && o.highlightColor !== color ? o.highlightColor : (orig.highlight ?? "yellow");
+      if (el.highlight === color) el.highlight = color === "yellow" ? "cyan" : "yellow";
+      el.subMode = SUB_MODES.includes(o.subtitleMode as SubMode) ? (o.subtitleMode as SubMode) : e.mode;
+    }
+    els[e.id] = el;
+  }
+  const captions: Record<string, string> = {};
+  const capList = Array.isArray(r.captions) ? (r.captions as Record<string, unknown>[]) : [];
+  for (const c of capList) {
+    const id = String(c?.id ?? "");
+    const el = doc.elements.find((x) => x.id === id);
+    const text = typeof c?.text === "string" ? c.text.trim().slice(0, 200) : "";
+    if (el?.kind === "text" && el.variable && text) captions[id] = text;
+  }
+  return { els, ...(Object.keys(captions).length ? { captions } : {}) };
+}
+
+/** Fiche « identité » (le template tel quel), pour l'unicité. */
+function identitySheet(doc: TemplateDoc): VariantSheet {
+  return sanitizeSheet(doc, { elements: styledElements(doc).map((e) => ({ id: e.id })) });
+}
+const sigOf = (s: VariantSheet) => JSON.stringify(Object.keys(s.els).sort().map((k) => [k, s.els[k]]));
+
+/** Deux variantes jamais identiques (ni entre elles, ni avec l'original) :
+ *  un doublon voit la couleur de son 1er texte passer à la suivante lisible. */
+export function ensureDistinct(doc: TemplateDoc, sheets: VariantSheet[]): VariantSheet[] {
+  const seen = new Set([sigOf(identitySheet(doc))]);
+  const out: VariantSheet[] = [];
+  for (const sh of sheets) {
+    const s: VariantSheet = { ...sh, els: Object.fromEntries(Object.entries(sh.els).map(([k, v]) => [k, { ...v }])) };
+    const first = Object.keys(s.els)[0];
+    for (let i = 0; first && seen.has(sigOf(s)) && i < PALETTE_KEYS.length * 4; i++) {
+      const el = s.els[first];
+      if (i % 4 === 3) { el.bg = BG_KINDS[(BG_KINDS.indexOf(el.bg) + 1) % BG_KINDS.length]; if (el.bg !== "none") el.bgColor = el.bgColor ?? "black"; else delete el.bgColor; }
+      const next = PALETTE_KEYS[(PALETTE_KEYS.indexOf(el.color) + 1) % PALETTE_KEYS.length];
+      el.color = el.bg !== "none" && el.bgColor ? readableOn(el.bgColor, next) : next;
+      if (el.bgColor === el.color) el.bgColor = hexLum(PALETTE[el.color]) > 0.4 ? "black" : "white";
+    }
+    seen.add(sigOf(s));
+    out.push(s);
+  }
+  return out;
+}
+
+/** Fiche tirée au hasard DANS LES MÊMES RÈGLES — secours si l'IA ne répond pas. */
+export function randomSheet(doc: TemplateDoc, rnd: () => number = Math.random): VariantSheet {
+  const pick = <T,>(a: readonly T[]) => a[Math.floor(rnd() * a.length)];
+  return sanitizeSheet(doc, {
+    elements: styledElements(doc).map((e) => ({
+      id: e.id, textColor: pick(PALETTE_KEYS), background: pick(BG_KINDS), backgroundColor: pick(PALETTE_KEYS),
+      font: pick(fontsFor(e.style)), sizePct: Math.round((rnd() * 2 - 1) * 12),
+      moveX: Math.round((rnd() * 2 - 1) * 4), moveY: Math.round((rnd() * 2 - 1) * 4),
+      highlightColor: pick(PALETTE_KEYS), subtitleMode: pick(SUB_MODES),
+    })),
+  });
+}
+
+/* ── Application : fiche → template décliné ───────────────────────────────── */
+
+const inSafe = (v: number, lo: number, hi: number, orig: number) => clamp(v, Math.min(lo, orig), Math.max(hi, orig));
+
+function styleWith(s: TextStyle, el: SheetEl): TextStyle {
+  const size = Math.round((s.fontSize ?? 62) * el.scale);
+  const color = PALETTE[el.color];
+  const out: TextStyle = {
+    ...s, color, fontSize: size,
+    ...(el.font ? { font: el.font } : {}),
+    x: Math.round(inSafe((s.x ?? 50) + el.dx, SAFE.xMin, SAFE.xMax, s.x ?? 50) * 10) / 10,
+    y: Math.round(inSafe((s.y ?? 50) + el.dy, SAFE.yMin, SAFE.yMax, s.y ?? 50) * 10) / 10,
+  };
+  // Le fond : remplacé en entier (pas de mélange avec les réglages d'origine).
+  for (const k of ["background", "backgroundOpacity", "borderRadius", "padding", "paddingX", "paddingY", "minBoxWidth", "minBoxHeight", "boxShape", "style"] as const) delete out[k];
+  if (el.bg === "none") {
+    out.background = "none";
+    out.strokeColor = outlineFor(color);
+    out.strokeWidth = Math.max(s.strokeWidth ?? 0, Math.round(size * 0.1));
+  } else {
+    out.background = PALETTE[el.bgColor ?? "black"];
+    out.backgroundOpacity = 1;
+    out.strokeWidth = 0;
+    out.boxShape = "block";
+    out.paddingX = Math.round(size * 0.45);
+    out.paddingY = Math.round(size * 0.28);
+    out.borderRadius = el.bg === "rounded" ? Math.round(size * 0.45) : 0;
+    if (el.bg === "band") out.minBoxWidth = 1080; // bandeau pleine largeur
+  }
+  return out;
+}
+
+/** Le template décliné selon une fiche (structure, timing, images, hook intacts). */
+export function applySheet(doc: TemplateDoc, sheet: VariantSheet): TemplateDoc {
+  return {
+    ...doc,
+    elements: doc.elements.map((e) => {
+      if (e.kind !== "text" && e.kind !== "subtitles") return e;
+      const el = sheet.els[e.id];
+      if (!el) return e;
+      const style = styleWith(e.style, el);
+      if (e.kind === "subtitles") {
+        if (el.highlight) style.highlightColor = PALETTE[el.highlight];
+        return { ...e, style, mode: el.subMode ?? e.mode };
+      }
+      return { ...e, style };
+    }),
+  };
+}
+
+/** Fiches enregistrées avec un template (signées par sa structure). */
+export type StoredVariants = { sig: string; sheets: VariantSheet[]; at: string; by: "ai" | "random" };
+
+export function cleanStoredVariants(doc: TemplateDoc, raw: unknown): StoredVariants | null {
+  const r = raw as Partial<StoredVariants> | null;
+  if (!r || r.sig !== structureSig(doc) || !Array.isArray(r.sheets)) return null;
+  const sheets = r.sheets.slice(0, MAX_VARIANTS).map((s) => {
+    // Re-validation (une fiche stockée est relue comme une fiche brute).
+    const els = (s as VariantSheet)?.els ?? {};
+    return sanitizeSheet(doc, {
+      elements: Object.entries(els).map(([id, v]) => ({
+        id, textColor: v.color, background: v.bg, backgroundColor: v.bgColor, font: v.font,
+        sizePct: Math.round((n(v.scale, 1) - 1) * 100), moveX: v.dx, moveY: v.dy,
+        highlightColor: v.highlight, subtitleMode: v.subMode,
+      })),
+    });
+  });
+  return { sig: r.sig, sheets, at: String(r.at ?? ""), by: r.by === "random" ? "random" : "ai" };
+}

@@ -43,6 +43,11 @@ export async function saveJobOutput(
 }
 
 /** Read a stored output (path-traversal safe). Returns null if missing/expired. */
+/** Chemin disque d'une sortie API (score d'unicité calculé en tâche de fond). */
+export function jobOutputPath(userId: string, jobId: string, filename: string): string {
+  return path.join(API_DIR, userId, jobId, filename);
+}
+
 export async function readJobOutput(userId: string, jobId: string, filename: string): Promise<Buffer | null> {
   if (!safeName(filename) || !safeName(userId) || !safeName(jobId)) return null;
   try {

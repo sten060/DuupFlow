@@ -89,7 +89,7 @@ const EMOJI_TEXT_FALLBACK = "'Noto Emoji', 'Noto Sans'";
 const CANVAS: Record<string, [number, number]> = { "9:16": [1080, 1920], "1:1": [1080, 1080], "16:9": [1920, 1080] };
 const IMG_DEFAULT_SEC = 2.5;
 const MAX_SEGMENTS = 40;
-const VARIANT_MAX_SEC = 90; // durée max d'une variante (cible short-form)
+export const VARIANT_MAX_SEC = 90; // durée max d'une variante (cible short-form)
 // B2/L4 : les captions ne passent PLUS par le graphe principal (elles étaient en
 // concurrence avec les segments pour le budget d'entrées ffmpeg → au-delà de
 // ~10 s de wordByWord, plus AUCUNE caption ne s'affichait). Elles s'appliquent
@@ -216,7 +216,10 @@ async function ensureFonts(): Promise<void> {
    le plan B décidé est l'extraction 160 px depuis la police Apple Color Emoji
    (voir README, section emojis). */
 const _seg = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-const EMOJI_RE = /\p{Extended_Pictographic}/u;
+// Emoji = pictogramme, OU touche (« 1️⃣ » : U+20E3), OU drapeau (lettres
+// régionales 🇫🇷), OU caractère forcé en emoji par le sélecteur FE0F (« ©️ »).
+// Sans les 3 derniers, ces emojis partaient en TEXTE (gros pavé blanc).
+const EMOJI_RE = /\p{Extended_Pictographic}|\u20E3|\p{Regional_Indicator}/u;
 const isEmojiGrapheme = (g: string) => EMOJI_RE.test(g);
 /** Code-point d'un grapheme (règle Twemoji : retire FE0F sauf séquence ZWJ). Sert
  *  de clé pour la map Fluent ET de nom de fichier Twemoji. Ex "🔥"→"1f525". */
@@ -232,16 +235,42 @@ function twemojiName(g: string): string {
  *  variante sans teinte de peau en dernier recours). */
 function appleNames(g: string): string[] {
   const cps: string[] = [];
-  for (const ch of g) cps.push(ch.codePointAt(0)!.toString(16));
+  for (const ch of g) cps.push(ch.codePointAt(0)!.toString(16).padStart(4, "0")); // fichiers Apple : « 0023-fe0f-20e3 », « 00a9-fe0f »
   const raw = cps.join("-");
-  const out = [raw];
+  // Le sélecteur FE0F (ajouté par le clavier emoji du Mac/iPhone : « ♒️ »)
+  // est présent OU absent selon l'emoji dans les noms de fichiers Apple
+  // (2652.png mais 2764-fe0f.png) : on essaie toutes les variantes.
+  const noFe = cps.filter((c) => c !== "fe0f").join("-");
+  const out = [raw, noFe];
   if (cps.length === 1 && !raw.includes("fe0f")) out.push(`${raw}-fe0f`);
-  const noSkin = raw.replace(/-1f3f[b-f]/g, "");
-  if (noSkin !== raw) out.push(noSkin);
-  return out;
+  if (cps.length >= 1 && noFe && !noFe.includes("-")) out.push(`${noFe}-fe0f`);
+  // Séquences : FE0F seulement sur le 1er code-point (ex. 1f3f3-fe0f-200d-…).
+  const firstFe = cps.length > 1 ? [cps[0], "fe0f", ...cps.slice(1).filter((c) => c !== "fe0f")].join("-") : "";
+  if (firstFe) out.push(firstFe);
+  for (const n of [...out]) { const ns = n.replace(/-1f3f[b-f]/g, ""); if (ns !== n) out.push(ns); }
+  return [...new Set(out.filter(Boolean))];
 }
 const EMOJI_CACHE_DIR = path.join(os.tmpdir(), "duup_emoji");
-const APPLE_BASE = "https://cdn.jsdelivr.net/npm/emoji-datasource-apple@15.1.2/img/apple/64/";
+const APPLE_BASE = "https://cdn.jsdelivr.net/npm/emoji-datasource-apple@16.0.0/img/apple/64/";
+// Set Apple EMBARQUÉ dans le projet (assets/emoji, MIT) : lu avant tout réseau.
+const APPLE_LOCAL_DIR = path.join(process.cwd(), "assets", "emoji", "apple-64");
+/** Index du set embarqué : nom exact → nom, et « ~clé sans FE0F » → nom. Un
+ *  emoji se retrouve donc qu'il soit tapé avec ou sans sélecteur invisible. */
+let _appleIdx: Promise<Map<string, string>> | null = null;
+const appleNoFe = (g: string) => [...g].map((ch) => ch.codePointAt(0)!.toString(16).padStart(4, "0")).filter((c) => c !== "fe0f").join("-");
+function appleLocalIndex(): Promise<Map<string, string>> {
+  return (_appleIdx ??= fs.readdir(APPLE_LOCAL_DIR).then((files) => {
+    const m = new Map<string, string>();
+    for (const f of files) {
+      if (!f.endsWith(".png")) continue;
+      const n = f.slice(0, -4);
+      m.set(n, n);
+      const k = `~${n.split("-").filter((c) => c !== "fe0f").join("-")}`;
+      if (!m.has(k)) m.set(k, n);
+    }
+    return m;
+  }).catch(() => new Map<string, string>()));
+}
 const TWEMOJI_BASE = "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/";
 const FLUENT_BASE = "https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/";
 const FLUENT_MAP_FILE = path.join(process.cwd(), "public", "fluent-emoji", "map.json");
@@ -253,35 +282,70 @@ async function fluentMap(): Promise<Record<string, string> | null> {
   catch { _fluentMap = null; }
   return _fluentMap!;
 }
-/** Récupère un asset (URL) → data URI. Cache disque + repli silencieux. */
-async function fetchAssetDataUri(url: string, cacheName: string, mime: string): Promise<string | null> {
+/** Récupère un asset (URL) → data URI. Cache disque + mémoire des requêtes en
+ *  vol (12 emojis identiques = 1 seul téléchargement). Renvoie `null` si l'asset
+ *  N'EXISTE PAS (404) et `undefined` si le réseau a échoué (délai, coupure) :
+ *  dans ce cas on ne doit PAS mémoriser le repli — sinon un emoji Apple raté une
+ *  fois au premier téléchargement restait en style Microsoft/Twitter pour
+ *  toujours (bug « emojis mélangés », 12/12/2026). */
+const _assetInflight = new Map<string, Promise<string | null | undefined>>();
+/** Disjoncteur par CDN : après une panne réseau, on n'y retourne pas pendant
+ *  2 min (sinon chaque emoji × chaque nom candidat × chaque caption repayait
+ *  ~30 s d'attente → aperçus en timeout, rendus qui s'éternisent). */
+const _hostDownUntil = new Map<string, number>();
+async function fetchAssetDataUri(url: string, cacheName: string, mime: string): Promise<string | null | undefined> {
   const file = path.join(EMOJI_CACHE_DIR, cacheName);
   try { const b = await fs.readFile(file); if (b.length > 80) return `data:${mime};base64,${b.toString("base64")}`; } catch {}
-  try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
-    if (r.ok) {
-      const buf = Buffer.from(await r.arrayBuffer());
-      if (buf.length > 80) {
-        await fs.mkdir(EMOJI_CACHE_DIR, { recursive: true }).catch(() => {});
-        await fs.writeFile(file, buf).catch(() => {});
-        return `data:${mime};base64,${buf.toString("base64")}`;
-      }
+  const pending = _assetInflight.get(url);
+  if (pending) return pending;
+  const host = (() => { try { return new URL(url).host; } catch { return url; } })();
+  if ((_hostDownUntil.get(host) ?? 0) > Date.now()) return undefined;
+  const p = (async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const r = await fetch(url, { signal: AbortSignal.timeout(5_000) });
+        if (r.status === 404) return null;
+        if (r.ok) {
+          const buf = Buffer.from(await r.arrayBuffer());
+          if (buf.length > 80) {
+            await fs.mkdir(EMOJI_CACHE_DIR, { recursive: true }).catch(() => {});
+            await fs.writeFile(file, buf).catch(() => {});
+            return `data:${mime};base64,${buf.toString("base64")}`;
+          }
+          return null;
+        }
+      } catch { /* réseau : on réessaie */ }
+      await new Promise((res) => setTimeout(res, 300 * (attempt + 1)));
     }
-  } catch {}
-  return null;
+    _hostDownUntil.set(host, Date.now() + 120_000);
+    return undefined;
+  })();
+  _assetInflight.set(url, p);
+  try { return await p; } finally { _assetInflight.delete(url); }
 }
 /** Data URI d'un emoji selon le style choisi. "apple" : set iPhone puis replis
  *  Fluent → Twemoji ; "3d" : Fluent 3D (PNG) puis repli Twemoji ; "flat" :
- *  Twemoji (SVG) directement. Repli ultime mono via null. */
+ *  Twemoji (SVG) directement. Repli ultime mono via null. Un repli dû à une
+ *  panne RÉSEAU n'est jamais mémorisé : le rendu suivant retente le bon set. */
 async function emojiImage(grapheme: string, style: EmojiStyle = "apple"): Promise<string | null> {
   const key = twemojiName(grapheme);
   const memKey = `${style}:${key}`;
   if (_emojiMem.has(memKey)) return _emojiMem.get(memKey)!;
-  let out: string | null = null;
+  let out: string | null | undefined = null;
+  let transient = false;
   // apple : set iPhone d'abord (plusieurs noms candidats, voir appleNames).
   if (style === "apple") {
-    for (const name of appleNames(grapheme)) {
+    const idx = await appleLocalIndex();
+    const local = [...appleNames(grapheme).map((n) => (idx.has(n) ? n : null)), idx.get(`~${appleNoFe(grapheme)}`) ?? null].filter(Boolean) as string[];
+    for (const name of local) {
+      try {
+        const b = await fs.readFile(path.join(APPLE_LOCAL_DIR, `${name}.png`));
+        if (b.length > 80) { out = `data:image/png;base64,${b.toString("base64")}`; break; }
+      } catch { /* pas dans le set embarqué → CDN */ }
+    }
+    if (!out) for (const name of appleNames(grapheme)) {
       out = await fetchAssetDataUri(`${APPLE_BASE}${name}.png`, `a_${name}.png`, "image/png");
+      if (out === undefined) { transient = true; break; } // CDN en panne : inutile d'essayer les autres noms
       if (out) break;
     }
   }
@@ -290,13 +354,29 @@ async function emojiImage(grapheme: string, style: EmojiStyle = "apple"): Promis
     const map = await fluentMap();
     if (map) {
       const pth = map[key] || map[key.replace(/-1f3f[b-f]/g, "")];
-      if (pth) out = await fetchAssetDataUri(FLUENT_BASE + pth.split("/").map(encodeURIComponent).join("/"), `f_${key}.png`, "image/png");
+      if (pth) {
+        out = await fetchAssetDataUri(FLUENT_BASE + pth.split("/").map(encodeURIComponent).join("/"), `f_${key}.png`, "image/png");
+        if (out === undefined && style === "3d") transient = true;
+      }
     }
   }
   // Repli (ou style flat) : Twemoji (SVG).
-  if (!out) out = await fetchAssetDataUri(TWEMOJI_BASE + key + ".svg", `t_${key}.svg`, "image/svg+xml");
-  _emojiMem.set(memKey, out);
-  return out;
+  if (!out) {
+    out = await fetchAssetDataUri(TWEMOJI_BASE + key + ".svg", `t_${key}.svg`, "image/svg+xml");
+    if (out === undefined && style === "flat") transient = true;
+  }
+  const res = out ?? null;
+  if (!transient) _emojiMem.set(memKey, res);
+  return res;
+}
+/** Durée d'un fondu entre deux plans. Un plan trop court pour porter le
+ *  fondu minimal (0,05 s — ex. image de 1 frame) → COUPE franche (0) : un
+ *  fondu plus long que le plan faisait reculer toute la timeline et décalait
+ *  l'audio (acrossfade plus long que son entrée). */
+function transitionLen(want: unknown, a: number, b: number): number {
+  const room = Math.min(a, b) * 0.9;
+  if (room < 0.05) return 0;
+  return clamp(Math.min(num(want, 0.25), room), 0.05, 1.0);
 }
 /** Découpe une ligne en segments texte / emoji (graphemes consécutifs regroupés). */
 function segmentRuns(line: string): Array<{ t: "text"; s: string } | { t: "emoji"; g: string }> {
@@ -325,6 +405,32 @@ async function measureInk(sharp: typeof import("sharp"), text: string, attrs: st
     const { info } = await sharp(Buffer.from(svg)).trim({ threshold: 1 }).toBuffer({ resolveWithObject: true });
     return info.width + Math.round(edge * spaceW);
   } catch { return Math.round(text.length * fsz * 0.5); }
+}
+
+/** Hauteur RÉELLE des capitales et des jambages d'une police (px, à fsz) :
+ *  mesurée une fois sur « H » et « gpq » rasterisés. Sert à CENTRER les fonds
+ *  sur les lettres visibles — l'ancien calcul (boîte typographique 1 em) mettait
+ *  ~3× plus de marge sous la ligne de base qu'au-dessus des capitales. */
+const _vMetrics = new Map<string, { cap: number; desc: number; acc: number }>();
+async function fontVMetrics(sharp: typeof import("sharp"), attrs: string, fsz: number): Promise<{ cap: number; desc: number; acc: number }> {
+  const key = attrs;
+  const hit = _vMetrics.get(key);
+  if (hit) return hit;
+  const base = Math.round(fsz * 1.6);
+  const probe = async (txt: string) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(fsz * 6)}" height="${Math.round(fsz * 2.4)}"><text x="${Math.round(fsz * 0.3)}" y="${base}" ${attrs} fill="#fff">${txt}</text></svg>`;
+    const { info } = await sharp(Buffer.from(svg)).trim({ threshold: 1 }).toBuffer({ resolveWithObject: true });
+    const top = -(info.trimOffsetTop ?? 0);
+    return { top, bottom: top + info.height };
+  };
+  let out = { cap: fsz * 0.72, desc: fsz * 0.2, acc: fsz * 0.9 };
+  try {
+    const h = await probe("H"), g = await probe("gpq"), a = await probe("ÉÀÔ");
+    const cap = base - h.top, desc = g.bottom - base, acc = Math.max(cap, base - a.top);
+    if (cap > fsz * 0.3 && cap < fsz * 1.2 && desc >= 0 && desc < fsz * 0.6) out = { cap, desc, acc: Math.min(acc, fsz * 1.3) };
+  } catch { /* repli : proportions moyennes */ }
+  _vMetrics.set(key, out);
+  return out;
 }
 
 /** Rasterise une caption stylée : police/poids/interlettrage/interligne/casse,
@@ -434,15 +540,25 @@ export async function captionPng(c: EditCaption, W: number, H: number, outPath: 
   // On coupe aux espaces ORDINAIRES seulement : les espaces insécables
   // (U+00A0, U+202F, U+2060) tiennent ensemble ce qui ne doit pas être séparé —
   // un montant, une unité, un nom propre.
-  const rawWords = rawText.trim().split(/[^\S\u00a0\u202f\u2060]+/).filter(Boolean);
+  // Les retours à la ligne TAPÉS sont des coupures imposées : on découpe en
+  // paragraphes, chaque paragraphe commence une nouvelle ligne (l'auteur met
+  // en page lui-même, comme dans CapCut). `paraEnd` = index du dernier mot de
+  // chaque paragraphe.
+  const paragraphs = rawText.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  const hasBreaks = paragraphs.length > 1;
   const words: string[] = [];
-  for (const w of rawWords) {
+  const paraEnd = new Set<number>();
+  for (const para of paragraphs) {
+  const n0 = words.length;
+  for (const w of para.split(/[^\S\u00a0\u202f\u2060]+/).filter(Boolean)) {
     const allEmoji = EMOJI_RE.test(w) && [..._seg.segment(w)].every((x) => isEmojiGrapheme(x.segment));
     // Un emoji seul, ou une ponctuation seule, ne part jamais à la ligne : on
     // la recolle au mot précédent.
     const ponctSeule = /^[\p{P}\p{S}]+$/u.test(w) && !allEmoji;
-    if ((allEmoji || ponctSeule) && words.length) words[words.length - 1] += (ponctSeule ? "" : " ") + w;
+    if ((allEmoji || ponctSeule) && words.length > n0) words[words.length - 1] += " " + w; // l'espace tapé est GARDÉ (« numéro ? » à la française), mais le signe ne part jamais seul à la ligne
     else words.push(w);
+  }
+  if (words.length > n0) paraEnd.add(words.length - 1);
   }
   // Largeur max d'une ligne, dérivée d'une MESURE RÉELLE de la police (poids +
   // interlettrage exacts) au lieu d'un ratio fixe 0.56em — faux pour les polices
@@ -475,11 +591,12 @@ export async function captionPng(c: EditCaption, W: number, H: number, outPath: 
   const decouper = (largeur: number): string[] => {
     const out: string[] = [];
     let cur = "";
-    for (const w of words) {
+    words.forEach((w, i) => {
       const cand = cur ? cur + " " + w : w;
       if (estVis(cand) > largeur) { if (cur) out.push(cur); cur = w; }
       else cur = cand;
-    }
+      if (paraEnd.has(i) && cur) { out.push(cur); cur = ""; }
+    });
     if (cur) out.push(cur);
     return out;
   };
@@ -514,7 +631,7 @@ export async function captionPng(c: EditCaption, W: number, H: number, outPath: 
          demandée est respectée à l'identique.
      Les captions à `spans` sont épargnées : leurs tailles sont posées portion
      par portion, donc explicitement voulues. */
-  if (!hasSpans && !c.fixedSize && !c.noWrap && lines.length > 2) {
+  if (!hasSpans && !c.fixedSize && !c.noWrap && !hasBreaks && lines.length > 2) {
     for (const echelle of [0.95, 0.9, 0.85]) {
       const essai = misEnPage(echelle);
       if (essai.length <= 2) {
@@ -526,7 +643,9 @@ export async function captionPng(c: EditCaption, W: number, H: number, outPath: 
       }
     }
   }
-  const used = lines.slice(0, 5);
+  // 5 lignes max quand le moteur coupe seul ; l'auteur qui met en page à la
+  // main (retours tapés, zone étroite) garde toutes ses lignes.
+  const used = lines.slice(0, hasBreaks || c.wrapWidth != null ? 40 : 5);
   const n = used.length;
 
   // Position : x/y en % prioritaires ; sinon top/center/bottom.
@@ -706,6 +825,18 @@ export async function captionPng(c: EditCaption, W: number, H: number, outPath: 
 
   let bgRect = "";
   if (style === "box") {
+    const vm = await fontVMetrics(sharp, textAttrs, fsz);
+    // Haut RÉEL d'une ligne : capitales, mais accents (É, À) et emojis
+    // montent plus haut → le fond s'élargit vers le haut pour ces lignes-là.
+    const lineTop = (ln: { runs: Placed[] } | undefined) => {
+      if (!ln) return vm.cap;
+      let t = vm.cap;
+      for (const r of ln.runs) {
+        if (r.kind === "emoji-img") t = Math.max(t, emojiTop);
+        else if (r.s && /[À-ÖØ-ÞĀ-ſ]/.test(r.s)) t = Math.max(t, vm.acc);
+      }
+      return t;
+    };
     // Padding (px @1080). Défauts = ancien rendu implicite (fsz*0.4 / fsz*0.25) → les
     // captions box existantes ne bougent pas ; sticker = padding plus large.
     const px1080 = (v: number) => Math.round((v * refW) / 1080);
@@ -722,9 +853,15 @@ export async function captionPng(c: EditCaption, W: number, H: number, outPath: 
     // Le bloc est toujours centré sur anchorX (l'alignement ne joue QUE sur les
     // lignes à l'intérieur) → la boîte de fond aussi.
     const boxX = c.noWrap ? anchorX - Math.round(boxW / 2) : clamp(anchorX - Math.round(boxW / 2), 6, W - boxW - 6);
-    const natH = blockH + Math.round(fsz * 0.5) + 2 * extraY;
+    // Hauteur = des CAPITALES de la 1re ligne à la ligne de base de la dernière,
+    // + la même marge en haut et en bas (padY) → fond centré sur ce qu'on voit.
+    // Les jambages (g, p, q) restent dans la marge basse (jamais coupés).
+    const inkTop = firstBaseline - lineTop(placedLines[0]);
+    const lastBase = firstBaseline + (n - 1) * lineH;
+    const padBot = Math.max(padY, Math.round(vm.desc + fsz * 0.06));
+    const natH = Math.round(lastBase - inkTop + padY + padBot);
     const boxH = Math.max(natH, minH);
-    const boxY = firstBaseline - fsz - extraY - Math.round((boxH - natH) / 2);
+    const boxY = Math.round(inkTop - padY - (boxH - natH) / 2);
     // Rayon des coins (px @1080). Défaut 16 ; sticker ≈ fsz*0.5 (très arrondi). Borné à la demi-boîte.
     const rx0 = c.borderRadius != null ? px1080(c.borderRadius) : sticker ? Math.round(fsz * 0.5) : 16;
     const rx = Math.max(0, Math.min(rx0, Math.floor(boxH / 2), Math.floor(boxW / 2)));
@@ -734,12 +871,15 @@ export async function captionPng(c: EditCaption, W: number, H: number, outPath: 
       // à mi-chemin entre deux lignes, la première et la dernière débordent
       // de padY. Une seule teinte, opacité appliquée au groupe (pas de
       // surépaisseur là où deux bandes se chevauchent d'un pixel).
-      const gap = (i: number) => Math.round((placedLines[i].baseline + placedLines[i + 1].baseline) / 2 - fsz * 0.36);
+      // Frontière entre deux lignes : à mi-chemin entre la ligne de base de
+      // l'une et le haut des capitales de la suivante.
+      const gap = (i: number) => Math.round((placedLines[i].baseline + placedLines[i + 1].baseline - lineTop(placedLines[i + 1])) / 2);
+      const padBotL = Math.max(padY, Math.round(vm.desc + fsz * 0.06));
       const rects = placedLines.map((ln, i) => {
         const x0 = (ln.runs[0]?.x ?? anchorX - ln.width / 2) - padX;
         const w = Math.round(ln.width + 2 * padX);
-        const top = i === 0 ? ln.baseline - fsz - padY : gap(i - 1);
-        const bot = i === placedLines.length - 1 ? ln.baseline + Math.round(fsz * 0.3) + padY : gap(i) + 1;
+        const top = i === 0 ? ln.baseline - lineTop(ln) - padY : gap(i - 1);
+        const bot = i === placedLines.length - 1 ? ln.baseline + padBotL : gap(i) + 1;
         const h = Math.max(1, bot - top);
         const r = Math.max(0, Math.min(rx0, Math.floor(h / 2), Math.floor(w / 2)));
         return `<rect x="${Math.round(x0)}" y="${Math.round(top)}" width="${w}" height="${Math.round(h)}" rx="${r}" fill="${boxColor}"/>`;
@@ -848,7 +988,7 @@ function imageVideoFilter(i: number, si: number, W: number, H: number, fps: numb
   if (motion !== "none") {
     // NB : l'entrée est UNE seule image (pas de -loop) → zoompan la déploie en
     // `frames` images. Upscale modéré (1,3×) = netteté au zoom sans exploser le CPU.
-    const frames = Math.max(2, Math.round(dur * fps));
+    const frames = Math.max(1, Math.round(dur * fps)); // 1 frame possible : même longueur que l'audio du plan
     const UW = Math.round(W * 1.3), UH = Math.round(H * 1.3);
     const zMaxNum = 1 + 0.25 * intensity;
     const zMax = zMaxNum.toFixed(3);
@@ -1661,7 +1801,7 @@ export async function renderVariant(
     let videoMotionOk = false;
 
     if (mat.kind === "image") {
-      const dur = Math.max(0.3, seg.endSec != null && seg.startSec != null ? seg.endSec - seg.startSec : seg.endSec ?? IMG_DEFAULT_SEC);
+      const dur = Math.max(1 / 30, seg.endSec != null && seg.startSec != null ? seg.endSec - seg.startSec : seg.endSec ?? IMG_DEFAULT_SEC);
       // Composition (chantier 4) sur une image de base.
       const comp = (seg.overlays?.length || (seg.layout && seg.layout !== "single"))
         ? await compositeClip(project.materials, userId, projectId, seg, { abs, start: 0, len: dur, hasAudio: false, loop: true }, W, H, fps, bg, dir, i, srcPath)
@@ -1858,7 +1998,7 @@ export async function renderVariant(
       let acc = durs[0];
       for (let i = 1; i < segs.length; i++) {
         const name = xfadeTransition(segs[i]);
-        const ti = name ? clamp(Math.min(num(segs[i].transitionDuration, 0.25), durs[i] * 0.9, durs[i - 1] * 0.9), 0.05, 1.0) : 0;
+        const ti = name ? transitionLen(segs[i].transitionDuration, durs[i], durs[i - 1]) : 0;
         acc += ti <= 0 ? durs[i] : durs[i] - ti;
       }
       return acc;
@@ -1878,7 +2018,7 @@ export async function renderVariant(
       for (let i = 1; i < segs.length; i++) {
         const name = xfadeTransition(segs[i]);
         const ti = wantTransitions && name
-          ? clamp(Math.min(num(segs[i].transitionDuration, 0.25), durs[i] * 0.9, durs[i - 1] * 0.9), 0.05, 1.0) : 0;
+          ? transitionLen(segs[i].transitionDuration, durs[i], durs[i - 1]) : 0;
         segStart[i] = acc - ti;
         acc += durs[i] - ti;
         // MILIEU du fondu : le seul instant où les deux plans sont visibles
@@ -1917,7 +2057,7 @@ export async function renderVariant(
       let vAcc = vlabels[0], aAcc = alabels[0], accDur = durs[0]; // labels crochetés
       for (let i = 1; i < segs.length; i++) {
         const name = xfadeTransition(segs[i]);
-        const ti = name ? clamp(Math.min(num(segs[i].transitionDuration, 0.25), durs[i] * 0.9, durs[i - 1] * 0.9), 0.05, 1.0) : 0;
+        const ti = name ? transitionLen(segs[i].transitionDuration, durs[i], durs[i - 1]) : 0;
         const vo = `[vt${i}]`, ao = `[at${i}]`;
         if (ti <= 0) { // cut (ou glitch) → concat 2 à 2
           // ⛔ RÉGRESSION PROD 2026-08-14 — `fps` APRÈS le concat n'est PAS
@@ -1982,16 +2122,26 @@ export async function renderVariant(
     // Découpe le texte en mots avec timing (fournis, sinon répartis sur [st,en]).
     // Chaque mot PORTE son style éventuel (color depuis words[], color/font/italic/
     // weight depuis les spans) → les anims par mot composent avec les captions designées.
-    type WordTok = { text: string; start: number; end: number; color?: string; font?: CaptionFont; italic?: boolean; weight?: number; fontSize?: number };
+    // br = retour à la ligne TAPÉ après ce mot (conservé à travers l'anim mot à mot / karaoké).
+    type WordTok = { text: string; start: number; end: number; br?: boolean; color?: string; font?: CaptionFont; italic?: boolean; weight?: number; fontSize?: number };
+    const tokensOf = (txt: string) => txt.trim().split(/\r?\n/).flatMap((para) => {
+      const ws = para.trim().split(/\s+/).filter(Boolean);
+      return ws.map((t, i) => ({ text: t, br: i === ws.length - 1 || undefined }));
+    });
     const wordTiming = (c: EditCaption, st: number, en: number): WordTok[] => {
       if (Array.isArray(c.words) && c.words.length && c.words.every((w) => w && typeof w.text === "string")) {
         return c.words.slice(0, 16).map((w) => ({ text: w.text, start: num(w.start, st), end: num(w.end, en), color: typeof w.color === "string" ? w.color : undefined }));
       }
       // Tokens depuis text OU spans (chaque token hérite du style de son span).
       const toks: Omit<WordTok, "start" | "end">[] = c.text?.trim()
-        ? c.text.trim().split(/\s+/).filter(Boolean).map((t) => ({ text: t }))
-        : (c.spans ?? []).flatMap((s) =>
-            (s?.text ?? "").trim().split(/\s+/).filter(Boolean).map((t) => ({ text: t, color: s.color, font: s.font, italic: s.italic, weight: s.weight, fontSize: s.fontSize })));
+        ? tokensOf(c.text)
+        : (c.spans ?? []).flatMap((s) => {
+            // Dans un span, seul un \n tapé DANS le span compte (pas la fin du span).
+            const tk = tokensOf(s?.text ?? "");
+            return tk.map((t, i) => ({ ...t, br: (i < tk.length - 1 && t.br) || undefined, color: s.color, font: s.font, italic: s.italic, weight: s.weight, fontSize: s.fontSize }));
+          });
+      // Le dernier mot de tout le texte ne porte pas de saut.
+      if (toks.length) toks[toks.length - 1] = { ...toks[toks.length - 1], br: undefined };
       const ws = toks.slice(0, 16);
       const span = Math.max(0.2, en - st) / Math.max(1, ws.length);
       return ws.map((t, i) => ({ ...t, start: st + i * span, end: st + (i + 1) * span }));
@@ -1999,7 +2149,8 @@ export async function renderVariant(
     // Style par mot présent ? → l'anim rend via `spans` (couleur/police par mot).
     const wordsStyled = (wt: WordTok[]): boolean => wt.some((w) => w.color || w.font || w.italic || w.weight != null);
     const toSpans = (wt: WordTok[]): NonNullable<EditCaption["spans"]> =>
-      wt.map((w) => ({ text: w.text, color: w.color, font: w.font, italic: w.italic, weight: w.weight, fontSize: w.fontSize }));
+      wt.map((w, i) => ({ text: w.br && i < wt.length - 1 ? `${w.text}\n` : w.text, color: w.color, font: w.font, italic: w.italic, weight: w.weight, fontSize: w.fontSize }));
+    const joinWords = (wt: WordTok[]) => wt.map((w, i) => w.text + (i === wt.length - 1 ? "" : w.br ? "\n" : " ")).join("");
     try {
       for (let k = 0; k < caps.length; k++) {
         const c = caps[k];
@@ -2064,7 +2215,7 @@ export async function renderVariant(
             // sinon chemin texte inchangé. Dans les deux cas les spans du plan sont
             // remplacés (des spans statiques figeraient le texte complet à chaque frame).
             await captionPng(
-              { ...c, text: cum.map((w) => w.text).join(" "), spans: styled ? toSpans(cum) : undefined },
+              { ...c, text: joinWords(cum), spans: styled ? toSpans(cum) : undefined },
               W, H, png, es,
             );
             const isLast = wi === wt.length - 1;

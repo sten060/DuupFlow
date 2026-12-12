@@ -20,6 +20,7 @@ import type { AiDupMode } from "@/lib/ai-dup/types";
 import type { PublicAiDupJob } from "@/lib/ai-dup/public-job";
 
 import TutorialVideoButton from "../../components/TutorialVideoButton";
+import { useUniqueness, UniquenessBadge, UniquenessDetail, UniquenessSummary } from "../uniqueness/Uniqueness";
 import { ModuleHelp } from "../../components/ModuleHelp";
 type HistoryItem = {
   id: string; startedAt: number; expiresAt: number; mode: AiDupMode; requested: number;
@@ -92,6 +93,8 @@ function AiDupClient() {
   const [replaceCaption, setReplaceCaption] = useState(true);
   const [launching, setLaunching] = useState(false);
   const [job, setJob] = useState<PublicAiDupJob | null>(null);
+  // Score d'unicité (estimation) des copies terminées, calculé en tâche de fond.
+  const uniq = useUniqueness(job ? job.copies.filter((c) => c.status === "done" && c.url).map((c) => c.url!) : []);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [drive, setDrive] = useState<{ id: string; status: string; done: number; total: number; folderName: string; folderUrl?: string; error?: string | null } | null>(null);
@@ -276,6 +279,7 @@ function AiDupClient() {
     const done = job.copies.filter((c) => c.status === "done" && !c.expired);
     const stage = job.finished ? (job.status === "failed" ? "failed" : "done") : job.status;
     const zipUrl = `/api/out/zip?files=${encodeURIComponent(done.map((c) => c.fileName).join(","))}`;
+    const uniqScores = Object.values(uniq);
     return (
       <main className="relative space-y-6 p-6">
         <PageGlow />
@@ -331,6 +335,9 @@ function AiDupClient() {
         )}
         {(error || job.error) && <p className="rounded-card border border-danger/20 bg-danger/[0.06] px-4 py-2.5 text-sm text-danger">{error ?? job.error}</p>}
 
+        {/* Score d'unicité moyen du lot (estimation) */}
+        <UniquenessSummary scores={uniqScores} />
+
         {/* Grille des copies */}
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {job.copies.map((c) => (
@@ -366,6 +373,15 @@ function AiDupClient() {
                   )}
                 </div>
                 {c.summary && <p className="text-xs leading-snug text-ink-muted">{c.summary}</p>}
+                {c.status === "done" && c.url && uniq[c.url] && (
+                  <details className="mt-1">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-ink-muted hover:text-ink">
+                      {t("dashboard.uniqueness.details")}
+                      <UniquenessBadge score={uniq[c.url]} />
+                    </summary>
+                    <div className="mt-2"><UniquenessDetail score={uniq[c.url]} mode="ai" /></div>
+                  </details>
+                )}
               </div>
             </Card>
           ))}

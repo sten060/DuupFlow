@@ -58,8 +58,9 @@ export type Project = {
   materials: ProjectMaterial[];
   variants: ProjectVariant[];
   /** "auto" = conteneur d'une session « IA automatique » : jamais choisi comme
-   *  projet courant de l'Éditeur IA (sinon il masquait la matière du créateur). */
-  origin?: "auto";
+   *  projet courant de l'Éditeur IA (sinon il masquait la matière du créateur).
+   *  "fastedit" = lot de montages Fast Edit : même règle, jamais listé ici. */
+  origin?: "auto" | "fastedit";
 };
 
 const ID_RE = /^[a-z0-9]{6,}$/;
@@ -103,7 +104,7 @@ function withLock<T>(userId: string, projectId: string, fn: () => Promise<T>): P
   return run;
 }
 
-export async function createProject(userId: string, opts?: { origin?: "auto" }): Promise<Project> {
+export async function createProject(userId: string, opts?: { origin?: "auto" | "fastedit" }): Promise<Project> {
   const id = newProjectId();
   await fs.mkdir(path.join(projectDir(userId, id), "material"), { recursive: true });
   await fs.mkdir(path.join(projectDir(userId, id), "variants"), { recursive: true });
@@ -136,7 +137,7 @@ async function listProjects(userId: string): Promise<Project[]> {
     const entries = await fs.readdir(userRoot(userId), { withFileTypes: true });
     const projects = (
       await Promise.all(entries.filter((e) => e.isDirectory()).map((e) => getProject(userId, e.name)))
-    ).filter((x): x is Project => !!x && x.origin !== "auto");
+    ).filter((x): x is Project => !!x && !x.origin);
     projects.sort((a, b) => b.updatedAt - a.updatedAt);
     return projects;
   } catch {
@@ -349,6 +350,38 @@ export async function cleanupOldVariants(maxAgeMs: number): Promise<number> {
         }
         if (cnt) { p.variants = keep; await write(ue.name, p, { touch: false }); }
         return cnt;
+      });
+    }
+  }
+  return removed;
+}
+
+/** Ménage Fast Edit : chaque lot de montages vit dans un projet CACHÉ (origin
+ *  "fastedit") qui garde les rushes copiés. Sans ce ménage ils restaient pour
+ *  toujours (les montages rendus, eux, expirent comme les autres variantes).
+ *  Un lot est supprimé EN ENTIER (rushes + montages + project.json) quand il
+ *  n'a plus bougé depuis `maxAgeMs` (plancher 6 h) ET qu'aucun montage n'y
+ *  tourne encore. Ne touche jamais aux projets de l'Éditeur IA ni de l'IA auto. */
+export async function cleanupFastEditProjects(maxAgeMs: number, isBusy: (userId: string, projectId: string) => boolean): Promise<number> {
+  const keepMs = Math.max(maxAgeMs, 6 * 3600_000);
+  const now = Date.now();
+  let removed = 0;
+  let userDirs: import("fs").Dirent[];
+  try { userDirs = await fs.readdir(OUT_BASE, { withFileTypes: true }); } catch { return 0; }
+  for (const ue of userDirs) {
+    if (!ue.isDirectory()) continue;
+    let projDirs: import("fs").Dirent[];
+    try { projDirs = await fs.readdir(userRoot(ue.name), { withFileTypes: true }); } catch { continue; }
+    for (const pe of projDirs) {
+      if (!pe.isDirectory() || !ID_RE.test(pe.name)) continue;
+      removed += await withLock(ue.name, pe.name, async () => {
+        let p: Project;
+        try { p = JSON.parse(await fs.readFile(projectFile(ue.name, pe.name), "utf8")) as Project; } catch { return 0; }
+        if (p.origin !== "fastedit") return 0;
+        if (now - (p.updatedAt || p.createdAt || now) <= keepMs) return 0;
+        if (isBusy(ue.name, pe.name)) return 0;
+        await fs.rm(projectDir(ue.name, pe.name), { recursive: true, force: true }).catch(() => {});
+        return 1;
       });
     }
   }

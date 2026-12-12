@@ -3,7 +3,8 @@
 // soit appelée). Toutes les 6 h + 10 min après chaque démarrage :
 //   · sorties de duplication / variantes de l'Éditeur IA expirées (1 h, même
 //     rétention que le cron — l'historique IA garde ses 5 jours) ;
-//   · fichiers ET dossiers de travail orphelins dans /tmp (> 6 h).
+//   · fichiers ET dossiers de travail orphelins dans /tmp (> 6 h) ;
+//   · lots Fast Edit (projets cachés + rushes) sans activité depuis 6 h.
 // Mesure aussi la place libre (utilisée par la page de santé et les alertes).
 
 import os from "os";
@@ -40,6 +41,13 @@ export async function diskUsage(): Promise<DiskInfo[]> {
     !!d && arr.findIndex((x) => x && x.totalGb === d.totalGb && x.freeGb === d.freeGb) === i);
 }
 
+/** Lots Fast Edit terminés depuis plus de 6 h (rushes compris). */
+export async function cleanFastEdit(maxAgeMs: number): Promise<number> {
+  const { cleanupFastEditProjects } = await import("@/lib/ai-editor/store");
+  const { projectHasLiveJob } = await import("@/lib/ai-editor/render-jobs");
+  return cleanupFastEditProjects(maxAgeMs, projectHasLiveJob).catch(() => 0);
+}
+
 export async function runJanitor(): Promise<number> {
   if (S.running) return 0;
   S.running = true;
@@ -48,10 +56,11 @@ export async function runJanitor(): Promise<number> {
     const { cleanupOldVariants } = await import("@/lib/ai-editor/store");
     const files = await cleanupOldFiles(3600_000).catch(() => 0);
     const variants = await cleanupOldVariants(3600_000).catch(() => 0);
+    const fastEdit = await cleanFastEdit(3600_000);
     S.lastRunAt = Date.now();
-    S.lastDeleted = files + variants;
+    S.lastDeleted = files + variants + fastEdit;
     const disks = (await diskUsage()).map((d) => `${d.path} ${d.freeGb}/${d.totalGb} Go libres (${d.freePct} %)`).join(" · ");
-    console.log(`[janitor] ménage : ${files} fichiers/dossiers + ${variants} variantes supprimés · ${disks}`);
+    console.log(`[janitor] ménage : ${files} fichiers/dossiers + ${variants} variantes + ${fastEdit} lots Fast Edit supprimés · ${disks}`);
     return S.lastDeleted;
   } finally {
     S.running = false;

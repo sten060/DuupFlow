@@ -45,7 +45,10 @@ export type RenderJob = {
   cancelled: boolean;
 };
 
-const JOBS = new Map<string, RenderJob>();
+// Rangée sur globalThis : en dev, Next peut ré-évaluer ce module (recompilation
+// d'une route) et un Map « nu » repartirait vide → rendus en cours « perdus ».
+const G = globalThis as unknown as { __duupRenderJobs?: Map<string, RenderJob> };
+const JOBS: Map<string, RenderJob> = G.__duupRenderJobs ?? (G.__duupRenderJobs = new Map<string, RenderJob>());
 const JOB_TTL_MS = 30 * 60 * 1000; // on garde 30 min : le temps que Claude vienne chercher
 
 function newJobId(): string {
@@ -125,6 +128,11 @@ export function runningJobsFor(userId: string): RenderJob[] {
 /** Attend la fin du rendu, au plus `ms`. Renvoie le job (terminé ou non).
  *  C'est ce qui évite à Claude de rappeler 15 fois : on tient la réponse un
  *  court instant (sous sa limite de patience) puis on répond l'état réel. */
+/** Un montage de ce projet est-il encore en file ou en cours ? (ménage Fast Edit) */
+export function projectHasLiveJob(userId: string, projectId: string): boolean {
+  return runningJobsFor(userId).some((j) => j.projectId === projectId);
+}
+
 export function waitForJob(job: RenderJob, ms: number): Promise<RenderJob> {
   if (job.status !== "running") return Promise.resolve(job);
   return new Promise((resolve) => {

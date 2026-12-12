@@ -18,7 +18,8 @@ import fs from "fs/promises";
 import path from "path";
 
 import { GEMINI_DEFAULT_MODEL, GEMINI_DEFAULT_FPS } from "./analysis-config";
-import { CAPTION_FONTS, fontCatalogLines, type CaptionFont } from "./font-catalog";
+// Analyse de réf : catalogue d'ORIGINE uniquement (voir REF_FONTS).
+import { REF_FONTS as CAPTION_FONTS, refFontCatalogLines as fontCatalogLines, type CaptionFont } from "./font-catalog";
 
 const API = "https://generativelanguage.googleapis.com";
 

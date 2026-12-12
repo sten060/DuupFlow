@@ -12,12 +12,13 @@ import { bindNotificationsUser } from "./components/notificationStore";
 import ThemeToggle from "./components/ThemeToggle";
 import WorkspaceSwitcher from "./components/WorkspaceSwitcher";
 import FeatureRequestModal, { OPEN_IDEA_EVENT } from "./components/FeatureRequestModal";
+import FastEditSoonModal, { OPEN_FAST_EDIT_SOON } from "./components/FastEditSoonModal";
 import { Badge, Button } from "@/components/ui";
 
 const COLLAPSE_KEY = "duupflow_sidebar_collapsed";
 
 function NavItem({
-  href, label, icon, badge, tourId, collapsed,
+  href, label, icon, badge, tourId, collapsed, soon,
 }: {
   href: string;
   label: string;
@@ -25,9 +26,33 @@ function NavItem({
   badge?: string;
   tourId?: string;
   collapsed: boolean;
+  /** Module en construction : ouvre la fenêtre « en construction » au lieu de la page. */
+  soon?: boolean;
 }) {
   const pathname = usePathname();
   const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
+
+  // En local (next dev), on va droit à la page pour pouvoir la tester ;
+  // en ligne, la fenêtre « en construction ».
+  if (soon && process.env.NODE_ENV !== "development") {
+    return (
+      <button
+        type="button"
+        onClick={() => window.dispatchEvent(new Event(OPEN_FAST_EDIT_SOON))}
+        data-tour-id={tourId}
+        title={collapsed ? label : undefined}
+        className={[
+          "flex w-full items-center rounded-control text-left text-sm font-medium transition-all",
+          collapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3 py-2.5",
+          active ? "bg-primary/10 text-primary" : "text-ink-muted hover:text-ink hover:bg-subtle",
+        ].join(" ")}
+      >
+        <span className={active ? "text-primary" : "text-ink-muted"}>{icon}</span>
+        {!collapsed && <span className="min-w-0 flex-1 whitespace-nowrap leading-tight">{label}</span>}
+        {!collapsed && badge && <Badge variant="accent" className="h-5 gap-1 px-1.5 text-xs">{badge}</Badge>}
+      </button>
+    );
+  }
 
   return (
     <Link
@@ -43,9 +68,9 @@ function NavItem({
       <span className={active ? "text-primary" : "text-ink-muted"}>
         {icon}
       </span>
-      {!collapsed && <span className="flex-1 leading-tight">{label}</span>}
+      {!collapsed && <span className="min-w-0 flex-1 whitespace-nowrap leading-tight">{label}</span>}
       {!collapsed && badge && (
-        <Badge variant="accent">{badge}</Badge>
+        <Badge variant="accent" className="h-5 gap-1 px-1.5 text-xs">{badge}</Badge>
       )}
       {!collapsed && active && (
         <span className="h-1.5 w-1.5 rounded-full shrink-0 bg-primary" />
@@ -163,7 +188,7 @@ function BottomLink({
       <span className="shrink-0">{icon}</span>
       {!collapsed && <span className="flex-1">{label}</span>}
       {!collapsed && badge && (
-        <Badge variant="accent">{badge}</Badge>
+        <Badge variant="accent" className="h-5 gap-1 px-1.5 text-xs">{badge}</Badge>
       )}
     </Link>
   );
@@ -228,7 +253,7 @@ function ExternalBottomLink({
       <span className="shrink-0">{icon}</span>
       {!collapsed && <span className="flex-1">{label}</span>}
       {!collapsed && badge && (
-        <Badge variant="accent">{badge}</Badge>
+        <Badge variant="accent" className="h-5 gap-1 px-1.5 text-xs">{badge}</Badge>
       )}
       {!collapsed && (
         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-ink-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -396,7 +421,7 @@ export default function Sidebar() {
   // Nav grouped per spec — a separator is drawn between each group:
   //   Accueil · [Images, Vidéos] · [Compresseur, Comparateur] · [Variation IA, Détection IA]
   const NAV_GROUPS: Array<
-    Array<{ href: string; label: string; icon: React.ReactNode; badge?: string; tourId?: string; duplication?: SubLink[] }>
+    Array<{ href: string; label: string; icon: React.ReactNode; badge?: string; tourId?: string; soon?: boolean; duplication?: SubLink[] }>
   > = [
     [
       {
@@ -449,6 +474,20 @@ export default function Sidebar() {
         icon: (
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M15 4V2" /><path d="M15 16v-2" /><path d="M8 9h2" /><path d="M20 9h2" /><path d="M17.8 11.8 19 13" /><path d="M15 9h0" /><path d="M17.8 6.2 19 5" /><path d="m3 21 9-9" /><path d="M12.2 6.2 11 5" />
+          </svg>
+        ),
+      },
+      // Fast Edit — en construction (badge « Nouveau ») : la sidebar ouvre une fenêtre
+      // « en cours de construction » ; la page n'est visible que des admins.
+      {
+        href: "/dashboard/fast-edit",
+        label: "Fast Edit",
+        badge: t("fastEdit.newBadge"),
+        soon: true,
+        tourId: "nav-fast-edit",
+        icon: (
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
           </svg>
         ),
       },
@@ -801,6 +840,7 @@ export default function Sidebar() {
     </aside>
 
     <FeatureRequestModal open={ideaOpen} onClose={closeIdea} />
+    <FastEditSoonModal />
     </>
   );
 }

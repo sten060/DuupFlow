@@ -20,10 +20,28 @@ export const maxDuration = 30;
 
 const CANVAS: Record<string, [number, number]> = { "9:16": [1080, 1920], "1:1": [1080, 1080], "16:9": [1920, 1080] };
 
-export async function POST(req: NextRequest) {
+/* Vérification du compte MÉMORISÉE 60 s par cookie de session : l'aperçu
+   rafraîchit le texte à chaque geste (étirer, changer de police…) et l'aller-
+   retour Supabase (~60 ms) en était la moitié du délai. Un cookie déjà vérifié
+   par getUser() il y a moins d'une minute est réaccepté sans réseau ; un
+   inconnu passe toujours par getUser() — jamais de rendu sans compte. */
+const AUTH_TTL = 60_000;
+const authCache: Map<string, number> = ((globalThis as unknown as { __duupCapAuth?: Map<string, number> }).__duupCapAuth ??= new Map());
+async function authed(req: NextRequest): Promise<boolean> {
+  const key = req.cookies.getAll().filter((c) => c.name.startsWith("sb-")).map((c) => `${c.name}=${c.value}`).sort().join(";");
+  if (!key) return false;
+  const until = authCache.get(key);
+  if (until && until > Date.now()) return true;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
-  if (!user) return NextResponse.json({ error: "Non authentifié." }, { status: 401 });
+  if (!user) return false;
+  if (authCache.size > 500) authCache.clear();
+  authCache.set(key, Date.now() + AUTH_TTL);
+  return true;
+}
+
+export async function POST(req: NextRequest) {
+  if (!(await authed(req))) return NextResponse.json({ error: "Non authentifié." }, { status: 401 });
 
   const raw = await req.text().catch(() => "");
   if (raw.length > 20_000) return NextResponse.json({ error: "Caption trop volumineuse." }, { status: 413 });

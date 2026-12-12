@@ -21,6 +21,7 @@ import type { EditCaption } from "@/lib/ai-editor/plan-types";
 import type { VideoOverlay } from "@/app/dashboard/videos/overlays";
 import {
   TEXT_FONTS, isLight, captionVariant, subtitleVariant, captionCenter, subtitleCenter,
+  hookVariant, HOOK_DURATION, type HookEffect,
   type TextOverlayConfig, type CaptionVariant, type SubtitleVariant,
 } from "@/lib/text-overlay-config";
 
@@ -245,5 +246,66 @@ export async function textOverlaysForCopy(input: {
       out.push({ moviePath: r.path, scaleW: 0, opacity: 1, x: String(r.x), y: String(r.y), ...(enable ? { enable } : {}) });
     }
   }
+
+  // HOOK (effet d'ouverture) : rideau, volet et glissement sont des panneaux
+  // noirs qui sortent du cadre ; flash, fondu et secousse sont des filtres
+  // vidéo (hookVideoFilters, appliqués par processVideos).
+  if (config.hook.enabled) {
+    out.push(...await hookPanels(hookVariant(config.hook, input.copyIndex), W, H, dir, tag));
+  }
   return out;
+}
+
+/* ══ HOOK : effets visuels d'ouverture ═══════════════════════════════════ */
+
+/** Avancement 0→1 de l'effet, avec ralenti en fin de course (ease-out). */
+const easeOut = (d: number) => `(1-pow(1-min(t/${d.toFixed(2)},1),2))`;
+
+async function blackPanel(w: number, h: number, file: string): Promise<string> {
+  const sharp = (await import("sharp")).default;
+  await sharp({ create: { width: Math.max(2, Math.round(w)), height: Math.max(2, Math.round(h)), channels: 4, background: { r: 0, g: 0, b: 0, alpha: 1 } } })
+    .png().toFile(file);
+  return file;
+}
+
+/** Panneaux noirs animés (rideau, volet, glissement). W×H = cadre final. */
+export async function hookPanels(effect: HookEffect, W: number, H: number, dir: string, tag: string): Promise<VideoOverlay[]> {
+  const d = HOOK_DURATION[effect];
+  const p = easeOut(d);
+  const enable = `lt(t,${d.toFixed(2)})`;
+  const ov = (moviePath: string, x: string, y: string): VideoOverlay => ({ moviePath, scaleW: 0, opacity: 1, x, y, enable });
+  if (effect === "curtain") {
+    // Deux pans qui s'ouvrent du centre vers les côtés.
+    const f = await blackPanel(Math.ceil(W / 2) + 2, H, path.join(dir, `${tag}_hook_v.png`));
+    return [ov(f, `-w*${p}`, "0"), ov(f, `W-w+w*${p}`, "0")];
+  }
+  if (effect === "shutter") {
+    // Deux volets qui s'ouvrent du centre vers le haut et le bas.
+    const f = await blackPanel(W, Math.ceil(H / 2) + 2, path.join(dir, `${tag}_hook_h.png`));
+    return [ov(f, "0", `-h*${p}`), ov(f, "0", `H-h+h*${p}`)];
+  }
+  if (effect === "wipe") {
+    // Un écran noir qui glisse hors du cadre vers la gauche.
+    const f = await blackPanel(W + 2, H, path.join(dir, `${tag}_hook_f.png`));
+    return [ov(f, `-w*${p}`, "0")];
+  }
+  return [];
+}
+
+/** Effets d'ouverture faits en filtres vidéo (flash, fondu, secousse), à
+ *  ajouter EN FIN de chaîne, quand l'image est à sa taille finale W×H. */
+export function hookVideoFilters(effect: HookEffect, W: number, H: number): string[] {
+  const d = HOOK_DURATION[effect];
+  if (effect === "flash") return [`fade=t=in:st=0:d=${d}:color=white`];
+  if (effect === "fade") return [`fade=t=in:st=0:d=${d}:color=black`];
+  if (effect === "shake" && W > 0 && H > 0) {
+    // Secousse qui s'amortit : le cadre (légèrement resserré) tremble, puis
+    // se pose au centre.
+    const k = `lt(t,${d})*(1-t/${d})`;
+    return [
+      `crop=iw*0.95:ih*0.95:x='(iw-ow)/2+${k}*sin(t*75)*iw*0.022':y='(ih-oh)/2+${k}*cos(t*62)*ih*0.016'`,
+      `scale=${W}:${H}:flags=bicubic`,
+    ];
+  }
+  return [];
 }

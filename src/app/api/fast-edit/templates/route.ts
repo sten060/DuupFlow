@@ -1,0 +1,34 @@
+// GET  /api/fast-edit/templates?scope=mine|public&sort=most|least|recent&q=
+// POST /api/fast-edit/templates { name, overlay } → crée un template perso.
+import { NextRequest, NextResponse } from "next/server";
+import { fastEditGate } from "@/lib/fast-edit/access";
+import { listMine, listPublic, createTemplate, cleanName, cleanOverlay, type PublicSort } from "@/lib/fast-edit/store";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req: NextRequest) {
+  const g = await fastEditGate();
+  if (g.error) return g.error;
+  const user = g.user;
+  const sp = req.nextUrl.searchParams;
+  if (sp.get("scope") === "public") {
+    const s = sp.get("sort");
+    const sort: PublicSort = s === "least" || s === "recent" ? s : "most";
+    return NextResponse.json(await listPublic(user.id, sort, (sp.get("q") ?? "").slice(0, 60)));
+  }
+  return NextResponse.json(await listMine(user.id));
+}
+
+export async function POST(req: NextRequest) {
+  const g = await fastEditGate();
+  if (g.error) return g.error;
+  const user = g.user;
+  const body = await req.json().catch(() => ({}));
+  const name = cleanName(body?.name);
+  const overlay = cleanOverlay(body?.overlay);
+  if (!name) return NextResponse.json({ error: "Nom manquant.", code: "NAME" }, { status: 400 });
+  if (!overlay) return NextResponse.json({ error: "Template vide.", code: "EMPTY" }, { status: 400 });
+  const r = await createTemplate(user.id, name, overlay);
+  if ("error" in r) return NextResponse.json({ error: r.error, code: String(r.error).toUpperCase() }, { status: r.error === "limit" ? 409 : r.error === "unavailable" ? 503 : 500 });
+  return NextResponse.json({ item: r.item });
+}

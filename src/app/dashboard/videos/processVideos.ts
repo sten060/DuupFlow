@@ -17,8 +17,8 @@ import {
   resolveWatermarkOverlay,
   type PreparedWatermark,
 } from "@/app/dashboard/videos/watermark";
-import { textOverlaysForCopy, transcribeWords, createTextOverlayCache } from "@/app/dashboard/videos/text-overlay";
-import { parseTextOverlay } from "@/lib/text-overlay-config";
+import { textOverlaysForCopy, transcribeWords, createTextOverlayCache, hookVideoFilters } from "@/app/dashboard/videos/text-overlay";
+import { parseTextOverlay, hookVariant } from "@/lib/text-overlay-config";
 import {
   buildOverlayFilterComplex,
   type VideoOverlay,
@@ -709,6 +709,39 @@ const VIDEO_ENCODE_ARGS = [
   "-r",   // cadence : ignorée en silence par `-c:v copy`
   "-ss", "-t", // découpe : cale sur l'image-clé et désynchronise en `-c:v copy`
 ];
+/**
+ * NIVEAUX D'INTENSITÉ (mode Simple : Léger / Équilibré / Fort).
+ * En plus des packs, chaque niveau tire au sort, À CHAQUE COPIE :
+ *  · un recadrage — zoom avant, OU dézoom (image un peu rapetissée, bandes
+ *    noires autour) — d'autant plus marqué que le niveau est haut ;
+ *  · une coupe au début et/ou à la fin, d'une durée aléatoire.
+ * Jamais plus de 15 % de la vidéo coupés au total.
+ */
+export type IntensityLevel = "light" | "balanced" | "strong";
+const LEVEL_FX: Record<IntensityLevel, { zoom: [number, number]; cut: [number, number] }> = {
+  light:    { zoom: [0.03, 0.06], cut: [0.15, 0.4] },
+  balanced: { zoom: [0.06, 0.10], cut: [0.3, 0.8] },
+  strong:   { zoom: [0.10, 0.16], cut: [0.6, 1.5] },
+};
+export function parseIntensityLevel(v: unknown): IntensityLevel | null {
+  return v === "light" || v === "balanced" || v === "strong" ? v : null;
+}
+export function drawLevelFx(level: IntensityLevel, durationSec: number) {
+  const p = LEVEL_FX[level];
+  const r = ([a, b]: [number, number]) => a + Math.random() * (b - a);
+  const amount = r(p.zoom);
+  const scale = Math.random() < 0.5 ? 1 + amount : 1 - amount; // zoom ou dézoom
+  const where = Math.floor(Math.random() * 3); // 0 début · 1 fin · 2 les deux
+  let cutStart = where !== 1 ? r(p.cut) : 0;
+  let cutEnd = where !== 0 ? r(p.cut) : 0;
+  const max = durationSec > 0 ? durationSec * 0.15 : 0; // durée inconnue → pas de coupe
+  const total = cutStart + cutEnd;
+  if (total > max) { const k = total > 0 ? max / total : 0; cutStart *= k; cutEnd *= k; }
+  if (cutStart < 0.05) cutStart = 0;
+  if (cutEnd < 0.05) cutEnd = 0;
+  return { scale, cutStart, cutEnd };
+}
+
 export function needsVideoEncodeArgs(extraArgs: string[]): boolean {
   return extraArgs.some((a) => VIDEO_ENCODE_ARGS.includes(a));
 }
@@ -1344,6 +1377,9 @@ export async function processVideos(
   preDownloadedFiles?: PreDownloadedFile[],
   onFileReady?: (outPath: string) => Promise<void>,
   signal?: AbortSignal,
+  /** Appelé dès qu'UNE copie est encodée (score d'unicité en tâche de fond).
+   *  Ne doit pas bloquer : l'appelant programme le calcul et rend la main. */
+  onCopyDone?: (c: { sourcePath: string; outPath: string; tempPath: string }) => void,
 ): Promise<{ channel: string; outputPaths: string[]; skippedCount: number; rejectedFiles: string[]; stopped: boolean }> {
   const channel = (formData.get("channel") as Channel) ?? "simple";
   const mode = (formData.get("mode") as string) ?? "simple";
@@ -1397,6 +1433,8 @@ export async function processVideos(
   // différent par copie (text-overlay.ts). Les PNG vont dans un dossier
   // temporaire du lancement ; la transcription est faite UNE fois par vidéo.
   const textCfg = mode === "simple" ? parseTextOverlay(formData.get("textOverlay")) : null;
+  // Niveau d'intensité choisi (vide si les packs ont été réglés à la main).
+  const intensityLevel = mode === "simple" ? parseIntensityLevel(formData.get("intensity")) : null;
   // Réglages PAR VIDÉO (validés un à un dans le formulaire) : tableau aligné
   // sur l'ordre d'envoi. null = la vidéo prend le réglage commun ; un objet =
   // ses propres réglages (éventuellement sans aucun texte).
@@ -1598,6 +1636,12 @@ export async function processVideos(
       const vfParts: string[] = [];
       const afParts: string[] = [];
       const extraArgs: string[] = [];
+      // Vitesse appliquée (pack Mouvement) : la coupe de fin se calcule sur la
+      // durée APRÈS changement de vitesse.
+      let speedFactor = 1;
+      // Recadrage + coupe du niveau d'intensité, tirés AVANT les textes : les
+      // sous-titres doivent être décalés d'autant que la coupe du début.
+      const levelFx = intensityLevel ? drawLevelFx(intensityLevel, videoDuration) : null;
       // Overlay watermark de cette copie (simple OU avancé) — résolu ici pour que
       // les deux branches de mode + runFFmpegSafe le voient. null si désactivé.
       const wmOverlay = wmPrep ? resolveWatermarkOverlay(wmPrep, work.width) : undefined;
@@ -1622,11 +1666,18 @@ export async function processVideos(
         if (fileTextCfg.subtitles.enabled) {
           if (!wordsBySource.has(tmpIn)) wordsBySource.set(tmpIn, transcribeWords(tmpIn));
           words = await wordsBySource.get(tmpIn)!;
+          if (levelFx && levelFx.cutStart > 0) {
+            const sh = levelFx.cutStart;
+            words = words.map((w) => ({ ...w, startSec: w.startSec - sh, endSec: w.endSec - sh })).filter((w) => w.endSec > 0);
+          }
         }
         overlays.push(...await textOverlaysForCopy({
           config: fileTextCfg, copyIndex: copyIndex - 1, W: work.width, H: work.height,
           durationSec: videoDuration, words, dir: textDir, tag: copyTag,
-          sourceKey: tmpIn, cache: textCache,
+          // Le décalage des mots (coupe du début propre à chaque copie) fait
+          // partie de la clé : sinon toutes les copies réutilisaient la piste de
+          // sous-titres de la 1re, désynchronisée de jusqu'à ~1,5 s.
+          sourceKey: `${tmpIn}|${levelFx?.cutStart ?? 0}`, cache: textCache,
         }));
       }
       const packs = String(formData.get("packs") || "")
@@ -1689,6 +1740,7 @@ export async function processVideos(
           const sp = clamp(1.0 + side * deviation, LIMITS.speed.min, LIMITS.speed.max);
           vfParts.push(`setpts=${(1 / sp).toFixed(6)}*PTS`);
           afParts.push(`atempo=${sp.toFixed(4)}`);
+          speedFactor = sp;
 
           // Inclinaison fixe : réservée au mode fort. Elle déplace chaque pixel
           // sans donner l'impression d'une vidéo penchée.
@@ -1770,10 +1822,29 @@ export async function processVideos(
           extraArgs.push("-r", String(family[Math.floor(Math.random() * family.length)]));
         }
 
-        if (packs.includes("audio")) {
-          // Volume ±3–6 dB — shifts waveform amplitude, changes audio fingerprint
-          const dbShift = (Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 3);
+        if (packs.includes("audio_volume")) {
+          // Volume aléatoire LÉGER : monte ou baisse de 1 à 2 dB, tiré à chaque
+          // copie. Jamais 0 (sinon la copie garde exactement le son d'origine),
+          // jamais plus de 2 dB (à l'oreille, la différence reste discrète).
+          // Ancien comportement : ±3–6 dB dans le pack « audio », trop marqué.
+          const dbShift = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random());
           afParts.push(`volume=${dbShift.toFixed(2)}dB`);
+        }
+
+        if (packs.includes("audio_pitch") && color.audioRate > 0) {
+          // Ton LÉGÈREMENT décalé (0,6 à 1 demi-ton, vers le haut ou le bas)
+          // sans changer la durée : même technique que le réglage « pitch » du
+          // mode avancé (asetrate → aresample → atempo). Calibration du score
+          // d'unicité : c'est ce qui fait le plus bouger l'empreinte audio
+          // sans rien changer à l'image.
+          const semis = (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.4);
+          const factor = Math.pow(2, semis / 12);
+          afParts.push(`asetrate=${Math.round(color.audioRate * factor)}`);
+          afParts.push(`aresample=${color.audioRate}`);
+          afParts.push(`atempo=${(1 / factor).toFixed(6)}`);
+        }
+
+        if (packs.includes("audio")) {
           // Random audio bitrate — changes audio compression artifact pattern
           const abitratePool = [96, 128, 160, 192, 256];
           extraArgs.push("-b:a", `${abitratePool[Math.floor(Math.random() * abitratePool.length)]}k`);
@@ -1823,6 +1894,32 @@ export async function processVideos(
           vfParts.push(`pad=iw*(1+${padLeft}+${padRight}):ih*(1+${padTop}+${padBottom}):iw*${padLeft}:ih*${padTop}:color=black`);
         }
 
+        // ── Niveau d'intensité : recadrage zoom/dézoom + coupe début/fin ────────
+        if (levelFx) {
+          const s = levelFx.scale;
+          if (s > 1) {
+            // Zoom avant : sous-région à un endroit tiré au sort, ramenée à la taille.
+            const zf = s.toFixed(5);
+            const maxOff = 1 - 1 / s;
+            vfParts.push(`crop=iw/${zf}:ih/${zf}:x=iw*${(Math.random() * maxOff).toFixed(5)}:y=ih*${(Math.random() * maxOff).toFixed(5)}`);
+            vfParts.push(`scale=iw*${zf}:ih*${zf}:flags=bicubic`);
+          } else if (s < 1) {
+            // Dézoom : l'image rapetisse, des bandes noires comblent autour.
+            const zf = s.toFixed(5);
+            vfParts.push(`scale=trunc(iw*${zf}/2)*2:trunc(ih*${zf}/2)*2:flags=bicubic`);
+            vfParts.push(`pad=iw/${zf}:ih/${zf}:(ow-iw)/2:(oh-ih)/2:color=black`);
+          }
+          // Coupe : dans les filtres (et non -ss/-t) pour que le temps reparte
+          // de 0 — le hook et les captions restent calés sur la copie.
+          if (levelFx.cutStart > 0 || levelFx.cutEnd > 0) {
+            const outDur = videoDuration / speedFactor;
+            const end = levelFx.cutEnd > 0 ? `:end=${(outDur - levelFx.cutEnd).toFixed(3)}` : "";
+            const start = `start=${levelFx.cutStart.toFixed(3)}`;
+            vfParts.push(`trim=${start}${end}`, "setpts=PTS-STARTPTS");
+            if (color.audioRate > 0) afParts.push(`atrim=${start}${end}`, "asetpts=PTS-STARTPTS");
+          }
+        }
+
         // ── CRF variation — only when video is already being re-encoded ──────────
         // Adding CRF without video filters would force a full encode and change visuals.
         if (vfParts.length > 0 && !packs.includes("metadata_technical")) {
@@ -1836,7 +1933,14 @@ export async function processVideos(
 
         // When video will be re-encoded, ensure even dimensions (no resolution cap).
         // Le watermark force aussi un ré-encodage → préparer format/scale de base.
-        if (vfParts.length > 0 || packs.includes("metadata_technical") || overlays.length > 0 || capBites) {
+        // Hook (effet d'ouverture) fait en filtres : flash, fondu, secousse.
+        // Ajouté APRÈS la mise à la taille finale (et après la coupe du niveau
+        // d'intensité) : il joue sur les toutes premières images de la copie.
+        const hookVf = fileTextCfg?.hook.enabled
+          ? hookVideoFilters(hookVariant(fileTextCfg.hook, copyIndex - 1), work.width, work.height)
+          : [];
+
+        if (vfParts.length > 0 || packs.includes("metadata_technical") || overlays.length > 0 || capBites || hookVf.length > 0) {
           // ── HDR → SDR conversion when source is BT.2020 / HLG / PQ ──────────
           // Without this, BT.2020 pixel data encoded as H.264 (BT.709) produces
           // a visible yellow/warm tint because of color matrix mismatch.
@@ -1867,6 +1971,7 @@ export async function processVideos(
             // Dimensions source inconnues → au moins garantir des dimensions paires.
             vfParts.push("scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=lanczos");
           }
+          vfParts.push(...hookVf);
         }
 
       } else {
@@ -2177,6 +2282,7 @@ export async function processVideos(
       outputPaths.push(outPath);
       renames.push({ temp: tempOutPath, final: outPath });
       doneCopies++;
+      try { onCopyDone?.({ sourcePath: tmpIn, outPath, tempPath: tempOutPath }); } catch { /* jamais bloquant */ }
       await onFileReady?.(outPath);
       await onProgress?.(
         Math.min(99, Math.round((doneCopies / totalCopies) * 100)),

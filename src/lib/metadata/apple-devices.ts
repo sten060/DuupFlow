@@ -98,6 +98,52 @@ export const APPLE_DEVICES: AppleDevice[] = [
       { kind: "front TrueDepth camera", focal: 2.69, focalEq: 30, aperture: 1.9 },
     ],
   },
+  // ── iPhone 17 (sept. 2025) et iPhone 18 Pro (sept. 2026) ────────────────
+  // Ajoutés le 11/12/2026. Chaque objectif ci-dessous a été RELEVÉ dans de
+  // vraies photos (champ LensModel publié sur some.pics / explorecams /
+  // amateurphotographer), pas déduit d'une fiche technique. Un objectif dont
+  // on n'a pas trouvé la chaîne exacte est volontairement ABSENT (la caméra
+  // avant des 17/18, l'ultra grand-angle de l'iPhone 17, le grand-angle à
+  // ouverture variable des 18 Pro) : mieux vaut un objectif en moins qu'une
+  // valeur inventée.
+  // ⚠️ iPhone 18 Pro / Pro Max RETIRÉS (12/12/2026) : on n'avait relevé ni
+  // leur objectif principal (→ 100 % des fichiers « 18 Pro Max » en
+  // téléobjectif 4×, une empreinte statistique), ni une version d'iOS dont la
+  // sortie est sûrement antérieure aux dates de prise de vue tirées (jusqu'à
+  // 30 jours en arrière). À remettre avec les 3 objectifs + un iOS ≥ 30 j.
+  // ⚠️ iPhone 18 « tout court » : PAS encore sorti (annoncé printemps 2027).
+  // Ne pas l'ajouter avant sa sortie : un fichier venant d'un appareil qui
+  // n'existe pas est une incohérence détectable.
+  // Versions d'iOS : celles que l'appareil peut réellement avoir (iOS 26 pour
+  // les 17, iOS 27 minimum pour les 18 Pro, sortis avec iOS 27).
+  {
+    make: "Apple",
+    model: "iPhone 17",
+    software: "26.2",
+    lenses: [
+      { kind: "back dual wide camera", focal: 5.96, focalEq: 26, aperture: 1.6 },
+    ],
+  },
+  {
+    make: "Apple",
+    model: "iPhone 17 Pro",
+    software: "26.1",
+    lenses: [
+      { kind: "back triple camera", focal: 6.765, focalEq: 24, aperture: 1.78 },
+      { kind: "back triple camera", focal: 2.22, focalEq: 13, aperture: 2.2 },
+      { kind: "back triple camera", focal: 16.891, focalEq: 100, aperture: 2.8 },
+    ],
+  },
+  {
+    make: "Apple",
+    model: "iPhone 17 Pro Max",
+    software: "26.2",
+    lenses: [
+      { kind: "back triple camera", focal: 6.765, focalEq: 24, aperture: 1.78 },
+      { kind: "back triple camera", focal: 2.22, focalEq: 13, aperture: 2.2 },
+      { kind: "back triple camera", focal: 16.891, focalEq: 100, aperture: 2.8 },
+    ],
+  },
 ];
 
 /** Profil complet d'UNE prise de vue : l'appareil et l'objectif s'accordent. */

@@ -28,6 +28,7 @@ import { replaceTarget } from "./replace-caption";
 import { produceCopy } from "./produce";
 import { summarizeCopy } from "./summary";
 import { verifyCopy, repairCopy, type VerifyProblem } from "./verify";
+import { enqueueCopy, closeBatch } from "@/lib/uniqueness/queue";
 import { aiDupBilling, allowanceFor } from "./billing";
 import { creatorOutDir } from "@/lib/creator-out-dir";
 import { saveHistory, loadHistory } from "./history";
@@ -228,6 +229,13 @@ export async function startAiDupJob(input: {
                 Object.assign(res, { status: "done", fileName: out.fileName, sizeBytes: out.sizeBytes, summary: summarizeCopy(copy, out.deviceLabel), error: undefined });
                 void logUsageEvent(input.userId, "videos", unit, { storeKey: input.storeKey, origin: "ai_auto", label: material.name });
                 lease.setDelivered(lease.delivered + unit);
+                // Score d'unicité, en tâche de fond, contre la vidéo d'ORIGINE
+                // (la matière), pas la version intermédiaire du mode Variations.
+                void enqueueCopy({
+                  batchId: job.id, scope: input.storeKey, userId: input.userId, mode: "ai",
+                  sourcePath: matPath, sourcePersistent: true,
+                  fileName: out.fileName, copyPaths: [path.join(outDir, out.fileName)],
+                });
                 break;
               }
               failure = { problems: v.problems, reason: problemsLabel(v.problems) };
@@ -264,6 +272,7 @@ export async function startAiDupJob(input: {
       for (const c of job.copies) if (c.status !== "done" && c.status !== "discarded") c.status = "discarded";
       await release(notDone * unit);
     } finally {
+      closeBatch(job.id);
       if (billing) {
         await billing.flush().catch((e) => console.error(`[ai-dup] ${job.id} facturation :`, e));
         job.tokensCents = billing.totalCents();

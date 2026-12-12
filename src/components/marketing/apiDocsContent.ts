@@ -65,7 +65,21 @@ const RES_JOB = `{
   "message": "Done",
   "result": {
     "files": [
-      { "name": "…_c01_….mp4", "bytes": 8123456, "url": "${BASE}/jobs/3f1c…/files/…_c01_….mp4" }
+      {
+        "name": "…_c01_….mp4",
+        "bytes": 8123456,
+        "url": "${BASE}/jobs/3f1c…/files/…_c01_….mp4",
+        "uniqueness": {
+          "status": "done",
+          "global": 74,
+          "image": 71,
+          "audio": 78,
+          "audio_applicable": true,
+          "level": "green",
+          "metadata": { "device": true, "date": true, "gps": null, "encoding": true },
+          "alerts": []
+        }
+      }
     ]
   },
   "error": null,
@@ -354,6 +368,9 @@ export const SECTIONS: Record<Lang, Section[]> = {
           "`status` : `queued` → `processing` → `completed` ou `failed`.",
           "`progress` : 0 à 100 ; `message` : étape en cours.",
           "Quand `completed`, `result.files` liste chaque copie avec son `url`.",
+          "`uniqueness` (duplication vidéo) : **score d'unicité (estimation)** de la copie face à l'original, de 0 à 100 % — ou `null` si aucun score n'est disponible pour cette copie. `global` = 60 % `image` + 40 % `audio` (image seule si la vidéo n'a pas de son : `audio_applicable: false`). `level` : `green` ≥ 60, `orange` 40–59, `red` < 40.",
+          "`uniqueness.metadata` : appareil, date, GPS, encodage ont-ils changé (`true`/`false`, `null` = absent des deux fichiers) ? Ne compte pas dans le pourcentage. `alerts` signale deux copies d'un même job trop proches entre elles.",
+          "Le score est calculé **après** la livraison : tant que `uniqueness.status` vaut `pending`, interroge de nouveau `/jobs/:id` quelques secondes plus tard (un calcul qui n'aboutit pas passe en `failed` au bout de 30 min). C'est une estimation : personne ne connaît l'algorithme exact des plateformes.",
           "Quand `failed`, `error` explique pourquoi (fichier illisible, trop long…).",
           "Si le serveur est momentanément saturé, le job est **relancé automatiquement** (il repasse en `queued`) — rien à faire de ton côté.",
         ] },
@@ -615,6 +632,9 @@ export const SECTIONS: Record<Lang, Section[]> = {
           "`status`: `queued` → `processing` → `completed` or `failed`.",
           "`progress`: 0 to 100; `message`: current step.",
           "When `completed`, `result.files` lists every copy with its `url`.",
+          "`uniqueness` (video duplication): the copy's **uniqueness score (estimate)** against the original, 0 to 100% — or `null` when no score is available for that copy. `global` = 60% `image` + 40% `audio` (image only when the video has no sound: `audio_applicable: false`). `level`: `green` ≥ 60, `orange` 40–59, `red` < 40.",
+          "`uniqueness.metadata`: did device, date, GPS, encoding change (`true`/`false`, `null` = absent from both files)? Not part of the percentage. `alerts` flags two copies of the same job that are too close to each other.",
+          "The score is computed **after** delivery: while `uniqueness.status` is `pending`, poll `/jobs/:id` again a few seconds later (a score that never completes turns `failed` after 30 min). It is an estimate: nobody knows the platforms' exact algorithm.",
           "When `failed`, `error` explains why (unreadable file, too long…).",
           "If the server is momentarily busy, the job is **retried automatically** (it goes back to `queued`) — nothing to do on your side.",
         ] },

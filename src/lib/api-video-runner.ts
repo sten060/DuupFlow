@@ -11,7 +11,8 @@ import os from "os";
 import path from "path";
 import { processVideos, VideoInputError, type PreDownloadedFile } from "@/app/dashboard/videos/processVideos";
 import { updateJob, requeueJob, MAX_JOB_ATTEMPTS } from "@/lib/api-jobs";
-import { saveJobOutput } from "@/lib/api-storage";
+import { saveJobOutput, jobOutputPath } from "@/lib/api-storage";
+import { enqueueCopy, closeBatch } from "@/lib/uniqueness/queue";
 import { logUsageEvent } from "@/lib/usage";
 import type { AdvancedRanges } from "@/lib/api-video-jobs";
 
@@ -79,8 +80,16 @@ export async function runVideoDuplicateJob(opts: VideoJobOpts): Promise<void> {
     const files: { name: string; bytes: number }[] = [];
     for (const p of res.outputPaths) {
       const buf = await fs.readFile(p);
-      files.push(await saveJobOutput(userId, jobId, path.basename(p), buf));
+      const saved = await saveJobOutput(userId, jobId, path.basename(p), buf);
+      files.push(saved);
+      // Score d'unicité en tâche de fond : la copie est relue depuis son
+      // emplacement définitif ; la source est liée avant d'être effacée.
+      await enqueueCopy({
+        batchId: `api_${jobId}`, scope: `api:${jobId}`, userId, mode: "api",
+        sourcePath: srcTmpPath, fileName: saved.name, copyPaths: [jobOutputPath(userId, jobId, saved.name)],
+      });
     }
+    closeBatch(`api_${jobId}`);
 
     // Store filenames only — the poll endpoint builds the download URLs (so they
     // always carry the correct request origin).

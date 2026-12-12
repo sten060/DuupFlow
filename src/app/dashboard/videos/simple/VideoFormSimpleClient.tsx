@@ -34,7 +34,7 @@ import UpgradePlanModal from "@/app/dashboard/components/UpgradePlanModal";
 import TrialCreditsPill from "@/app/dashboard/components/TrialCreditsPill";
 import { usePlanGate } from "../../components/PlanGate";
 import { hasProFeatures } from "@/lib/plans";
-import { CaptionsPanel, SubtitlesPanel, type PerVideoCtl } from "./TextOverlaySection";
+import { CaptionsPanel, SubtitlesPanel, HookPanel, type PerVideoCtl } from "./TextOverlaySection";
 import SimpleTemplates from "./SimpleTemplates";
 import { Badge, Button, Input } from "@/components/ui";
 import { DEFAULT_TEXT_OVERLAY, normalizeTextOverlay, type TextOverlayConfig } from "@/lib/text-overlay-config";
@@ -242,6 +242,8 @@ type PackKey =
   | "metadata_technical"
   | "pixel_magic"
   | "audio"
+  | "audio_volume"
+  | "audio_pitch"
   | "motion"
   | "motion_dynamic"
   | "visual";
@@ -249,7 +251,7 @@ type PackKey =
 // Labels, hints and help text live in the i18n dictionaries
 // (dashboard.videosSimple.packs.*) so they follow the user's EN/FR choice
 // instead of being hard-coded in French.
-const NO_VISUAL_PACKS: PackKey[] = ["metadata", "metadata_technical", "pixel_magic", "audio"];
+const NO_VISUAL_PACKS: PackKey[] = ["metadata", "metadata_technical", "pixel_magic", "audio", "audio_volume", "audio_pitch"];
 // « Mouvement poussé » a fusionné dans « Mouvement » : c'est sa pastille
 // « Fort ». Un pack de moins à comprendre pour le même éventail de réglages.
 const VISUAL_PACKS: PackKey[] = ["motion", "motion_dynamic", "visual"];
@@ -275,18 +277,18 @@ type Preset = { packs: PackKey[]; motion: "doux" | "fort"; motionDynamic: "doux"
 const PRESETS: Record<Intensite, Preset> = {
   // Identité du fichier, son, grain, et un recadrage doux : invisible à l'œil.
   light: {
-    packs: ["metadata", "metadata_technical", "audio", "pixel_magic", "motion"],
+    packs: ["metadata", "metadata_technical", "audio", "audio_volume", "audio_pitch", "pixel_magic", "motion"],
     motion: "doux", motionDynamic: "doux", watermark: false,
   },
   // Le conseillé : la retouche colorimétrique et le filigrane en plus.
   balanced: {
-    packs: ["metadata", "metadata_technical", "audio", "pixel_magic", "motion", "visual"],
+    packs: ["metadata", "metadata_technical", "audio", "audio_volume", "audio_pitch", "pixel_magic", "motion", "visual"],
     motion: "doux", motionDynamic: "doux", watermark: true,
   },
   // Tout. Le mouvement passe en fort, mais la chorégraphie reste douce :
   // les deux à fond se cumulent et la vidéo devient inregardable.
   strong: {
-    packs: ["metadata", "metadata_technical", "audio", "pixel_magic", "motion", "motion_dynamic", "visual"],
+    packs: ["metadata", "metadata_technical", "audio", "audio_volume", "audio_pitch", "pixel_magic", "motion", "motion_dynamic", "visual"],
     motion: "fort", motionDynamic: "doux", watermark: true,
   },
 };
@@ -419,6 +421,10 @@ export default function VideoFormSimpleClient() {
     metadata_technical: false,
     pixel_magic: false,
     audio: false,
+    // Volume aléatoire léger : sorti du pack Audio (11/12/2026) pour être une
+    // option à part, cochée d'office dans les 3 intensités.
+    audio_volume: false,
+    audio_pitch: false,
     motion: false,
     // ⚠️ Présent dès le départ : sans cette clé, le pack était invisible pour
     // la restauration des réglages ET pour les préréglages.
@@ -436,6 +442,7 @@ export default function VideoFormSimpleClient() {
   const [optionsOuvertes, setOptionsOuvertes] = useState(false);
   // Bloc « Textes » (beta) : replié par défaut ; les fichiers déposés
   // alimentent son aperçu en direct.
+  const [hookOuvert, setHookOuvert] = useState(false);
   const [captionsOuvertes, setCaptionsOuvertes] = useState(false);
   const [sousTitresOuverts, setSousTitresOuverts] = useState(false);
   const [dzFiles, setDzFiles] = useState<File[]>([]);
@@ -446,7 +453,7 @@ export default function VideoFormSimpleClient() {
   // Captions & sous-titres : plans Pro et Agence seulement (le serveur revérifie).
   const { guard: planGuard, plan: gatePlan, openPlans } = usePlanGate();
   const canTexts = hasProFeatures(gatePlan);
-  const textsActive = canTexts && ((texts.caption.enabled && !!texts.caption.text.trim()) || texts.subtitles.enabled);
+  const textsActive = canTexts && ((texts.caption.enabled && !!texts.caption.text.trim()) || texts.subtitles.enabled || texts.hook.enabled);
 
   // Réglages VIDÉO PAR VIDÉO : une vidéo « validée » garde SES réglages de
   // textes ; les autres prennent les réglages affichés au lancement.
@@ -469,6 +476,7 @@ export default function VideoFormSimpleClient() {
       if (!f) return;
       const cfg: TextOverlayConfig = kind === "noCaption" ? { ...texts, caption: { ...texts.caption, enabled: false } }
         : kind === "noSubtitles" ? { ...texts, subtitles: { ...texts.subtitles, enabled: false } }
+        : kind === "noHook" ? { ...texts, hook: { ...texts.hook, enabled: false } }
         : texts;
       const next = { ...perVideo, [videoKey(f)]: cfg };
       setPerVideo(next);
@@ -717,7 +725,7 @@ export default function VideoFormSimpleClient() {
         setProgressMsg(t("dashboard.videosSimple.sendingToServer"));
 
         apiForm = new FormData();
-        for (const key of ["channel", "mode", "singles", "count", "packs", "country", "iphoneMeta", "simpleWatermark", "removeAiDetection", "textOverlay", "textOverlayPerFile"]) {
+        for (const key of ["channel", "mode", "singles", "count", "packs", "country", "iphoneMeta", "simpleWatermark", "removeAiDetection", "textOverlay", "textOverlayPerFile", "intensity"]) {
           const v = rawForm.get(key);
           if (v !== null) apiForm.append(key, v);
         }
@@ -957,6 +965,16 @@ export default function VideoFormSimpleClient() {
     setMotionDynamicMode(p.motionDynamic);
     setSimpleWm(p.watermark);
   };
+  // Arrivée depuis « Relancer avec plus d'intensité » (score d'unicité trop
+  // bas) : ?intensite=strong pré-coche le niveau. Appliqué APRÈS la
+  // restauration des réglages enregistrés, sinon elle l'écraserait.
+  useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get("intensite");
+    if (!want || !INTENSITES.includes(want as Intensite)) return;
+    const timer = setTimeout(() => appliquerIntensite(want as Intensite), 400);
+    return () => clearTimeout(timer);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const shownProgress = processing ? progress : resumedJob ? resumedJob.progress : null;
   const shownMsg = processing ? progressMsg : resumedJob ? resumedJob.msg : "";
 
@@ -981,6 +999,8 @@ export default function VideoFormSimpleClient() {
       {/* Réglages du créateur actif (workspaces Pro & Agence) */}
       <WorkspacePresetBar<VideoSimpleSettings> module="videoSimple" apply={applyVideoSimpleSettings} snapshot={snapshotVideoSimpleSettings} />
       <input type="hidden" name="textOverlay" value={textsActive ? JSON.stringify(texts) : ""} />
+      {/* Niveau choisi : le serveur y ajoute zoom/dézoom et coupe aléatoires. */}
+      <input type="hidden" name="intensity" value={intensiteActive ?? ""} />
       {/* Aligné sur l'ordre des fichiers envoyés : réglages propres à chaque
           vidéo validée, null = réglages ci-dessus. */}
       <input type="hidden" name="textOverlayPerFile" value={canTexts && Object.keys(perVideo).length ? JSON.stringify(dzFiles.map((f) => perVideo[videoKey(f)] ?? null)) : ""} />
@@ -1214,8 +1234,21 @@ export default function VideoFormSimpleClient() {
         </div>
       </Section>
 
-      {/* Captions et Sous-titres (BETA) — deux blocs, chacun ses réglages et
-          son « Varier sur chaque copie », un aperçu commun. Repliés par défaut. */}
+      {/* Hook, Captions et Sous-titres (BETA) — trois blocs, chacun ses
+          réglages et son « Varier », un aperçu commun. Repliés par défaut. */}
+      <Section
+        title={t("textOverlay.hookTitle")}
+        hint={t("textOverlay.hookHint")}
+        count={canTexts && texts.hook.enabled ? 1 : 0}
+        open={hookOuvert}
+        onToggle={() => setHookOuvert((v) => !v)}
+        tourId="simple-hook"
+        badge={<span className="inline-flex gap-1.5">{!canTexts && <ProBadge label={t("textOverlay.proBadge")} />}<BetaBadge label={t("textOverlay.beta")} /></span>}
+      >
+        {canTexts
+          ? <HookPanel value={texts} onChange={setTexts} files={dzFiles} copy={previewCopy} onCopy={setPreviewCopy} pv={pv} />
+          : <TextsProLock onPlans={openPlans} />}
+      </Section>
       <Section
         title={t("textOverlay.captionsTitle")}
         hint={t("textOverlay.captionsHint")}
@@ -1223,7 +1256,7 @@ export default function VideoFormSimpleClient() {
         open={captionsOuvertes}
         onToggle={() => setCaptionsOuvertes((v) => !v)}
         tourId="simple-captions"
-        badge={<span className="inline-flex gap-1.5">{!canTexts && <ProBadge label={t("textOverlay.proBadge")} />}<BetaBadge label={t("textOverlay.beta")} /></span>}
+        badge={!canTexts ? <ProBadge label={t("textOverlay.proBadge")} /> : undefined}
       >
         {canTexts
           ? <CaptionsPanel value={texts} onChange={setTexts} files={dzFiles} copy={previewCopy} onCopy={setPreviewCopy} pv={pv} />
@@ -1236,7 +1269,7 @@ export default function VideoFormSimpleClient() {
         open={sousTitresOuverts}
         onToggle={() => setSousTitresOuverts((v) => !v)}
         tourId="simple-subtitles"
-        badge={<span className="inline-flex gap-1.5">{!canTexts && <ProBadge label={t("textOverlay.proBadge")} />}<BetaBadge label={t("textOverlay.beta")} /></span>}
+        badge={!canTexts ? <ProBadge label={t("textOverlay.proBadge")} /> : undefined}
       >
         {canTexts
           ? <SubtitlesPanel value={texts} onChange={setTexts} files={dzFiles} copy={previewCopy} onCopy={setPreviewCopy} pv={pv} />

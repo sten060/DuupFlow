@@ -19,13 +19,14 @@ import {
   TEXT_FONTS, TEXT_FONT_KEYS, TEXT_BGS, TEXT_POSITIONS, TEXT_COLORS, SUBTITLE_STYLES, POSITION_Y,
   MAX_CAPTION_CHARS, CAPTION_RANGE_DEFAULT, captionVariant, subtitleVariant, captionVariantCount, subtitleVariantCount,
   captionCenter, subtitleCenter, isLight, usesAccent, CAPTION_SIZE,
-  type TextOverlayConfig, type CaptionConfig, type SubtitleConfig, type CaptionVariant, type SubtitleVariant,
+  HOOK_EFFECTS, HOOK_DURATION, hookVariant, hookVariantCount, type HookEffect,
+  type TextOverlayConfig, type CaptionConfig, type SubtitleConfig, type CaptionVariant, type SubtitleVariant, type HookConfig,
   type TextBg, type SubtitleStyle,
 } from "@/lib/text-overlay-config";
 import { Badge, Button, Textarea } from "@/components/ui";
 
 /** Les polices du moteur, chargées pour que l'aperçu ait la vraie typo. */
-const FONT_FACES = `
+export const FONT_FACES = `
 @font-face{font-family:"Inter";src:url("/fonts/Inter-VariableFont_opsz,wght.ttf") format("truetype");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Montserrat";src:url("/fonts/Montserrat-SemiBold.ttf") format("truetype");font-weight:600;font-display:swap}
 @font-face{font-family:"Poppins";src:url("/fonts/Poppins-SemiBold.ttf") format("truetype");font-weight:600;font-display:swap}
@@ -46,7 +47,7 @@ export type PerVideoCtl = {
   validated: (TextOverlayConfig | null)[];
   /** Valide la vidéo affichée (tels quels, sans caption ou sans sous-titres)
    *  puis passe à la suivante non validée. */
-  validate: (kind: "current" | "noCaption" | "noSubtitles") => void;
+  validate: (kind: "current" | "noCaption" | "noSubtitles" | "noHook") => void;
   /** Remet une vidéo validée dans l'aperçu avec ses réglages. */
   load: (i: number) => void;
   unvalidate: (i: number) => void;
@@ -78,6 +79,99 @@ function firstOnly<T extends Record<string, unknown>>(o: T): T {
   const out = { ...o };
   for (const k of Object.keys(out)) if (Array.isArray(out[k])) (out as Record<string, unknown>)[k] = (out[k] as unknown[]).slice(0, 1);
   return out;
+}
+
+/* ══ HOOK ═════════════════════════════════════════════════════════════════ */
+
+/** Horloge qui boucle (s) — fait tourner les vignettes animées des effets. */
+export function useLoopClock(periodMs: number, on = true) {
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    let raf = 0;
+    const tick = () => { setNow((performance.now() % periodMs) / 1000); raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [periodMs, on]);
+  return now;
+}
+
+/** L'effet d'ouverture dessiné par-dessus l'image, à l'instant `time` (s) —
+ *  mêmes mouvements que sur la copie (text-overlay.ts / hookVideoFilters). */
+export function HookLayer({ effect, time }: { effect: HookEffect; time: number }) {
+  const d = HOOK_DURATION[effect];
+  if (time < 0 || time >= d) return null;
+  const lin = time / d;
+  const p = 1 - (1 - lin) ** 2; // ralenti en fin de course
+  const box = "pointer-events-none absolute z-10";
+  if (effect === "curtain") return (<>
+    <span className={`${box} inset-y-0 left-0 bg-black`} style={{ width: `${50 * (1 - p) + 0.5}%` }} />
+    <span className={`${box} inset-y-0 right-0 bg-black`} style={{ width: `${50 * (1 - p) + 0.5}%` }} />
+  </>);
+  if (effect === "shutter") return (<>
+    <span className={`${box} inset-x-0 top-0 bg-black`} style={{ height: `${50 * (1 - p) + 0.5}%` }} />
+    <span className={`${box} inset-x-0 bottom-0 bg-black`} style={{ height: `${50 * (1 - p) + 0.5}%` }} />
+  </>);
+  if (effect === "wipe") return <span className={`${box} inset-0 bg-black`} style={{ transform: `translateX(${-100 * p}%)` }} />;
+  if (effect === "flash") return <span className={`${box} inset-0 bg-white`} style={{ opacity: 1 - lin }} />;
+  if (effect === "fade") return <span className={`${box} inset-0 bg-black`} style={{ opacity: 1 - lin }} />;
+  return null; // secousse : c'est l'image elle-même qui bouge (hookShake)
+}
+
+/** Secousse : décalage de l'image à l'instant `time` (même formule que le serveur). */
+export function hookShake(effect: HookEffect | null, time: number): React.CSSProperties | undefined {
+  if (effect !== "shake") return undefined;
+  const d = HOOK_DURATION.shake;
+  const k = time < d ? 1 - time / d : 0;
+  return { transform: `scale(1.053) translate(${k * Math.sin(time * 75) * 2.2}%, ${k * Math.cos(time * 62) * 1.6}%)` };
+}
+
+export function HookPanel({ value, onChange, files, copy, onCopy, pv }: Props) {
+  const { t } = useTranslation();
+  const h = value.hook;
+  const set = (p: Partial<HookConfig>) => onChange({ ...value, hook: { ...h, ...p } });
+  const total = useMemo(() => hookVariantCount(h), [h]);
+  // Vignettes : chaque effet rejoue en boucle (effet puis une pause).
+  const clock = useLoopClock(1800, h.enabled) - 0.3;
+
+  return (
+    <div>
+      <p className="text-xs leading-relaxed text-ink-muted">{t("textOverlay.hookIntro")}</p>
+      <label className="mt-3 inline-flex cursor-pointer items-center gap-3">
+        <Switch checked={h.enabled} onChange={(v) => set({ enabled: v })} />
+        <span className="text-sm font-semibold text-ink">{t("textOverlay.hookEnable")}</span>
+      </label>
+
+      {h.enabled && (
+        <Layout preview={<PreviewColumn value={value} onChange={onChange} files={files} copy={copy} onCopy={onCopy} pv={pv} skip="noHook" />}>
+          <Group title={t("textOverlay.hookPickTitle")} hint={h.vary ? t("textOverlay.varyMulti") : undefined}>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {HOOK_EFFECTS.map((e) => {
+                const on = h.hooks.includes(e);
+                return (
+                  <button key={e} type="button" onClick={() => set({ hooks: toggleIn(h.hooks, e, h.vary) })} aria-pressed={on}
+                    className={`duup-glass flex items-center gap-3 rounded-control px-3.5 py-3 text-left ${on ? "duup-choix--on" : ""}`}>
+                    <span className="relative h-12 w-8 shrink-0 overflow-hidden rounded-field bg-primary/30">
+                      <span className="absolute inset-0 bg-gradient-to-b from-accent/60 to-primary/80" style={hookShake(e, clock)} />
+                      <HookLayer effect={e} time={clock} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-ink">{t(`textOverlay.hook_${e}`)}</span>
+                      <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{t(`textOverlay.hook_${e}_desc`)}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </Group>
+
+          <VaryCard on={h.vary} total={total} title={t("textOverlay.hookVaryTitle")} desc={t("textOverlay.hookVaryDesc")}
+            onChange={(v) => set(v ? { vary: true } : { vary: false, hooks: h.hooks.slice(0, 1) })} />
+          <ValidatedVideos pv={pv} />
+        </Layout>
+      )}
+    </div>
+  );
 }
 
 /* ══ CAPTIONS ═════════════════════════════════════════════════════════════ */
@@ -209,14 +303,16 @@ export function SubtitlesPanel({ value, onChange, files, copy, onCopy, pv }: Pro
 
 /* ══ Aperçu ═══════════════════════════════════════════════════════════════ */
 
-function PreviewColumn({ value, onChange, copy, onCopy, pv, skip }: Props & { skip: "noCaption" | "noSubtitles" }) {
+function PreviewColumn({ value, onChange, copy, onCopy, pv, skip }: Props & { skip: "noCaption" | "noSubtitles" | "noHook" }) {
   const { t } = useTranslation();
   const total = Math.max(
     value.caption.enabled ? captionVariantCount(value.caption) : 1,
     value.subtitles.enabled ? subtitleVariantCount(value.subtitles) : 1,
+    value.hook.enabled ? hookVariantCount(value.hook) : 1,
   );
   const cv = captionVariant(value.caption, copy);
   const sv = subtitleVariant(value.subtitles, copy);
+  const hv = value.hook.enabled ? hookVariant(value.hook, copy) : null;
 
   // Plusieurs vidéos : on règle et on VALIDE vidéo par vidéo (ou on garde
   // les mêmes réglages pour toutes) ; la vidéo affichée est tenue par le
@@ -239,6 +335,21 @@ function PreviewColumn({ value, onChange, copy, onCopy, pv, skip }: Props & { sk
   const [time, setTime] = useState(0);
   const cw = value.caption;
   const captionShown = cw.duration === "all" || !url || (time >= cw.from && (cw.to == null || time < cw.to));
+  // Hook : l'effet se joue sur les premières images. On suit le temps de la
+  // vidéo image par image (timeupdate est trop lent pour un effet si court) ;
+  // sans vidéo, une horloge le rejoue en boucle.
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [hookTime, setHookTime] = useState(0);
+  useEffect(() => {
+    if (!hv || !url) return;
+    let raf = 0;
+    const tick = () => { if (videoRef.current) setHookTime(videoRef.current.currentTime); raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [hv, url]);
+  const demoClock = useLoopClock(2000, !!hv && !url) - 0.4;
+  const ht = url ? hookTime : demoClock;
+  const replay = () => { const v = videoRef.current; if (v) { v.currentTime = 0; void v.play(); } };
 
   return (
     <div className="lg:sticky lg:top-4 lg:self-start">
@@ -258,7 +369,7 @@ function PreviewColumn({ value, onChange, copy, onCopy, pv, skip }: Props & { sk
       )}
       <div className="relative mt-2 overflow-hidden rounded-card border border-line bg-black shadow-2" style={{ width: PREVIEW_W, aspectRatio: "9 / 16" }}>
         {url ? (
-          <video key={url} src={url} muted loop autoPlay playsInline onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+          <video ref={videoRef} key={url} src={url} muted loop autoPlay playsInline style={hookShake(hv, ht)} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
             onLoadedMetadata={(e) => pv.setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : null)} className="absolute inset-0 h-full w-full object-cover" />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center bg-black px-6 text-center text-xs leading-snug text-white/70">
@@ -278,6 +389,7 @@ function PreviewColumn({ value, onChange, copy, onCopy, pv, skip }: Props & { sk
             <CaptionText v={cv} size={value.caption.size} text={value.caption.text || t("textOverlay.previewCaptionEmpty")} />
           </Draggable>
         )}
+        {hv && <HookLayer effect={hv} time={ht} />}
         {value.caption.enabled && cw.duration === "range" && url && (
           <span className="pointer-events-none absolute left-2 top-2 z-30 rounded-field bg-black/55 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-white">
             {time.toFixed(1)} s{!captionShown ? ` · ${t(time < cw.from ? "textOverlay.captionNotYet" : "textOverlay.captionHidden")}` : ""}
@@ -292,7 +404,7 @@ function PreviewColumn({ value, onChange, copy, onCopy, pv, skip }: Props & { sk
             ✓ {isValidated ? t("textOverlay.pvUpdate") : t("textOverlay.pvValidate")}
           </Button>
           <Button variant="secondary" fullWidth onClick={() => pv.validate(skip)}>
-            {t(skip === "noCaption" ? "textOverlay.pvNoCaption" : "textOverlay.pvNoSubtitles")}
+            {t(skip === "noCaption" ? "textOverlay.pvNoCaption" : skip === "noHook" ? "textOverlay.pvNoHook" : "textOverlay.pvNoSubtitles")}
           </Button>
           <p className="text-xs leading-snug text-ink-muted">
             {allValidated ? t("textOverlay.pvAllDone") : t("textOverlay.pvHint")}
@@ -302,6 +414,11 @@ function PreviewColumn({ value, onChange, copy, onCopy, pv, skip }: Props & { sk
               {t("textOverlay.pvSameForAll")}
             </button>
           )}
+        </div>
+      )}
+      {hv && url && (
+        <div className="mt-2" style={{ width: PREVIEW_W }}>
+          <Button variant="secondary" fullWidth onClick={replay}>↺ {t("textOverlay.hookReplay", { name: t(`textOverlay.hook_${hv}`) })}</Button>
         </div>
       )}
       <p className="mt-2 text-xs leading-snug text-ink-muted" style={{ width: PREVIEW_W }}>✋ {t("textOverlay.dragHint")}</p>
@@ -320,7 +437,7 @@ function PreviewColumn({ value, onChange, copy, onCopy, pv, skip }: Props & { sk
 const anchor = (yPct: number, xPct = 50): React.CSSProperties => ({ position: "absolute", left: `${xPct}%`, top: `${yPct}%`, transform: "translate(-50%, -50%)", width: 860 * K, textAlign: "center", pointerEvents: "none" });
 
 /** La caption de l'aperçu, à la taille réglée (px @1080 → px d'aperçu). */
-function CaptionText({ v, text, size }: { v: CaptionVariant; text: string; size: number }) {
+export function CaptionText({ v, text, size }: { v: CaptionVariant; text: string; size: number }) {
   const f = TEXT_FONTS[v.font];
   // whiteSpace « pre » : les retours à la ligne TAPÉS sont respectés, et rien
   // d'autre ne coupe la ligne (comme au rendu : une longue phrase déborde).
@@ -419,7 +536,7 @@ function Draggable({ at, onMove, title, resize, children }: {
 
 /** Sous-titres animés (contenu seul, posé par Draggable) : la phrase
  *  d'exemple défile comme dans la vidéo. */
-function SubtitleText({ v, sample }: { v: SubtitleVariant; sample: string }) {
+export function SubtitleText({ v, sample }: { v: SubtitleVariant; sample: string }) {
   const words = useMemo(() => sample.split(/\s+/).filter(Boolean), [sample]);
   const [i, setI] = useState(0);
   useEffect(() => {
@@ -537,6 +654,9 @@ function ValidatedVideos({ pv }: { pv: PerVideoCtl }) {
           const cap = c.caption.enabled && c.caption.text.trim()
             ? `${t("textOverlay.caption")} « ${c.caption.text.trim().replace(/\n/g, " ").slice(0, 32)}${c.caption.text.trim().length > 32 ? "…" : ""} »`
             : t("textOverlay.pvNoCaptionShort");
+          const hk = c.hook?.enabled
+            ? `${t("textOverlay.hookTitle")} : ${c.hook.hooks.map((e) => t(`textOverlay.hook_${e}`)).join(", ")}`
+            : null;
           const sub = c.subtitles.enabled
             ? `${t("textOverlay.subtitlesTitle")} : ${c.subtitles.styles.map((st) => t(`textOverlay.sub_${st}`)).join(", ")}`
             : t("textOverlay.pvNoSubtitlesShort");
@@ -552,6 +672,7 @@ function ValidatedVideos({ pv }: { pv: PerVideoCtl }) {
                   </span>
                   <span className="block truncate text-xs text-ink-muted">{f.name}</span>
                   <span className="mt-0.5 block truncate text-xs text-ink-muted">{cap}</span>
+                  {hk && <span className="block truncate text-xs text-ink-muted">{hk}</span>}
                   <span className="block truncate text-xs text-ink-muted">{sub}</span>
                 </span>
               </button>
@@ -578,14 +699,14 @@ function Layout({ children, preview }: { children: React.ReactNode; preview: Rea
   );
 }
 
-function VaryCard({ on, total, onChange }: { on: boolean; total: number; onChange: (v: boolean) => void }) {
+function VaryCard({ on, total, onChange, title, desc }: { on: boolean; total: number; onChange: (v: boolean) => void; title?: string; desc?: string }) {
   const { t } = useTranslation();
   return (
     <label className={`flex cursor-pointer items-start gap-3 rounded-card border px-4 py-3 transition ${on ? "border-primary bg-primary/10" : "border-line bg-surface hover:border-line-strong"}`}>
       <Switch checked={on} onChange={onChange} />
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-ink">🎲 {t("textOverlay.varyTitle")}</span>
-        <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{t("textOverlay.varyDesc")}</span>
+        <span className="block text-sm font-semibold text-ink">🎲 {title ?? t("textOverlay.varyTitle")}</span>
+        <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{desc ?? t("textOverlay.varyDesc")}</span>
         {on && (
           <Badge variant="primary" className="mt-1.5">
             {total > 1 ? t("textOverlay.combos", { n: total }) : t("textOverlay.combosOne")}
@@ -596,7 +717,7 @@ function VaryCard({ on, total, onChange }: { on: boolean; total: number; onChang
   );
 }
 
-function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+export function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={checked} onClick={(e) => { e.preventDefault(); onChange(!checked); }}
       className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition ${checked ? "border-transparent bg-primary" : "border-line-strong bg-subtle"}`}>
@@ -626,7 +747,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+export function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on}
       className={`inline-flex items-center gap-1.5 rounded-control border px-3 py-1.5 text-xs font-medium transition ${on
@@ -637,7 +758,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   );
 }
 
-function FontChips({ selected, onPick }: { selected: string[]; onPick: (f: (typeof TEXT_FONT_KEYS)[number]) => void }) {
+export function FontChips({ selected, onPick }: { selected: string[]; onPick: (f: (typeof TEXT_FONT_KEYS)[number]) => void }) {
   return (
     <>
       {TEXT_FONT_KEYS.map((f) => (
@@ -649,7 +770,7 @@ function FontChips({ selected, onPick }: { selected: string[]; onPick: (f: (type
   );
 }
 
-function Swatches({ selected, onPick }: { selected: string[]; onPick: (c: string) => void }) {
+export function Swatches({ selected, onPick }: { selected: string[]; onPick: (c: string) => void }) {
   return (
     <>
       {TEXT_COLORS.map((c) => {
@@ -666,7 +787,7 @@ function Swatches({ selected, onPick }: { selected: string[]; onPick: (c: string
   );
 }
 
-function BgIcon({ bg }: { bg: TextBg }) {
+export function BgIcon({ bg }: { bg: TextBg }) {
   if (bg === "none") return <span className="inline-block w-5 text-center text-xs font-bold">Aa</span>;
   if (bg === "lines") return (
     <span className="inline-flex flex-col items-center gap-[1px]" aria-hidden>
@@ -677,7 +798,7 @@ function BgIcon({ bg }: { bg: TextBg }) {
 }
 
 /** Vignette d'un style de sous-titres (reconnaissable d'un coup d'œil). */
-function StyleSample({ style }: { style: SubtitleStyle }) {
+export function StyleSample({ style }: { style: SubtitleStyle }) {
   const { locale } = useTranslation();
   const en = locale !== "fr";
   const box = "grid h-7 w-11 shrink-0 place-items-center rounded-field bg-black text-xs font-bold leading-none";

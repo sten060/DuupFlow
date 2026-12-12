@@ -49,6 +49,13 @@ const mat = await addMaterial(USER, project.id, { srcPath: rush, ext: ".mp4", na
 if (!mat) throw new Error("addMaterial a échoué");
 const MID = mat.id;
 
+// Image fixe (plan image de 1 frame, réglable depuis le 12/12/2026).
+const imgPath = path.join(tmp, "still.png");
+execFileSync(FF, ["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=blue:s=540x960", "-frames:v", "1", "-y", imgPath]);
+const imgMat = await addMaterial(USER, project.id, { srcPath: imgPath, ext: ".png", name: "still.png", kind: "image", desc: "", analysis: null, status: "ready" });
+if (!imgMat) throw new Error("addMaterial image a échoué");
+const IMG = imgMat.id;
+
 // Matière SONORE synthétique, une fréquence par rôle → mesurable séparément
 // (le rush porte 440 Hz) : musique 220 Hz, voix 1500 Hz, clic = bruit bref.
 const mkAudio = async (name: string, lavfi: string, dur: number) => {
@@ -79,6 +86,28 @@ type Case = {
 };
 const LOUD = -45, SILENT = -60; // dB moyens dans la bande : présent / absent
 const CASES: Case[] = [
+  {
+    // ⛔ RÉGRESSION 2026-12-12 : un plan image de 1 frame (1/30 s) entre deux
+    // fondus — le fondu minimal (0,05 s) dépassait le plan → timeline qui
+    // reculait, audio décalé. Doit devenir une COUPE franche.
+    name: "plan image de 1 frame entre deux fondus",
+    plan: { segments: [
+      { materialId: MID, startSec: 0, endSec: 1 },
+      { materialId: IMG, startSec: 0, endSec: 1 / 30, transition: "fade", transitionDuration: 0.25 },
+      { materialId: MID, startSec: 5, endSec: 6, transition: "fade", transitionDuration: 0.25 },
+    ] },
+    expect: 2.033, tol: 0.08, // 1 s + 1 frame + 1 s, deux coupes franches
+  },
+  {
+    // ⛔ RÉGRESSION 2026-12-12 : retours à la ligne tapés perdus en mot à mot
+    // (le texte était recollé avec des espaces). Le rendu doit aboutir.
+    name: "caption mot à mot avec retours à la ligne tapés",
+    plan: {
+      segments: [{ materialId: MID, startSec: 0, endSec: 3 }],
+      captions: [{ text: "POV : ligne une\nligne deux 😇\nÉNORME", startSec: 0, endSec: 3, animation: "wordByWord", background: "#000000" }],
+    },
+    expect: 3, tol: 0.3,
+  },
   {
     // ⛔ RÉGRESSION 2026-08-12 : avec 2+ segments du MÊME fichier (décodeur
     // mutualisé), la durée valait endSec au lieu de endSec−startSec → 36 s au

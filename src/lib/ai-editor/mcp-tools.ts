@@ -527,8 +527,8 @@ export const TOOLS = [
         mode: { type: "string", enum: ["simple", "advanced"], description: "simple (défaut) ou advanced." },
         packs: {
           type: "array",
-          items: { type: "string", enum: ["metadata", "metadata_technical", "pixel_magic", "audio", "motion", "motion_dynamic", "visual"] },
-          description: "Mode simple — packs : visual (couleurs), motion (mouvement), motion_dynamic (mouvement poussé), metadata, metadata_technical, pixel_magic, audio. Défaut : visual + motion + metadata_technical.",
+          items: { type: "string", enum: ["metadata", "metadata_technical", "pixel_magic", "audio", "audio_volume", "audio_pitch", "motion", "motion_dynamic", "visual"] },
+          description: "Mode simple — packs : visual (couleurs), motion (mouvement), motion_dynamic (mouvement poussé), metadata, metadata_technical, pixel_magic, audio (bitrate audio), audio_volume (volume monté ou baissé de 1 à 2 dB au hasard), audio_pitch (ton décalé de 0,6 à 1 demi-ton, durée inchangée). Défaut : visual + motion + metadata_technical.",
         },
         watermark: { type: "boolean", description: "Mode simple — watermark visible aléatoire par copie." },
         options: {
@@ -565,7 +565,7 @@ export const TOOLS = [
   },
   {
     name: "get_duplication",
-    description: "Suit une duplication vidéo (ticket « dup_… ») : progression, puis la liste des copies produites. Patiente jusqu'à ~25 s si c'est en cours. Sans ticket : duplications récentes + copies récentes du créateur.",
+    description: "Suit une duplication vidéo (ticket « dup_… ») : progression, puis la liste des copies produites avec leur SCORE D'UNICITÉ (estimation, 0–100 % : écart avec l'original pour un détecteur de doublons ; < 40 % = trop proche, conseille d'augmenter l'intensité ; calculé quelques secondes après la livraison — « calcul en cours » = rappelle plus tard). Ne présente jamais ce score comme une garantie. Patiente jusqu'à ~25 s si c'est en cours. Sans ticket : duplications récentes + copies récentes du créateur.",
     inputSchema: { type: "object", properties: { ticket: { type: "string", description: "Ticket de la duplication." } }, additionalProperties: false },
   },
   {
@@ -1989,5 +1989,5 @@ async function duplicatorTool(
   const job = d.getDupJob(ticket);
   if (!job || job.storeKey !== storeKey) return { content: [{ type: "text", text: `Ticket ${ticket} introuvable (expiré après 3 h, ou autre créateur).` }], isError: true };
   await wait(job, 25_000);
-  return { content: [{ type: "text", text: d.describeDupJob(job) }], isError: job.status === "failed" };
+  return { content: [{ type: "text", text: d.describeDupJob(job) + (await d.uniquenessLines(job)) }], isError: job.status === "failed" };
 }

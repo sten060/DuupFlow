@@ -16,6 +16,7 @@ import SendToEditorButton from "../components/SendToEditorButton";
 import { useCreatorSwitch } from "../components/WorkspaceSwitcher";
 import { listOutVideosSimple, listOutVideosAdvanced } from "./actions";
 import { Button, buttonClasses } from "@/components/ui";
+import { useUniqueness, UniquenessBadge, UniquenessDetail, UniquenessSummary } from "./uniqueness/Uniqueness";
 
 type Channel = "simple" | "advanced";
 
@@ -42,6 +43,8 @@ export default function VideoFilesClient({
   const [hover, setHover] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [tile, setTile] = useState(168);
+  // Score d'unicité (estimation) de chaque copie — calculé en tâche de fond.
+  const uniq = useUniqueness(files);
 
   useEffect(() => {
     let v = NaN;
@@ -109,6 +112,9 @@ export default function VideoFilesClient({
         <div className="text-base font-bold text-ink">
           {t("dashboard.videos.generatedVideos", { channel })}
           {files.length > 0 && <span className="text-ink-muted"> · {files.length}</span>}
+        </div>
+        <div className="hidden flex-1 justify-end md:flex">
+          <UniquenessSummary scores={Object.values(uniq)} />
         </div>
         {files.length > 0 && (
           <input type="range" min={110} max={420} step={10} value={tile}
@@ -194,6 +200,12 @@ export default function VideoFilesClient({
                     </button>
                   </div>
 
+                  {/* Score d'unicité : toujours visible, s'efface au survol pour laisser le nom.
+                      Le détail s'ouvre au clic sur la vignette (panneau latéral). */}
+                  <div className="pointer-events-none absolute bottom-2 left-2 z-20 transition group-hover:opacity-0">
+                    <UniquenessBadge score={uniq[u]} className="bg-surface shadow-1" />
+                  </div>
+
                   {/* Le nom, au survol seulement. */}
                   <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 opacity-0 transition group-hover:opacity-100">
                     <span className={`block truncate rounded-field px-2.5 py-1.5 text-xs font-semibold text-white ${GLASS}`}>{n}</span>
@@ -219,6 +231,7 @@ export default function VideoFilesClient({
             <div className="flex flex-1 flex-col gap-4 overflow-auto px-4 py-4">
               {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
               <video src={open} controls autoPlay playsInline className="mx-auto max-h-[460px] w-auto rounded-control bg-black" style={{ aspectRatio: "9 / 16" }} />
+              <UniquenessDetail score={uniq[open]} mode={channel} />
               <div className="grid grid-cols-2 gap-2">
                 <a href={open} download={fileNameFromUrl(open)} className={buttonClasses()}>
                   {t("dashboard.aiEditor.ws.downloadTitle")}

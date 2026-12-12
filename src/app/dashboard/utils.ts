@@ -153,7 +153,10 @@ export async function cleanupOldFiles(maxAgeMs = 1 * 60 * 60 * 1000): Promise<nu
                 const fp = path.join(dir, f.name);
                 try {
                   const stat = await fs.stat(fp);
+                  // Dossiers techniques (« .uniq-src » : sources gardées pour le
+                  // score d'unicité, qui peut attendre son tour) → 6 h minimum.
                   const keepMs = aiDupKeep.has(f.name) ? Math.max(maxAgeMs, HISTORY_MAX_AGE_MS)
+                    : e.name.startsWith(".") ? Math.max(maxAgeMs, 6 * 60 * 60 * 1000)
                     : f.name.startsWith("CMP_") ? Math.max(maxAgeMs, COMPRESS_OUTPUT_MIN_MS) : maxAgeMs;
                   if (now - stat.mtimeMs > keepMs) { await fs.unlink(fp); deleted++; }
                 } catch {}

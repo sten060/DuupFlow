@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cleanupOldFiles } from "@/app/dashboard/utils";
 import { cleanupOldVariants } from "@/lib/ai-editor/store";
+import { cleanFastEdit } from "@/lib/janitor";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,9 @@ export async function GET(req: NextRequest) {
   // Variantes de l'Éditeur IA : même rétention que les sorties de duplication.
   // (Réf + matière conservées — seules les variantes rendues expirent.)
   const variantsDeleted = await cleanupOldVariants(maxAgeMs).catch(() => 0);
-  console.log(`[cron/cleanup] deleted ${deleted} files + ${variantsDeleted} variants older than ${maxAgeHours}h`);
+  // Lots Fast Edit (rushes compris) : plancher de 6 h, jamais un lot en cours.
+  const fastEditDeleted = await cleanFastEdit(maxAgeMs);
+  console.log(`[cron/cleanup] deleted ${deleted} files + ${variantsDeleted} variants + ${fastEditDeleted} Fast Edit batches older than ${maxAgeHours}h`);
 
-  return NextResponse.json({ ok: true, deleted, variantsDeleted, maxAgeHours });
+  return NextResponse.json({ ok: true, deleted, variantsDeleted, fastEditDeleted, maxAgeHours });
 }
