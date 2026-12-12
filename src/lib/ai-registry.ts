@@ -209,11 +209,13 @@ export const AI_ROLES: AiRole[] = [
     role: "Directeur artistique ENCADRÉ : regarde une image de la vidéo et choisit, pour chaque groupe de zones et chaque variante, un style dans un CATALOGUE FERMÉ (texte sans fond de telle couleur, ou couple fond/texte).",
     decides: [
       "Avec ou sans fond pour chaque groupe de zones (tout peut varier : c'est le principe d'une variante)",
-      "Les couleurs, uniquement parmi le catalogue (variants.ts → STYLE_OPTIONS) — jamais une couleur inventée",
-      "L'harmonie et la lisibilité par rapport à l'image (texte nu clair sur fond clair évité, au plus 2 couleurs vives)",
+      "Les couleurs, uniquement parmi le catalogue (variants.ts → STYLE_OPTIONS, teintes douces comprises : gris, crème, sable, bordeaux, vert sapin, rose poudré) — jamais une couleur inventée",
+      "RÈGLES DE DESIGN qu'on lui donne : garder l'AMBIANCE du template (sobre reste sobre) ; s'inspirer des couleurs principales de la VIDÉO (robe rose → texte blanc + fond rose) ; jouer sur l'INVERSION des couleurs entre zones ; lisibilité sur l'image ; harmonie",
     ],
     neverDecides: [
       "Les RÈGLES, vérifiées par le CODE derrière chaque choix (pickFromIds + curatedSheets) : style hors catalogue, deux groupes de même couleur dominante, doublon dans la série ou copie de l'original → choix écarté, remplacé par un tirage au hasard dans les mêmes règles",
+      "La RECETTE (vérifiée par le code) : nombre de couleurs vives d'une variante = celui du template. Sobres = blanc, noir, bleu nuit, gris, crème, sable, bordeaux, vert sapin ; le reste = vives",
+      "Les CERCLES (code, variants.ts → extraVivid), selon le nombre total de variantes : 2–3 → toutes dans la recette ; 4–6 → les 2 dernières peuvent ajouter 1 couleur vive ; 7–10 → les 3 premières dans la recette, puis +1, les 2 dernières +2",
       "Les zones de même style sur le template restent identiques entre elles (groupes)",
       "La forme du fond : celle du template si la zone en avait un, sinon arrondie ; UN SEUL fond par zone, ajusté au texte (aucun surplus, même avec un emoji en bout de ligne)",
       "La TAILLE (variants.ts → sizeScales) : ± 10 % par variante ; fond ajouté sur une zone sans fond → réduite en priorité ; hiérarchie des tailles du template toujours respectée",

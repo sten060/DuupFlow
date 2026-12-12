@@ -28,7 +28,11 @@ export const PALETTE = {
   white: "#FFFFFF", black: "#111111", yellow: "#FFD60A", red: "#FF3B30",
   pink: "#FF4FA3", purple: "#8B5CF6", blue: "#2F80ED", cyan: "#22D3EE",
   green: "#22C55E", orange: "#FF8A00", cream: "#FFF4D6", navy: "#14213D",
+  // Teintes douces (Sten 12/12) : réservées au directeur artistique IA.
+  grey: "#8E8E93", sand: "#E8DCC4", burgundy: "#7B1E2E", forest: "#1E4D3B", rose: "#F4A7BE",
 } as const;
+/** Couleurs SOBRES (neutres + teintes profondes ou douces). Le reste = vives. */
+export const SOBER: ReadonlySet<string> = new Set(["white", "black", "navy", "grey", "cream", "sand", "burgundy", "forest"]);
 export type PaletteKey = keyof typeof PALETTE;
 export const PALETTE_KEYS = Object.keys(PALETTE) as PaletteKey[];
 
@@ -431,10 +435,37 @@ export function artGroups(doc: TemplateDoc): ArtGroup[] {
 
 /** CATALOGUE fermé des styles de zone : le directeur artistique (IA) ne
  *  choisit QUE là-dedans — jamais de couleur inventée. */
-export const STYLE_OPTIONS: { id: string; style: GroupStyle }[] = [
-  ...NOBG_COLORS.map((c) => ({ id: `sans-fond:${c}`, style: { color: c, bg: "none" as BgKind } })),
-  ...BG_PAIRS.map((p) => ({ id: `fond:${p.bgColor}/texte:${p.color}`, style: { color: p.color, bg: "rounded" as BgKind, bgColor: p.bgColor } })),
+const AI_NOBG: PaletteKey[] = ["cream", "rose", "sand", "grey"];
+const AI_PAIRS: { color: PaletteKey; bgColor: PaletteKey }[] = [
+  { bgColor: "grey", color: "white" }, { bgColor: "cream", color: "black" }, { bgColor: "sand", color: "black" },
+  { bgColor: "burgundy", color: "white" }, { bgColor: "forest", color: "white" }, { bgColor: "rose", color: "black" },
+  { bgColor: "white", color: "navy" }, { bgColor: "pink", color: "white" }, { bgColor: "red", color: "white" },
 ];
+export const STYLE_OPTIONS: { id: string; style: GroupStyle }[] = [
+  ...[...NOBG_COLORS, ...AI_NOBG].map((c) => ({ id: `sans-fond:${c}`, style: { color: c, bg: "none" as BgKind } })),
+  ...[...BG_PAIRS, ...AI_PAIRS].map((p) => ({ id: `fond:${p.bgColor}/texte:${p.color}`, style: { color: p.color, bg: "rounded" as BgKind, bgColor: p.bgColor } })),
+].filter((o, i, all) => all.findIndex((x) => x.id === o.id) === i);
+
+/** Nombre de couleurs VIVES (distinctes) d'une variante : sa « recette ». */
+export function vividCount(styles: GroupStyle[]): number {
+  const v = new Set<string>();
+  for (const g of styles) {
+    if (!SOBER.has(g.color)) v.add(g.color);
+    if (g.bg !== "none" && g.bgColor && !SOBER.has(g.bgColor)) v.add(g.bgColor);
+  }
+  return v.size;
+}
+export const familyOf = (c: string) => (SOBER.has(c) ? "sobre" : "vive");
+
+/** CERCLES : combien de couleurs vives EN PLUS du template la variante n°i
+ *  (0 = la plus proche) a le droit d'ajouter, selon la taille de la série.
+ *  2–3 variantes : aucune ; 4–6 : les 2 dernières +1 ; 7–10 : 3 premières
+ *  +0, puis +1, les 2 dernières +2. */
+export function extraVivid(i: number, n: number): number {
+  if (n <= 3) return 0;
+  if (n <= 6) return i >= n - 2 ? 1 : 0;
+  return i < 3 ? 0 : i >= n - 2 ? 2 : 1;
+}
 const OPTION_BY_ID = new Map(STYLE_OPTIONS.map((o) => [o.id, o.style]));
 
 /** Convertit le choix de l'IA (un id du catalogue par groupe) en styles, en

@@ -56,7 +56,7 @@ type Saved = {
   tplIds: string[]; chosen: Record<string, Tpl>; cells: string[];
   vals: Record<string, Record<string, string>>;
   perVid: Record<string, Record<string, Record<string, string>>>;
-  perVidOn: string[]; variants: number; varyCaption: boolean; variantMode?: "ai" | "classic"; videoKeys: string[];
+  perVidOn: string[]; variants: number; varyCaption: boolean; variantMode?: "ai" | "classic"; varyRush?: boolean; videoKeys: string[];
 };
 function readSaved(): Saved | null {
   try { const s = JSON.parse(localStorage.getItem(scopedKey(STORE_KEY)) ?? "null"); return s && Array.isArray(s.tplIds) ? s as Saved : null; } catch { return null; }
@@ -80,6 +80,7 @@ export default function FastEditClient({ userId }: { userId: string }) {
   const [varyCaption, setVaryCaption] = useState(false);
   // Variantes IA (directeur artistique, tokens) ou classiques (règles, gratuit).
   const [variantMode, setVariantMode] = useState<"ai" | "classic">("ai");
+  const [varyRush, setVaryRush] = useState(false);
   // Solde de tokens : sans tokens, seul le mode classique est possible.
   const [noTokens, setNoTokens] = useState(false);
   useEffect(() => {
@@ -243,6 +244,7 @@ export default function FastEditClient({ userId }: { userId: string }) {
       setVariants(Math.min(FAST_EDIT_LIMITS.variants.max, Math.max(FAST_EDIT_LIMITS.variants.min, s.variants || 1)));
       setVaryCaption(!!s.varyCaption);
       if (s.variantMode === "classic" || s.variantMode === "ai") setVariantMode(s.variantMode);
+      setVaryRush(!!s.varyRush);
       (s.cells ?? []).forEach((k) => restoredKeys.current.add(k.split("::")[0]));
       if (s.videoKeys?.length) setRestoredNote(true);
     }
@@ -252,10 +254,10 @@ export default function FastEditClient({ userId }: { userId: string }) {
     if (!hydrated) return;
     const timer = setTimeout(() => writeSaved({
       tplIds, chosen: Object.fromEntries(tplIds.filter((id) => chosen[id]).map((id) => [id, chosen[id]])),
-      cells: Array.from(cells), vals, perVid, perVidOn, variants, varyCaption, variantMode, videoKeys: videos.map((v) => v.key),
+      cells: Array.from(cells), vals, perVid, perVidOn, variants, varyCaption, variantMode, varyRush, videoKeys: videos.map((v) => v.key),
     }), 300);
     return () => clearTimeout(timer);
-  }, [hydrated, tplIds, chosen, cells, vals, perVid, perVidOn, variants, varyCaption, variantMode, videos]);
+  }, [hydrated, tplIds, chosen, cells, vals, perVid, perVidOn, variants, varyCaption, variantMode, varyRush, videos]);
 
   useEffect(() => {
     const fresh = videos.filter((v) => !known.current.has(v.key));
@@ -562,7 +564,16 @@ export default function FastEditClient({ userId }: { userId: string }) {
             </div>
           )}
 
-          {/* c · Option : reformuler la caption (IA, tokens) */}
+          {/* c · Option : retoucher la vidéo elle-même (gratuit, sans IA) */}
+          <label className={`flex cursor-pointer items-start gap-3 rounded-card border px-4 py-3 transition ${varyRush ? "border-primary bg-primary/10" : "border-line bg-surface hover:border-line-strong"}`}>
+            <input type="checkbox" checked={varyRush} onChange={(e) => setVaryRush(e.target.checked)} className="mt-1 h-4 w-4 accent-primary" />
+            <span>
+              <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">🎞️ {t("fastEdit.rush.title")} <Badge variant="success">{t("fastEdit.mode.classicBadge")}</Badge></span>
+              <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{t("fastEdit.rush.desc")}</span>
+            </span>
+          </label>
+
+          {/* d · Option : reformuler la caption (IA, tokens) */}
           <label className={`flex items-start gap-3 rounded-card border px-4 py-3 transition ${varyDisabled ? "cursor-not-allowed border-line bg-subtle opacity-60" : varyCaption ? "cursor-pointer border-primary bg-primary/10" : "cursor-pointer border-line bg-surface hover:border-line-strong"}`}>
             <input type="checkbox" checked={varyCaption && !varyDisabled} disabled={varyDisabled} onChange={(e) => setVaryCaption(e.target.checked)} className="mt-1 h-4 w-4 accent-primary" />
             <span>
@@ -577,7 +588,7 @@ export default function FastEditClient({ userId }: { userId: string }) {
 
       {/* Barre d'action + rendu du montage en série */}
       <RenderPanel
-        edits={edits} outputs={outputs} variants={variants} varyCaption={varyCaption && !varyDisabled} variantAi={aiVariants} blocked={unchecked.length ? plural(t, "fastEdit.unchecked", unchecked.length, { names: unchecked.map((v) => v.file.name).join(", ") }) : missingCaption ? t("fastEdit.run.blocked") : null}
+        edits={edits} outputs={outputs} variants={variants} varyCaption={varyCaption && !varyDisabled} variantAi={aiVariants} varyRush={varyRush} blocked={unchecked.length ? plural(t, "fastEdit.unchecked", unchecked.length, { names: unchecked.map((v) => v.file.name).join(", ") }) : missingCaption ? t("fastEdit.run.blocked") : null}
         buildJobs={(): { files: File[]; jobs: LaunchJob[] } => {
           const used = videos.filter((v) => templates.some((x) => cells.has(cellKey(v.key, x.id))));
           const jobs: LaunchJob[] = [];

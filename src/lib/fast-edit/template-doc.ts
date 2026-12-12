@@ -229,11 +229,33 @@ export type BuildInput = {
   /** id de texte variable → texte saisi (ou varié). */
   values: Record<string, string>;
   label?: string;
+  /** « Varier aussi la vidéo » : retouche du rush AVANT le template (rush.ts). */
+  rush?: import("./rush").RushTweak;
 };
 
 export function buildPlan(doc: TemplateDoc, inp: BuildInput): EditPlan {
-  const D = Math.max(0.5, inp.durationSec);
-  const seg: EditSegment = { materialId: inp.materialId, startSec: 0, endSec: Math.round(D * 100) / 100, fit: inp.portrait ? "cover" : "blurFill" };
+  const full = Math.max(0.5, inp.durationSec);
+  const rush = inp.rush;
+  const t0 = rush ? Math.max(0, rush.trimStart) : 0;
+  const t1 = rush ? Math.max(0, rush.trimEnd) : 0;
+  // Durée UTILE (après coupe) : tout le template se cale dessus.
+  const D = t0 + t1 < full - 0.5 ? full - t0 - t1 : full;
+  const cut = D !== full;
+  const seg: EditSegment = {
+    materialId: inp.materialId,
+    startSec: cut ? Math.round(t0 * 100) / 100 : 0,
+    endSec: Math.round((cut ? full - t1 : full) * 100) / 100,
+    fit: inp.portrait ? "cover" : "blurFill",
+  };
+  if (rush) {
+    if (rush.scale > 1.001) Object.assign(seg, { scale: rush.scale, offsetX: rush.offsetX, offsetY: rush.offsetY });
+    if (Math.abs(rush.volume - 1) > 0.001) seg.volume = rush.volume;
+    if (Math.abs(rush.brightness) > 0.0005) seg.grade = { brightness: rush.brightness };
+  }
+  // Mots de la voix recalés sur la vidéo coupée (sous-titres).
+  const words = cut && inp.words
+    ? inp.words.filter((w) => w.endSec > t0 && w.startSec < full - t1).map((w) => ({ ...w, startSec: Math.max(0, w.startSec - t0), endSec: Math.min(D, w.endSec - t0) }))
+    : inp.words;
   const overlays: SegOverlay[] = [];
   const captions: EditCaption[] = [];
 
@@ -245,7 +267,7 @@ export function buildPlan(doc: TemplateDoc, inp: BuildInput): EditPlan {
       if (!text.trim()) continue;
       captions.push({ ...el.style, text, startSec: s, endSec: e });
     } else if (el.kind === "subtitles") {
-      if (inp.words?.length) captions.push(...subtitleCaptions(el, inp.words, [s, e]));
+      if (words?.length) captions.push(...subtitleCaptions(el, words, [s, e]));
     } else {
       const mid = inp.imageMaterials[el.id];
       if (!mid) continue;

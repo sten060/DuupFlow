@@ -1,6 +1,6 @@
 // 🤖 Rôle IA : voir src/lib/ai-registry.ts → fast-edit.art-director, fast-edit.captions, transcription (page admin /admin/ia).
 // POST /api/fast-edit/render  (JSON)
-//   { uploads: [uploadId…], names, variants, varyCaption, variantAi,
+//   { uploads: [uploadId…], names, variants, varyCaption, variantAi, varyRush,
 //     jobs: [{ video, templateId, base, values, label }] }
 //   → { batchId, renders }  TOUT DE SUITE (préparation en tâche de fond)
 // GET  /api/fast-edit/render?batch=<batchId> → { status, step, projectId, jobs, notes, error }
@@ -46,6 +46,7 @@ import { sampleFrames, ensureLegible, type Frames } from "@/lib/fast-edit/legibi
 import { readJsonCapped, RENDER_BODY_MAX } from "@/lib/fast-edit/body";
 import { VARIANTS_MODEL } from "@/lib/fast-edit/variants-ai";
 import { grabFrameJpeg } from "@/lib/fast-edit/art-director";
+import { randomRush } from "@/lib/fast-edit/rush";
 import { effectivePlanForUser } from "@/lib/usage";
 import { payerFor } from "@/lib/ai-editor/chat-context";
 import { turnBiller, usageCents, emptyUsage, type TurnUsage } from "@/lib/ai-editor/builtin-chat";
@@ -170,6 +171,8 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
   const varyCaption = (raw as { varyCaption?: unknown }).varyCaption === true;
   // Variantes IA (directeur artistique, tokens) ou classiques (règles, gratuit).
   const variantAi = (raw as { variantAi?: unknown }).variantAi !== false;
+  // « Varier aussi la vidéo » : zoom/recadrage, coupe, volume, luminosité au hasard.
+  const varyRush = (raw as { varyRush?: unknown }).varyRush === true;
   if (jobs.length * nVariants > MAX_RENDERS) {
     return NextResponse.json({ error: `${MAX_RENDERS} vidéos maximum par lancement (${jobs.length} montages × ${nVariants} variantes = ${jobs.length * nVariants}) : baisse les variantes ou décoche des cases.` }, { status: 400 });
   }
@@ -221,7 +224,7 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
     status: "preparing", step: "Préparation des vidéos…", projectId: null, jobs: [], notes: [], error: null, tokensCents: 0,
   };
   BATCHES.set(batch.id, batch);
-  void prepareAndLaunch({ batch, userId: user.id, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, ledger, payerId, plan });
+  void prepareAndLaunch({ batch, userId: user.id, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, varyRush, ledger, payerId, plan });
   return NextResponse.json({ batchId: batch.id, renders: nRenders });
 }
 
@@ -231,10 +234,10 @@ class PrepError extends Error {}
 /** Préparation + lancement d'une série, EN TÂCHE DE FOND (voir Batch). */
 async function prepareAndLaunch(o: {
   batch: Batch; userId: string; storeKey: string; jobs: JobIn[]; docs: Map<string, TemplateDoc>;
-  files: string[]; names: unknown[]; nVariants: number; varyCaption: boolean; variantAi: boolean; ledger: Awaited<ReturnType<typeof openJob>>;
+  files: string[]; names: unknown[]; nVariants: number; varyCaption: boolean; variantAi: boolean; varyRush: boolean; ledger: Awaited<ReturnType<typeof openJob>>;
   payerId: string; plan: string | null; variantsOf: Map<string, number>;
 }) {
-  const { batch, userId, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, ledger, payerId, plan } = o;
+  const { batch, userId, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, varyRush, ledger, payerId, plan } = o;
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "duup_fe_"));
   // Matières déjà copiées : supprimées si le lancement échoue en route.
   const added: string[] = [];
@@ -362,6 +365,7 @@ async function prepareAndLaunch(o: {
         const plan = buildPlan(doc, {
           materialId: v.materialId, durationSec: v.dur, portrait: v.portrait, words: v.words,
           imageMaterials: imageMats.get(j.templateId) ?? {}, values,
+          ...(varyRush ? { rush: randomRush(v.dur) } : {}),
           label: (j.label || undefined) && (nv > 1 ? `${j.label} · V${k + 1}` : j.label),
         });
         fixed += ensureLegible(plan, v.frames).length;
