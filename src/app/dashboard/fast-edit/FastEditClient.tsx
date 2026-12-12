@@ -27,6 +27,7 @@ import { variableSlots, docHas, type TemplateDoc } from "@/lib/fast-edit/templat
 import { useLoopClock } from "../videos/simple/TextOverlaySection";
 import { TemplateCardPreview } from "./TemplateCardPreview";
 import { RenderPanel, type LaunchJob } from "./RenderPanel";
+import InfoTooltip from "@/app/dashboard/components/InfoTooltip";
 import { plural } from "./plural";
 import { styledElements } from "@/lib/fast-edit/variants";
 
@@ -568,7 +569,21 @@ export default function FastEditClient({ userId }: { userId: string }) {
           <label className={`flex cursor-pointer items-start gap-3 rounded-card border px-4 py-3 transition ${varyRush ? "border-primary bg-primary/10" : "border-line bg-surface hover:border-line-strong"}`}>
             <input type="checkbox" checked={varyRush} onChange={(e) => setVaryRush(e.target.checked)} className="mt-1 h-4 w-4 accent-primary" />
             <span>
-              <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">🎞️ {t("fastEdit.rush.title")} <Badge variant="success">{t("fastEdit.mode.classicBadge")}</Badge></span>
+              <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
+                🎬 {t("fastEdit.rush.title")} <Badge variant="success">{t("fastEdit.mode.classicBadge")}</Badge>
+                {/* « i » : le détail, sans cocher la case au clic */}
+                <span onClick={(e) => e.preventDefault()}>
+                  <InfoTooltip>
+                    <span className="block max-w-xs text-left text-xs font-normal leading-relaxed text-ink">
+                      <span className="mb-1.5 block font-semibold">{t("fastEdit.rush.infoTitle")}</span>
+                      {(["zoom", "cut", "sound", "light"] as const).map((k) => (
+                        <span key={k} className="block">{t(`fastEdit.rush.info.${k}`)}</span>
+                      ))}
+                      <span className="mt-1.5 block text-ink-muted">{t("fastEdit.rush.infoEnd")}</span>
+                    </span>
+                  </InfoTooltip>
+                </span>
+              </span>
               <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{t("fastEdit.rush.desc")}</span>
             </span>
           </label>

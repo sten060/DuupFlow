@@ -3484,7 +3484,15 @@
     "variantsDesc": "Le même template décliné en plusieurs versions (couleurs, fonds, tailles), pour poster sur plusieurs comptes sans doublon.",
     "rush": {
       "title": "Varier aussi la vidéo",
-      "desc": "Avant de poser le template, chaque version de la vidéo est légèrement retouchée au hasard : zoom de 7 à 12 % puis recadrage (centre, gauche, droite, haut ou bas), début ou fin un peu coupés, volume et luminosité ajustés de quelques %. Invisible à l'œil, utile pour que chaque vidéo soit unique."
+      "desc": "Chaque vidéo est très légèrement modifiée pour être unique. Ça ne se voit presque pas.",
+      "infoTitle": "Avant de poser ton texte, chaque vidéo change un tout petit peu, au hasard :",
+      "info": {
+        "zoom": "🔍 Un petit zoom (7 à 12 %), puis l'image est décalée : au centre, à gauche, à droite, en haut ou en bas.",
+        "cut": "✂️ Le début ou la fin est coupé de moins d'une demi-seconde.",
+        "sound": "🔊 Le son un peu plus fort ou un peu moins fort.",
+        "light": "☀️ L'image un peu plus claire ou un peu plus sombre."
+      },
+      "infoEnd": "Résultat : chaque vidéo est différente des autres, sans que ça se voie."
     },
     "mode": {
       "title": "Comment créer les variantes ?",
