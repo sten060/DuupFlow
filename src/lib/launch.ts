@@ -64,7 +64,7 @@ export function compteAvantMajTextes(createdAt: string | null | undefined): bool
   return Number.isFinite(t) && t < new Date(MAJ_TEXTES_DEPUIS).getTime();
 }
 
-// Lancement de Fast Edit pour les plans Pro & Agence (env FAST_EDIT_PUBLIC=1,
+// Lancement de Fast Edit pour les plans Pro & Agence (lancé par défaut, coupe-circuit FAST_EDIT_PUBLIC=0,
 // voir lib/fast-edit/access). L'annonce (FastEditAnnounceModal) est montrée une
 // fois à chaque compte créé AVANT le lancement : les Pro/Agence pour l'essayer,
 // les autres plans pour le découvrir (bouton « Passer au Pro »). Les nouveaux
@@ -73,7 +73,7 @@ export function compteAvantMajTextes(createdAt: string | null | undefined): bool
 /** Clé dans profiles.onboarding_progress : annonce déjà vue. */
 export const ANNONCE_FAST_EDIT = "announce-fast-edit";
 
-/** ⚠️ À recaler sur le jour de la mise en ligne publique (FAST_EDIT_PUBLIC=1). */
+/** ⚠️ À recaler sur le jour de la mise en ligne publique (= jour du push en prod). */
 export const FAST_EDIT_DEPUIS = "2026-12-13T00:00:00Z";
 
 /** Compte existant au moment du lancement public de Fast Edit ? */

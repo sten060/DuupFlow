@@ -7,7 +7,7 @@ import FastEditProGate from "./FastEditProGate";
 
 // Fast Edit — accès décidé par lib/fast-edit/access.
 // Construction : les users voient « en cours de construction ».
-// Lancé (FAST_EDIT_PUBLIC=1) : Pro & Agence ont le module, les autres plans
+// Lancé (par défaut, coupe-circuit FAST_EDIT_PUBLIC=0) : Pro & Agence ont le module, les autres plans
 // voient l'écran « Réservé Pro & Agence » avec le bouton pour passer Pro.
 export const dynamic = "force-dynamic";
 

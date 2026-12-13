@@ -2,7 +2,7 @@
 
 /**
  * Annonce « Fast Edit est là » — une seule fois par compte, dès que le module
- * est lancé (FAST_EDIT_PUBLIC=1, voir lib/fast-edit/access + lib/launch).
+ * est lancé (par défaut ; coupe-circuit FAST_EDIT_PUBLIC=0, voir lib/fast-edit/access + lib/launch).
  *
  * Deux publics, un seul popup :
  *   • Pro / Agence (canUse) → « Essayer Fast Edit » ;

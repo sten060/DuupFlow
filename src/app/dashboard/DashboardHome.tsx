@@ -92,7 +92,7 @@ function NewsModal({ onClose, fastEdit }: { onClose: () => void; fastEdit: boole
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto px-8 pb-8 space-y-6">
-          {/* Fast Edit — en tête dès son lancement (FAST_EDIT_PUBLIC=1). */}
+          {/* Fast Edit — en tête dès son lancement (voir fastEditPublic). */}
           {fastEdit && (
             <a
               href="/dashboard/fast-edit"
@@ -181,7 +181,7 @@ export default function DashboardHome({
   promoEligible?: boolean;
   /** Changes on every sign-in (last_sign_in_at) so the promo re-shows per login. */
   promoLoginKey?: string | null;
-  /** Fast Edit lancé (FAST_EDIT_PUBLIC=1) → en tête des Nouveautés. */
+  /** Fast Edit lancé (fastEditPublic) → en tête des Nouveautés. */
   fastEditLaunched?: boolean;
   /** True ONLY for users who existed before the affiliate-program launch →
    *  gates the one-shot affiliate announcement (new signups never see it). */

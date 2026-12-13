@@ -1916,7 +1916,12 @@
       "errorBody": "The duplication failed. Please try again.",
       "discover": "Discover",
       "trialDoneTitle": "Your 5 free tries are used up",
-      "trialDoneBody": "From now on, duplications and variants count against your monthly quota."
+      "trialDoneBody": "From now on, duplications and variants count against your monthly quota.",
+      "seeTemplate": "See the template",
+      "justNow": "just now",
+      "minAgo": "{n} min ago",
+      "hourAgo": "{n} h ago",
+      "dayAgo": "{n} d ago"
     },
     "quotaWarn": {
       "title": "You're approaching your limit 👋",
@@ -3817,9 +3822,9 @@
     "unchecked_other": "{n} videos aren't ticked under any template ({names}): tick them or remove them to launch.",
     "notif": {
       "oneTitle": "New public template",
-      "oneBody": "“{name}” just landed in the Fast Edit library. Click to see it.",
-      "manyTitle": "{n} new public templates",
-      "manyBody": "New styles just landed in the Fast Edit library. Click to see them."
+      "oneBody": "New template in the public library",
+      "manyTitle": "{n} new templates",
+      "manyBody": "New styles in the public library"
     }
   },
   "editorKit": {

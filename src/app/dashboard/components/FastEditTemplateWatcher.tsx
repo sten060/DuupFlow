@@ -45,16 +45,17 @@ export default function FastEditTemplateWatcher({ userId }: { userId: string }) 
       if (items.length > 3) {
         // Plusieurs d'un coup : une seule notification, pas une rafale.
         pushNotification({
-          id: `fe-tpl-many-${items[0].id}`, kind: "info", href: HREF,
+          id: `fe-tpl-many-${items[0].id}`, kind: "info", href: HREF, source: "fastEdit",
           title: t("fastEdit.notif.manyTitle", { n: items.length }),
           body: t("fastEdit.notif.manyBody"),
         });
       } else {
         for (const x of items.slice().reverse()) {
           pushNotification({
-            id: `fe-tpl-${x.id}`, kind: "info", href: HREF,
-            title: t("fastEdit.notif.oneTitle"),
-            body: t("fastEdit.notif.oneBody", { name: x.name }),
+            id: `fe-tpl-${x.id}`, kind: "info", href: HREF, source: "fastEdit",
+            // Le nom du template EST le titre : c'est ce qu'on veut lire en premier.
+            title: x.name,
+            body: t("fastEdit.notif.oneBody"),
           });
         }
       }

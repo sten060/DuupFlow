@@ -1925,7 +1925,12 @@
       "errorBody": "La duplication a échoué. Réessaie.",
       "discover": "Découvrir",
       "trialDoneTitle": "Tes 5 essais offerts sont épuisés",
-      "trialDoneBody": "Les prochaines duplications et variantes seront décomptées de ton quota mensuel."
+      "trialDoneBody": "Les prochaines duplications et variantes seront décomptées de ton quota mensuel.",
+      "seeTemplate": "Voir le template",
+      "justNow": "à l'instant",
+      "minAgo": "il y a {n} min",
+      "hourAgo": "il y a {n} h",
+      "dayAgo": "il y a {n} j"
     },
     "quotaWarn": {
       "title": "Tu approches de ta limite 👋",
@@ -3817,9 +3822,9 @@
     "unchecked_other": "{n} vidéos ne sont cochées dans aucun template ({names}) : coche-les ou retire-les pour lancer.",
     "notif": {
       "oneTitle": "Nouveau template public",
-      "oneBody": "« {name} » vient d'arriver dans la bibliothèque Fast Edit. Clique pour le voir.",
-      "manyTitle": "{n} nouveaux templates publics",
-      "manyBody": "De nouveaux styles sont arrivés dans la bibliothèque Fast Edit. Clique pour les voir."
+      "oneBody": "Nouveau template dans la bibliothèque publique",
+      "manyTitle": "{n} nouveaux templates",
+      "manyBody": "De nouveaux styles dans la bibliothèque publique"
     }
   },
   "editorKit": {

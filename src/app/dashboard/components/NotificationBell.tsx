@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/context";
 import { createClient } from "@/lib/supabase/client";
 import JSZip from "jszip";
-import { Button } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import {
   subscribe as subscribeJobs,
   snapshot as jobsSnapshot,
@@ -50,6 +50,8 @@ function NotifCard({ n }: { n: AppNotification }) {
       ? "border-danger/25 bg-danger/[0.07]"
       : "border-line bg-surface";
   const icon = n.kind === "success" ? "✓" : n.kind === "error" ? "✗" : "•";
+
+  if (n.source === "fastEdit") return <FastEditCard n={n} />;
 
   const head = (
     <>
@@ -106,6 +108,47 @@ function NotifCard({ n }: { n: AppNotification }) {
   );
 }
 
+/** Éclair de Fast Edit (le même que la barre latérale). */
+const Bolt = ({ className = "h-5 w-5" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+  </svg>
+);
+
+/** « Il y a 5 min » — assez précis pour une cloche. */
+function since(t: (k: string, v?: Record<string, string | number>) => string, at: number) {
+  const m = Math.max(0, Math.round((Date.now() - at) / 60000));
+  if (m < 1) return t("dashboard.notif.justNow");
+  if (m < 60) return t("dashboard.notif.minAgo", { n: m });
+  const h = Math.round(m / 60);
+  return h < 24 ? t("dashboard.notif.hourAgo", { n: h }) : t("dashboard.notif.dayAgo", { n: Math.round(h / 24) });
+}
+
+/** Carte Fast Edit (nouveau template public) : pastille + icône + bouton, pour
+ *  ne pas se confondre avec les fins de duplication. */
+function FastEditCard({ n }: { n: AppNotification }) {
+  const { t } = useTranslation();
+  return (
+    <div className={`relative overflow-hidden rounded-card border border-primary/25 bg-primary/5 ${n.read ? "" : "shadow-1"}`}>
+      <span className="absolute inset-y-0 left-0 w-1 bg-primary" aria-hidden />
+      <div className="flex items-start gap-3 py-3 pl-4 pr-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-control bg-primary text-white shadow-1"><Bolt /></span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant="primary">Fast Edit</Badge>
+            <span className="text-xs text-ink-muted">· {since(t, n.createdAt)}</span>
+          </div>
+          <p className="mt-1.5 truncate text-sm font-semibold text-ink" title={n.title}>{n.title}</p>
+          {n.body && <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">{n.body}</p>}
+          {n.href && <Button href={n.href} variant="secondary" className="mt-2.5">{t("dashboard.notif.seeTemplate")}</Button>}
+        </div>
+        <Button variant="secondary" iconOnly onClick={() => dismissNotification(n.id)} className="shrink-0"
+          title={t("dashboard.videosCommon.close")} aria-label={t("dashboard.videosCommon.close")}>✕</Button>
+      </div>
+    </div>
+  );
+}
+
 const DEFAULT_TOAST_MS = 5000;
 
 // A transient toast that pops out near the bell, then hides itself after its
@@ -121,6 +164,21 @@ function ToastItem({ n, onOpen }: { n: AppNotification; onOpen: () => void }) {
     return () => clearTimeout(t);
   }, [isFresh, n.duration]);
   if (!visible) return null;
+  if (n.source === "fastEdit") {
+    // Toast Fast Edit : carte claire à pastille, pas le bandeau bleu générique.
+    const body = (
+      <span className="flex items-start gap-3">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-control bg-primary text-white"><Bolt className="h-4 w-4" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1.5"><Badge variant="primary">Fast Edit</Badge></span>
+          <span className="mt-1 block truncate text-sm font-semibold text-ink">{n.title}</span>
+          {n.body && <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{n.body}</span>}
+        </span>
+      </span>
+    );
+    const cls = "pointer-events-auto block w-full overflow-hidden rounded-card border border-primary/30 border-l-4 border-l-primary bg-surface px-3 py-2.5 text-left shadow-2 transition hover:bg-subtle";
+    return n.href ? <a href={n.href} className={cls}>{body}</a> : <button type="button" onClick={onOpen} className={cls}>{body}</button>;
+  }
   const tone =
     n.kind === "success" ? "border-success/30 bg-success/90"
     : n.kind === "error" ? "border-danger/30 bg-danger/90"

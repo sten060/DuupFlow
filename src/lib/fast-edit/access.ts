@@ -1,15 +1,16 @@
 // Accès à Fast Edit côté SERVEUR (pas seulement caché dans l'interface).
 // Partagé par les pages, la sidebar et toutes les routes /api/fast-edit/*.
 //
-// Deux temps, choisis par la variable d'env FAST_EDIT_PUBLIC :
+// LANCÉ PAR DÉFAUT (décision Sten 13/12/2026). La variable d'env
+// FAST_EDIT_PUBLIC ne sert plus que de coupe-circuit :
 //
-//   • Construction (FAST_EDIT_PUBLIC absent) — ouvert à :
+//   • Refermé (FAST_EDIT_PUBLIC=0 sur Railway, sans redéployer) — ouvert à :
 //       – tout le monde en local (next dev) ;
 //       – les admins (ADMIN_EMAILS) ;
 //       – les comptes de FAST_EDIT_OWNERS (emails séparés par des virgules ;
 //         par défaut le compte de Sten) ET leurs invités (profiles.host_user_id).
 //
-//   • Lancement (FAST_EDIT_PUBLIC=1) — en plus des admins et owners :
+//   • Lancé (par défaut, variable absente) — en plus des admins et owners :
 //       – tout compte dont le plan EFFECTIF est Pro ou Agence (invité → plan de
 //         l'hôte, impayé → free : voir effectivePlanForUser).
 //     Les autres plans voient le module dans la sidebar mais tombent sur
@@ -27,9 +28,10 @@ import { hasProFeatures } from "@/lib/plans";
 const DEFAULT_OWNERS = "sten.irlpro@gmail.com";
 const owners = () => (process.env.FAST_EDIT_OWNERS ?? DEFAULT_OWNERS).split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 
-/** Fast Edit est-il lancé pour les clients Pro & Agence ? */
+/** Fast Edit est-il lancé pour les clients Pro & Agence ? Oui, sauf
+ *  coupe-circuit FAST_EDIT_PUBLIC=0 (refermer en 1 clic sur Railway). */
 export function fastEditPublic(): boolean {
-  return process.env.FAST_EDIT_PUBLIC === "1";
+  return process.env.FAST_EDIT_PUBLIC !== "0";
 }
 
 // Réponse gardée par compte : l'envoi d'une vidéo fait des centaines de
