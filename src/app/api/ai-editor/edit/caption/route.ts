@@ -4,13 +4,14 @@
 // imitation navigateur. Le PNG couvre tout le cadre (position comprise) :
 // le client le pose en calque plein cadre sur le lecteur.
 //
-// Coût : ~100 ms de sharp par rendu. Le client débounce et met en cache ;
+// Coût : ~100 ms de sharp par rendu — mémorisé côté serveur (voir plus bas) ;
 // on borne quand même la taille du JSON pour ne pas rasteriser n'importe quoi.
 
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs/promises";
 import os from "os";
 import path from "path";
+import crypto from "crypto";
 import { createClient } from "@/lib/supabase/server";
 import { captionPng } from "@/lib/ai-editor/render";
 import type { EditCaption } from "@/lib/ai-editor/plan-types";
@@ -40,6 +41,43 @@ async function authed(req: NextRequest): Promise<boolean> {
   return true;
 }
 
+/* MÉMOIRE DES RENDUS : le rendu d'une caption est déterministe (même JSON →
+   même PNG). Les cartes de templates Fast Edit redemandent les mêmes textes à
+   chaque ouverture de page (des dizaines d'un coup) : sans mémoire, le serveur
+   les redessinait tous, en concurrence avec les vidéos en cours. On garde les
+   derniers PNG (borné en nombre ET en octets) et on fusionne les demandes
+   identiques simultanées. Mémoire du process : un redéploiement repart à vide,
+   donc jamais de vieux rendu après un correctif du moteur. */
+const MAX_ITEMS = 600;
+const MAX_BYTES = 80 * 1024 * 1024;
+type CapMem = { done: Map<string, Buffer>; bytes: number; inflight: Map<string, Promise<Buffer>> };
+const mem: CapMem = ((globalThis as unknown as { __duupCapMem?: CapMem }).__duupCapMem ??= { done: new Map(), bytes: 0, inflight: new Map() });
+function remember(key: string, buf: Buffer) {
+  const prev = mem.done.get(key);
+  if (prev) { mem.done.delete(key); mem.bytes -= prev.length; }
+  mem.done.set(key, buf);
+  mem.bytes += buf.length;
+  for (const [k, b] of mem.done) {
+    if (mem.done.size <= MAX_ITEMS && mem.bytes <= MAX_BYTES) break;
+    mem.done.delete(k);
+    mem.bytes -= b.length;
+  }
+}
+async function renderOnce(c: EditCaption, W: number, H: number): Promise<Buffer> {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "duup_capprev_"));
+  const out = path.join(dir, "caption.png");
+  try {
+    await captionPng(c, W, H, out);
+    return await fs.readFile(out);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+const png = (buf: Buffer) => new NextResponse(new Uint8Array(buf), {
+  status: 200,
+  headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=300" },
+});
+
 export async function POST(req: NextRequest) {
   if (!(await authed(req))) return NextResponse.json({ error: "Non authentifié." }, { status: 401 });
 
@@ -53,19 +91,22 @@ export async function POST(req: NextRequest) {
   }
   const [W, H] = CANVAS[body.aspect ?? "9:16"] ?? CANVAS["9:16"];
 
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "duup_capprev_"));
-  const out = path.join(dir, "caption.png");
+  const key = crypto.createHash("sha1").update(`${W}x${H}|${JSON.stringify(c)}`).digest("hex");
+  const hit = mem.done.get(key);
+  if (hit) {
+    mem.done.delete(key); mem.done.set(key, hit); // le plus récent en dernier (LRU)
+    return png(hit);
+  }
   try {
-    await captionPng(c, W, H, out);
-    const buf = await fs.readFile(out);
-    return new NextResponse(new Uint8Array(buf), {
-      status: 200,
-      headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=300" },
-    });
+    let job = mem.inflight.get(key);
+    if (!job) {
+      job = renderOnce(c, W, H);
+      mem.inflight.set(key, job);
+      job.then((b) => remember(key, b), () => {}).finally(() => mem.inflight.delete(key));
+    }
+    return png(await job);
   } catch (e) {
     console.error("[ai-editor/edit/caption] rasterisation échouée:", (e as Error)?.message);
     return NextResponse.json({ error: "Rendu de la caption impossible." }, { status: 422 });
-  } finally {
-    await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
   }
 }

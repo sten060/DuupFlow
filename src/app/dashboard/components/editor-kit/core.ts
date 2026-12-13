@@ -92,6 +92,29 @@ async function alphaBox(blob: Blob): Promise<PngBox | null> {
     return { l: l / w, t: t / h, r: (r + 1) / w, b: (b + 1) / h };
   } catch { return null; }
 }
+/* Mémoire PARTAGÉE par toute la page (cartes de templates, éditeur…) et qui
+   survit aux changements d'onglet : un texte déjà rasterisé n'est plus jamais
+   redemandé au serveur pendant la visite, et deux cartes qui veulent le même
+   texte au même moment partagent la même requête. On garde le Blob + son
+   contour (pas l'objectURL : chaque instance crée et libère les siennes). */
+type CapBlob = { blob: Blob; box: PngBox | null };
+const sharedCaps = new Map<string, Promise<CapBlob>>();
+function fetchCapBlob(key: string, cap: EditCaption, aspect: string): Promise<CapBlob> {
+  const hit = sharedCaps.get(key);
+  if (hit) { sharedCaps.delete(key); sharedCaps.set(key, hit); return hit; }
+  const job = fetch("/api/ai-editor/edit/caption", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ caption: captionForPreview(cap), aspect }),
+  }).then(async (r) => {
+    if (!r.ok) throw new Error(String(r.status));
+    const blob = await r.blob();
+    return { blob, box: await alphaBox(blob) };
+  });
+  sharedCaps.set(key, job);
+  job.catch(() => { if (sharedCaps.get(key) === job) sharedCaps.delete(key); });
+  for (const k of sharedCaps.keys()) { if (sharedCaps.size <= 400) break; sharedCaps.delete(k); }
+  return job;
+}
 /** `prefetch` : textes à rasteriser D'AVANCE (ex. les blocs de sous-titres
  *  d'un aperçu qui défilent pendant la lecture) — sans ça, un texte qui change
  *  plus vite que le débounce ne serait jamais servi. */
@@ -111,7 +134,6 @@ export function useCaptionPngs(captions: EditCaption[], aspect: string, prefetch
   // Cadence naturelle = latence du serveur (~60–120 ms), sans gaspillage.
   const busy = useRef(new Map<string, string>());               // slot → clé en vol
   const fails = useRef(new Map<string, number>());              // clé → échecs
-  const controllers = useRef(new Set<AbortController>());
   const wanted = useRef<{ slot: string; key: string; cap: EditCaption }[]>([]);
   const alive = useRef(true);
   wanted.current = [
@@ -125,17 +147,10 @@ export function useCaptionPngs(captions: EditCaption[], aspect: string, prefetch
     for (const { slot, key, cap } of wanted.current) {
       if (cache.current.get(key) || busy.current.has(slot) || (fails.current.get(key) ?? 0) >= 2) continue;
       busy.current.set(slot, key);
-      const ac = new AbortController();
-      controllers.current.add(ac);
-      void fetch("/api/ai-editor/edit/caption", {
-        method: "POST", headers: { "Content-Type": "application/json" }, signal: ac.signal,
-        body: JSON.stringify({ caption: captionForPreview(cap), aspect }),
-      }).then(async (r) => {
-        if (!r.ok) throw new Error(String(r.status));
-        const blob = await r.blob();
+      void fetchCapBlob(key, cap, aspect).then(({ blob, box }) => {
+        if (!alive.current) return;
         const url = URL.createObjectURL(blob);
-        if (!alive.current) { URL.revokeObjectURL(url); return; }
-        boxes.current.set(url, await alphaBox(blob));
+        boxes.current.set(url, box);
         cache.current.set(key, url);
         evict();
       }).catch(() => {
@@ -143,7 +158,6 @@ export function useCaptionPngs(captions: EditCaption[], aspect: string, prefetch
         fails.current.set(key, (fails.current.get(key) ?? 0) + 1);
         if (alive.current) window.setTimeout(() => pumpRef.current(), 1500);
       }).finally(() => {
-        controllers.current.delete(ac);
         busy.current.delete(slot);
         if (alive.current) { bump((n) => n + 1); pumpRef.current(); }
       });
@@ -168,10 +182,9 @@ export function useCaptionPngs(captions: EditCaption[], aspect: string, prefetch
 
   useEffect(() => {
     alive.current = true;
-    const map = cache.current, ctrls = controllers.current;
+    const map = cache.current;
     return () => {
       alive.current = false;
-      for (const ac of ctrls) ac.abort();
       for (const url of map.values()) if (url) URL.revokeObjectURL(url);
     };
   }, []);
