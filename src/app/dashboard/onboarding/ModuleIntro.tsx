@@ -154,11 +154,18 @@ export default function ModuleIntro() {
       markSeen(intro.area); // vue une fois = vue pour de bon
     };
     if (!intro.requiresAnchor) { ouvrir(); return; }
-    // La page peut finir de se peindre après nous : on regarde deux fois.
+    // La page peut arriver bien après nous : en navigation, le pathname change
+    // dès l'écran de chargement (dashboard/loading.tsx) et la vraie page n'est
+    // peinte qu'une fois le serveur prêt (> 1 s en prod). On guette l'ancre
+    // toutes les 200 ms, jusqu'à 10 s.
     const present = () => !!document.querySelector(`[data-tour-id="${intro.requiresAnchor}"]`);
     if (present()) { ouvrir(); return; }
-    const id = window.setTimeout(() => { if (present()) ouvrir(); else if (force) clearFastEditOnboarding(); }, 600);
-    return () => window.clearTimeout(id);
+    const debut = Date.now();
+    const id = window.setInterval(() => {
+      if (present()) { window.clearInterval(id); ouvrir(); }
+      else if (Date.now() - debut > 10_000) { window.clearInterval(id); if (force) clearFastEditOnboarding(); }
+    }, 200);
+    return () => window.clearInterval(id);
     // isSeen change à chaque markSeen : le garder hors des dépendances évite de
     // refermer la fenêtre au moment même où on la marque.
     // eslint-disable-next-line react-hooks/exhaustive-deps
