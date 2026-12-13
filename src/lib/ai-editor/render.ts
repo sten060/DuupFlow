@@ -17,6 +17,7 @@
 // Captions rasterisées en PNG (sharp) + overlay — portable (pas de drawtext).
 
 import fs from "fs/promises";
+import fsSync from "fs";
 import { createHash } from "crypto";
 import os from "os";
 import path from "path";
@@ -186,24 +187,32 @@ const hex = (v: unknown, d: string) => (typeof v === "string" && /^#?[0-9a-fA-F]
 const FONT_DIR = path.join(process.cwd(), "public", "fonts");
 const FONT_CACHE = path.join(os.tmpdir(), "duup_fontcache");
 const FONT_CONF = path.join(FONT_CACHE, "duup-fonts.conf");
-process.env.FONTCONFIG_FILE = FONT_CONF;
-let fontsReady = false;
-async function ensureFonts(): Promise<void> {
-  if (fontsReady) return;
-  fontsReady = true;
+/* La config est écrite de façon SYNCHRONE au chargement du module, AVANT que
+   quiconque ne rende du texte : fontconfig se lit une seule fois par processus
+   (au 1er rendu texte de librsvg) et garde le résultat jusqu'au redémarrage.
+   Bug 13/12/2026 : l'ancienne version (async, drapeau posé avant l'écriture)
+   laissait un 2e rendu simultané partir avant que le fichier existe → serveur
+   tout neuf (juste après un déploiement) SANS AUCUNE police jusqu'au prochain
+   redémarrage : fonds de texte visibles, lettres absentes. */
+function writeFontConf(): void {
   try {
-    await fs.mkdir(FONT_CACHE, { recursive: true });
-    const conf = `<?xml version="1.0"?>
+    fsSync.mkdirSync(FONT_CACHE, { recursive: true });
+    fsSync.writeFileSync(FONT_CONF, `<?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
 <fontconfig>
   <dir>${FONT_DIR}</dir>
   <cachedir>${FONT_CACHE}</cachedir>
 </fontconfig>
-`;
-    await fs.writeFile(FONT_CONF, conf, "utf8");
+`, "utf8");
   } catch (e) {
     console.warn("[ai-editor/render] config police:", (e as Error)?.message);
   }
+}
+writeFontConf();
+process.env.FONTCONFIG_FILE = FONT_CONF;
+/** Garde-fou : si le fichier a disparu (ménage de /tmp), on le réécrit. */
+async function ensureFonts(): Promise<void> {
+  if (!fsSync.existsSync(FONT_CONF)) writeFontConf();
 }
 
 /* ── Emojis en COULEUR compositée dans le SVG (image data-URI, pas de police
