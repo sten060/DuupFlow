@@ -16,7 +16,7 @@ import { scopedKey } from "./storage-scope";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "@/lib/i18n/context";
-import { Badge, Button, Card } from "@/components/ui";
+import { Badge, Button, Card, buttonClasses } from "@/components/ui";
 import { usePlanGate } from "../components/PlanGate";
 import { FAST_EDIT_LIMITS, fastEditTokenEstimateCents } from "@/lib/fast-edit/templates";
 import { formatTokens } from "@/lib/tokens";
@@ -111,6 +111,9 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
   const [batches, setBatches] = useState<Batch[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [dupSending, setDupSending] = useState<string | null>(null);
+  /** Vidéos cochées, par série (ids de variantes) — comme le duplicateur. */
+  const [sel, setSel] = useState<Record<string, string[]>>({});
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const resultsRef = useRef<HTMLDivElement>(null);
   /** Fichiers de chaque série (pour oublier leurs envois une fois utilisés). */
@@ -277,6 +280,28 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
     patch(b.batchId, (x) => ({ ...x, dup: { id: body.id, status: "running", progress: 0, requested: body.requested ?? ids.length, files: [] } }));
   };
 
+  /** Supprime des vidéos produites d'une série (serveur + écran). */
+  const removeVariants = async (b: Batch, ids: string[]) => {
+    if (!b.projectId || !ids.length) return;
+    if (!window.confirm(plural(t, "fastEdit.run.confirmDelete", ids.length))) return;
+    setErr(null); setDeleting(b.batchId);
+    const res = await Promise.all(ids.map((id) => fetch("/api/ai-editor/variant", {
+      method: "DELETE", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId: b.projectId, id }),
+    }).then(async (r) => ({ id, ok: r.ok || r.status === 404, msg: r.ok ? null : (await r.json().catch(() => null))?.error as string | undefined }))
+      .catch(() => ({ id, ok: false, msg: undefined as string | undefined }))));
+    setDeleting(null);
+    const gone = new Set(res.filter((x) => x.ok).map((x) => x.id));
+    const bad = res.find((x) => !x.ok);
+    if (bad) setErr(bad.msg || t("fastEdit.run.deleteErr"));
+    setSel((m) => ({ ...m, [b.batchId]: (m[b.batchId] ?? []).filter((id) => !gone.has(id)) }));
+    setBatches((l) => l.flatMap((x) => {
+      if (x.batchId !== b.batchId) return [x];
+      const rows = x.rows.filter((r) => !(r.variantId && gone.has(r.variantId)));
+      return rows.length || x.dup ? [{ ...x, rows }] : [];
+    }));
+  };
+
   // Appels IA : 1 directeur artistique par template à varier, + 1 par
   // caption différente si « Varier la caption » est coché.
   let aiCalls = 0;
@@ -303,6 +328,11 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
           const running = b.rows.some((r) => r.status === "running");
           const doneIds = b.rows.filter((r) => r.status === "done" && r.variantId);
           const url = (r: Row, dl = false) => `/api/ai-editor/variant?projectId=${b.projectId}&id=${r.variantId}${dl ? "&dl=1" : ""}`;
+          const allIds = doneIds.map((r) => r.variantId!);
+          const picked = (sel[b.batchId] ?? []).filter((id) => allIds.includes(id));
+          const allPicked = allIds.length > 0 && picked.length === allIds.length;
+          const zip = (ids: string[]) => `/api/ai-editor/variant/zip?projectId=${b.projectId}&ids=${ids.join(",")}`;
+          const toggle = (id: string) => setSel((m) => { const cur = m[b.batchId] ?? []; return { ...m, [b.batchId]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] }; });
           return (
             <Card key={b.batchId} padding="lg">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -333,11 +363,38 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
               )}
               {b.notes.map((n) => <p key={n} className="mb-3 rounded-field bg-warning/10 px-3 py-2 text-xs font-medium text-warning">{n}</p>)}
 
+              {/* Barre groupée (comme le duplicateur) : tout / sélection. */}
+              {b.projectId && allIds.length > 0 && (
+                <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-control border border-line bg-subtle px-3 py-2">
+                  <label className="mr-1 flex cursor-pointer select-none items-center gap-2 text-xs font-medium text-ink-muted">
+                    <input type="checkbox" checked={allPicked} onChange={() => setSel((m) => ({ ...m, [b.batchId]: allPicked ? [] : allIds }))} className="h-4 w-4 cursor-pointer rounded-field accent-primary" />
+                    {picked.length > 0 ? plural(t, "fastEdit.run.nSelected", picked.length) : t("fastEdit.run.selectAll")}
+                  </label>
+                  {picked.length > 0 && (
+                    <>
+                      <a href={zip(picked)} className={buttonClasses({ variant: "secondary" })}>{t("fastEdit.run.downloadSel", { n: picked.length })}</a>
+                      <Button variant="danger" onClick={() => void removeVariants(b, picked)} disabled={deleting !== null || b.dup?.status === "running"}>
+                        {deleting === b.batchId ? t("fastEdit.run.deleting") : t("fastEdit.run.deleteSel", { n: picked.length })}
+                      </Button>
+                    </>
+                  )}
+                  <span className="flex-1" />
+                  <a href={zip(allIds)} className={buttonClasses({ variant: "secondary" })}>{plural(t, "fastEdit.run.downloadAll", allIds.length)}</a>
+                </div>
+              )}
+
               {b.rows.length > 0 && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                   {b.rows.map((r, i) => (
-                    <div key={i} className="overflow-hidden rounded-card border border-line bg-surface">
+                    <div key={i} className={`overflow-hidden rounded-card border bg-surface ${r.variantId && picked.includes(r.variantId) ? "border-primary ring-2 ring-primary/40" : "border-line"}`}>
                       <div className="relative grid place-items-center bg-black" style={{ aspectRatio: "9 / 16" }}>
+                        {r.status === "done" && r.variantId && (
+                          <button type="button" aria-pressed={picked.includes(r.variantId)} title={t("fastEdit.run.select")} aria-label={t("fastEdit.run.select")}
+                            onClick={() => toggle(r.variantId!)}
+                            className={`absolute left-2 top-2 z-10 grid h-7 w-7 place-items-center rounded-field border-2 border-white transition ${picked.includes(r.variantId) ? "bg-primary text-white" : "bg-ink/30 text-transparent hover:bg-ink/50"}`}>
+                            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6 9 17l-5-5" /></svg>
+                          </button>
+                        )}
                         {r.status === "done" && r.variantId ? (
                           <video src={url(r)} controls playsInline preload="metadata" className="h-full w-full object-cover" />
                         ) : r.status === "failed" ? (

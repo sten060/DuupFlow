@@ -3755,7 +3755,19 @@
       "batchTitle": "Batch from {time}",
       "lostBatch": "The server restarted during preparation: nothing was charged, launch the batch again.",
       "dismiss": "Remove",
-      "waitBatch": "A batch is running: wait for it to finish before launching another."
+      "waitBatch": "A batch is running: wait for it to finish before launching another.",
+      "selectAll": "Select all",
+      "select": "Select",
+      "downloadSel": "Download selection ({n})",
+      "deleteSel": "Delete ({n})",
+      "deleting": "Deleting…",
+      "downloadAll_one": "Download all (.zip)",
+      "downloadAll_other": "Download all · {n} videos (.zip)",
+      "confirmDelete_one": "Delete this video? It will be permanently erased.",
+      "confirmDelete_other": "Delete these {n} videos? They will be permanently erased.",
+      "deleteErr": "Couldn't delete, try again.",
+      "nSelected_one": "{n} video selected",
+      "nSelected_other": "{n} videos selected"
     },
     "dup": {
       "runningShort": "Duplicating…",

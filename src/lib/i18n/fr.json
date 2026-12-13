@@ -3755,7 +3755,19 @@
       "batchTitle": "Série de {time}",
       "lostBatch": "Le serveur a redémarré pendant la préparation : rien n'a été facturé, relance la série.",
       "dismiss": "Retirer",
-      "waitBatch": "Une série est en cours : attends qu'elle se termine pour en lancer une autre."
+      "waitBatch": "Une série est en cours : attends qu'elle se termine pour en lancer une autre.",
+      "selectAll": "Tout sélectionner",
+      "select": "Sélectionner",
+      "downloadSel": "Télécharger la sélection ({n})",
+      "deleteSel": "Supprimer ({n})",
+      "deleting": "Suppression…",
+      "downloadAll_one": "Tout télécharger (.zip)",
+      "downloadAll_other": "Tout télécharger · {n} vidéos (.zip)",
+      "confirmDelete_one": "Supprimer cette vidéo ? Elle sera effacée définitivement.",
+      "confirmDelete_other": "Supprimer ces {n} vidéos ? Elles seront effacées définitivement.",
+      "deleteErr": "Suppression impossible, réessaie.",
+      "nSelected_one": "{n} vidéo sélectionnée",
+      "nSelected_other": "{n} vidéos sélectionnées"
     },
     "dup": {
       "runningShort": "Duplication en cours…",
