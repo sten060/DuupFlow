@@ -6,6 +6,7 @@ import Sidebar from "./sidebar";
 import GlobalVideoProgress from "./videos/GlobalVideoProgress";
 import ChatBot from "./components/ChatBot";
 import NotificationBell from "./components/NotificationBell";
+import FastEditTemplateWatcher from "./components/FastEditTemplateWatcher";
 import TrialCreditsWatcher from "./components/TrialCreditsWatcher";
 import InterruptedJobsWatcher from "./components/InterruptedJobsWatcher";
 import PaymentOverdueModal from "./PaymentOverdueModal";
@@ -16,7 +17,7 @@ import ClaritySessionTags, {
 } from "./ClaritySessionTags";
 import { getServerLocale } from "@/lib/i18n/server";
 import { OnboardingProvider } from "./onboarding/OnboardingProvider";
-import { compteNouveau, compteAvantClaudeIntegre, ANNONCE_CLAUDE_INTEGRE, compteAvantAmelioration, compteAvantMajTextes, ANNONCE_MAJ_TEXTES, ANNONCE_AMELIORATION } from "@/lib/launch";
+import { compteNouveau, compteAvantClaudeIntegre, ANNONCE_CLAUDE_INTEGRE, compteAvantAmelioration, compteAvantMajTextes, ANNONCE_MAJ_TEXTES, ANNONCE_AMELIORATION, ANNONCE_FAST_EDIT, compteAvantFastEdit } from "@/lib/launch";
 import ClaudeBuiltinAnnounceModal from "./ClaudeBuiltinAnnounceModal";
 import FeatureRequestAnnounce from "./components/FeatureRequestAnnounce";
 import UpdateAnnounceModal from "./UpdateAnnounceModal";
@@ -33,7 +34,9 @@ import { syncStripeStateIfStale } from "@/lib/billing-sync";
 import { effectivePlanForUser } from "@/lib/usage";
 import { PlanGateProvider } from "./components/PlanGate";
 import { isPaidPlan } from "@/lib/plans";
-import { canUseFastEdit } from "@/lib/fast-edit/access";
+import { canUseFastEdit, fastEditPublic } from "@/lib/fast-edit/access";
+import { hasProFeatures } from "@/lib/plans";
+import FastEditAnnounceModal from "./FastEditAnnounceModal";
 
 export const dynamic = "force-dynamic";
 export const metadata = appMetadata;
@@ -69,6 +72,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   let annonceClaude = false;
   let annonceAmelioration = false;
   let annonceMaj = false;
+  let annonceFastEdit = false;
+  let fastEditUsable = false;
+  let userId: string | null = null;
 
   // Paywall gate — a paid-plan signup that hasn't paid yet must finish Stripe
   // checkout before entering the app. Holds the plan to resume, else null.
@@ -86,6 +92,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
+      userId = user.id;
       // Self-heal: blocking call (kept fast by 6h cache in syncStripeStateIfStale)
       // so the modal shows on this very page-load if the user is overdue but
       // the webhook never fired (e.g. they were past_due before deploy).
@@ -101,7 +108,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
         .single();
       gatePlan = (await effectivePlanForUser(user.id)) ?? "free";
       gateIsGuest = profile?.is_guest === true;
-      fastEditOpen = await canUseFastEdit(user).catch(() => false);
+      fastEditUsable = await canUseFastEdit(user).catch(() => false);
+      // Lancé : le lien de la sidebar mène à la page pour TOUS (les plans sans
+      // accès y voient l'écran « Réservé Pro & Agence »).
+      fastEditOpen = fastEditPublic() || fastEditUsable;
 
       if (profile?.payment_overdue) {
         overdue = {
@@ -144,6 +154,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
         annonceMaj =
           compteAvantMajTextes((onb as { created_at?: string } | null)?.created_at) &&
           onbProgress[ANNONCE_MAJ_TEXTES] !== true;
+        // Déjà passé par l'intro du module = déjà découvert : pas de popup en plus.
+        annonceFastEdit =
+          fastEditPublic() &&
+          compteAvantFastEdit((onb as { created_at?: string } | null)?.created_at) &&
+          onbProgress[ANNONCE_FAST_EDIT] !== true &&
+          onbProgress["intro-fast-edit"] !== true;
         onboarding = {
           // ⚠️ Réservé aux comptes créés APRÈS la mise en service du nouveau
           // parcours. Les abonnés d'avant ont déjà découvert le produit à leur
@@ -292,6 +308,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <GlobalVideoProgress />
       <ChatBot />
       <NotificationBell />
+      {/* Cloche : « nouveau template public » — seulement pour qui peut s'en servir. */}
+      {userId && (fastEditUsable || (fastEditPublic() && hasProFeatures(gatePlan))) && <FastEditTemplateWatcher userId={userId} />}
       <TrialCreditsWatcher userId={clarityTags?.userId ?? null} />
       <InterruptedJobsWatcher userId={clarityTags?.userId ?? null} />
       {tiktok && <TikTokReminder seenAt={tiktok.seenAt} reminderSent={tiktok.reminderSent} />}
@@ -309,14 +327,21 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <UpdateAnnounceModal />
         )}
 
-      {annonceClaude && !annonceMaj && !cancellationPending && !overdue &&
+      {/* Annonce du lancement de Fast Edit — passe après la mise à jour
+          « Textes », avant les annonces plus anciennes. */}
+      {annonceFastEdit && !annonceMaj && !cancellationPending && !overdue &&
+        !(onboarding?.enabled && onboarding.progress.overview !== true && onboarding.progress.grandfathered !== true) && (
+          <FastEditAnnounceModal canUse={fastEditUsable || hasProFeatures(gatePlan)} />
+        )}
+
+      {annonceClaude && !annonceMaj && !annonceFastEdit && !cancellationPending && !overdue &&
         !(onboarding?.enabled && onboarding.progress.overview !== true && onboarding.progress.grandfathered !== true) && (
           <ClaudeBuiltinAnnounceModal />
         )}
 
       {/* Annonce de la case « Amélioration » — même règles, et jamais en même
           temps que celle de Claude intégré (elle passera à la visite suivante). */}
-      {annonceAmelioration && !annonceClaude && !annonceMaj && !cancellationPending && !overdue &&
+      {annonceAmelioration && !annonceClaude && !annonceMaj && !annonceFastEdit && !cancellationPending && !overdue &&
         !(onboarding?.enabled && onboarding.progress.overview !== true && onboarding.progress.grandfathered !== true) && (
           <FeatureRequestAnnounce />
         )}

@@ -20,6 +20,7 @@
 // applique à toutes les vidéos ; la lisibilité est contrôlée sans IA
 // (lib/fast-edit/legibility). Quota : 1 vidéo produite = 1 vidéo.
 
+import { feT, feLang, feMsg } from "@/lib/fast-edit/server-msg";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs/promises";
 import os from "os";
@@ -142,7 +143,7 @@ export async function POST(req: NextRequest) {
   // cours) : sinon un double clic lance deux séries, et une série monopolise
   // la file de rendu partagée (Éditeur IA, MCP…) de tout le monde.
   if (LAUNCHING.has(storeKey) || preparingFor(storeKey) || runningJobsFor(storeKey).length) {
-    return NextResponse.json({ error: "Une série est déjà en cours de montage : attends qu'elle se termine." }, { status: 429 });
+    return NextResponse.json({ error: await feT("Une série est déjà en cours de montage : attends qu'elle se termine.") }, { status: 429 });
   }
   LAUNCHING.add(storeKey);
   try {
@@ -160,9 +161,9 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
   const [plan, payerId] = await Promise.all([effectivePlanForUser(userId), payerFor(userId, scope.ctx.ownerId)]);
   // Corps = JSON léger (les rushes sont DÉJÀ sur disque via /api/fast-edit/upload).
   const body = await readJsonCapped(req, RENDER_BODY_MAX);
-  if (body === "too_big") return NextResponse.json({ error: "Demande trop lourde : lance moins de montages à la fois." }, { status: 413 });
+  if (body === "too_big") return NextResponse.json({ error: await feT("Demande trop lourde : lance moins de montages à la fois.") }, { status: 413 });
   const raw = body as { jobs?: unknown; uploads?: unknown } | null;
-  if (!raw) return NextResponse.json({ error: "Envoi illisible." }, { status: 400 });
+  if (!raw) return NextResponse.json({ error: await feT("Envoi illisible.") }, { status: 400 });
   const parsed = parseJobs(raw);
   if (typeof parsed === "string") return NextResponse.json({ error: parsed }, { status: 400 });
   const jobs = parsed;
@@ -175,7 +176,7 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
   const varyRush = (raw as { varyRush?: unknown }).varyRush === true;
   const rushOpts = sanitizeRushOptions((raw as { rushOpts?: unknown }).rushOpts);
   if (jobs.length * nVariants > MAX_RENDERS) {
-    return NextResponse.json({ error: `${MAX_RENDERS} vidéos maximum par lancement (${jobs.length} montages × ${nVariants} variantes = ${jobs.length * nVariants}) : baisse les variantes ou décoche des cases.` }, { status: 400 });
+    return NextResponse.json({ error: await feT(`${MAX_RENDERS} vidéos maximum par lancement (${jobs.length} montages × ${nVariants} variantes = ${jobs.length * nVariants}) : baisse les variantes ou décoche des cases.`) }, { status: 400 });
   }
 
   // ── Templates (styles DuupFlow ou templates perso / publics) ──
@@ -183,7 +184,7 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
   for (const j of jobs) {
     if (docs.has(j.templateId)) continue;
     const doc = j.base ? FAST_EDIT_TEMPLATES.find((x) => x.id === j.templateId)?.doc : (await getUsableTemplate(user.id, j.templateId))?.overlay;
-    if (!doc) return NextResponse.json({ error: `Template introuvable (${j.templateId}).` }, { status: 404 });
+    if (!doc) return NextResponse.json({ error: await feT(`Template introuvable (${j.templateId}).`) }, { status: 404 });
     docs.set(j.templateId, doc);
   }
   // Les variantes changent le STYLE DES TEXTES : un template sans texte (images
@@ -208,7 +209,7 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
     files.push(abs ?? "");
   }
   if (missing.length) {
-    return NextResponse.json({ error: `Vidéo ${missing[0] + 1} introuvable sur le serveur : elle va être renvoyée.`, code: "UPLOAD_MISSING", missing }, { status: 410 });
+    return NextResponse.json({ error: await feT(`Vidéo ${missing[0] + 1} introuvable sur le serveur : elle va être renvoyée.`), code: "UPLOAD_MISSING", missing }, { status: 410 });
   }
   const names = Array.isArray((raw as { names?: unknown }).names) ? (raw as { names: unknown[] }).names : [];
 
@@ -217,7 +218,7 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
   // livré est noté au carnet (setDelivered) et le reste est RENDU à la fin —
   // ou au redémarrage du serveur, sans jamais rendre ce qui a été livré.
   const usage = await reserveUsage(user.id, "videos", nRenders);
-  if (!usage.allowed) return NextResponse.json({ error: usage.message || "Quota atteint.", quota: true }, { status: 402 });
+  if (!usage.allowed) return NextResponse.json({ error: usage.message || await feT("Quota atteint."), quota: true }, { status: 402 });
   const ledger = await openJob({ kind: "ai_editor_render", userId: user.id, label: `fast-edit ×${nRenders}`, quota: { type: "videos", count: nRenders, trialCredit: usage.trialCredit === true } });
 
   const batch: Batch = {
@@ -451,7 +452,14 @@ export async function GET(req: NextRequest) {
     const b = BATCHES.get(batchId);
     // Inconnu = serveur redémarré pendant la préparation (le quota a été rendu).
     if (!b || b.storeKey !== storeKey) return NextResponse.json({ status: "unknown" });
-    return NextResponse.json({ status: b.status, step: b.step, projectId: b.projectId, jobs: b.jobs, notes: b.notes, error: b.error, tokensCents: b.tokensCents });
+    // Messages stockés en français, traduits ici dans la langue du compte.
+    const lang = await feLang();
+    const tr = (x: string | null) => (x ? feMsg(lang, x) : x);
+    return NextResponse.json({
+      status: b.status, step: tr(b.step), projectId: b.projectId,
+      jobs: b.jobs.map((j) => (j.error ? { ...j, error: tr(j.error) } : j)),
+      notes: b.notes.map((n) => feMsg(lang, n)), error: tr(b.error), tokensCents: b.tokensCents,
+    });
   }
   const ids = (req.nextUrl.searchParams.get("ids") ?? "").split(",").filter(Boolean).slice(0, MAX_RENDERS);
   return NextResponse.json({

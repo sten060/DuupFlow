@@ -104,7 +104,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
   blocked: string | null;
   buildJobs: () => { files: File[]; jobs: LaunchJob[] };
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const planGate = usePlanGate();
   const [sending, setSending] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -235,7 +235,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
             const u = row.jobId ? by.get(row.jobId) : undefined;
             if (!u) return row;
             const lost = u.status === "unknown";
-            return { ...row, status: lost ? "failed" : (u.status ?? row.status), variantId: u.variantId, durationSec: u.durationSec, error: lost ? t("fastEdit.run.lost") : u.error, position: u.position };
+            return { ...row, status: lost ? "failed" : (u.status ?? row.status), variantId: u.variantId, durationSec: u.durationSec, error: lost ? t("fastEdit.run.lost") : (locale === "fr" ? u.error : null), position: u.position };
           }) })));
         }
       }
@@ -395,7 +395,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
 
       {/* Barre d'action — marge à droite : la bulle d'aide et la cloche
           (fixées en bas à droite) ne la recouvrent jamais. */}
-      <div className="sticky bottom-4 z-20 sm:mr-20">
+      <div className="sticky bottom-4 z-20 sm:mr-20" data-tour-id="fe-launch">
         <Card padding="md" className="flex flex-wrap items-center justify-between gap-3 shadow-2">
           <div>
             <p className="text-sm font-semibold text-ink">{summary}</p>

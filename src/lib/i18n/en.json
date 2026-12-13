@@ -279,7 +279,8 @@
     "tokensSolo": "30,000 free AI tokens / month (AI Editor + AI Duplication)",
     "tokensPro": "80,000 free AI tokens / month (AI Editor + AI Duplication)",
     "tokensAgency": "200,000 free AI tokens / month (AI Editor + AI Duplication)",
-    "featTexts": "Captions and subtitles on your copies"
+    "featTexts": "Captions and subtitles on your copies",
+    "featFastEdit": "Fast Edit: your editing templates on all your videos at once"
   },
   "login": {
     "title": "Welcome Back",
@@ -2136,6 +2137,35 @@
       "relaunchHintAiVariations": "Variations mode mostly changes what you see; the audio stays almost identical and counts for 40% of the score. Download these copies, then run them through Simple Duplication at Strong intensity: image and audio change too.",
       "relaunchHintAi": "Start a new AI duplication in Variations mode: copies are visibly more different.",
       "details": "Score details"
+    },
+    "fastEditAnnounce": {
+      "badge": "New",
+      "plans": "Pro & Agency",
+      "title": "Your text on all your videos, in 1 click",
+      "lead": "No more editing your videos one by one in CapCut. Add your videos, pick a text style, and DuupFlow edits them all for you.",
+      "before": "Before",
+      "beforeSub": "Your video, no text",
+      "after": "After",
+      "afterSub": "3 different versions, ready to post",
+      "demo1": "Nobody ever\ntold me this 😳",
+      "demo2": "Wait for the end",
+      "demo3a": "look at",
+      "demo3b": "this",
+      "s1t": "Add your videos",
+      "s1d": "Up to 20 at once.",
+      "s2t": "Pick a text style",
+      "s2d": "A ready-made style, or your own.",
+      "s3t": "Click, it's edited",
+      "s3d": "Each video comes out in several different versions: one per account.",
+      "value": "🎯 Example: 10 videos × 3 versions = 30 videos ready to post, without editing anything yourself.",
+      "notIncluded": "Fast Edit is included in the Pro and Agency plans.",
+      "cta": "Try it now",
+      "ctaUpgrade": "Upgrade to Pro to use it",
+      "docs": "See how it works",
+      "later": "Later",
+      "newsTitle": "Fast Edit: your text on all your videos, in 1 click",
+      "newsBody": "Add your videos, pick a text style: DuupFlow edits them all for you, in several versions ready to post.",
+      "newsCta": "Try Fast Edit →"
     }
   },
   "onb": {
@@ -2346,7 +2376,21 @@
       "dup9t": "Add text (beta)",
       "dup9b": "A caption and/or subtitles on every copy, placed with the mouse. Optional: skip them for your first duplication.",
       "dup10t": "Save your settings",
-      "dup10b": "A template keeps your whole setup so you can reapply it in one click next time."
+      "dup10b": "A template keeps your whole setup so you can reapply it in one click next time.",
+      "fe1t": "1. Add your videos",
+      "fe1b": "Drop the videos to edit here, up to 20 at once. Videos with no text, just as you filmed them.",
+      "fe2t": "2. Pick a text style",
+      "fe2b": "A style is where the text goes, its font, its colors. Tick a ready-made one: it applies to all your videos.",
+      "fe3t": "Or create your own style",
+      "fe3b": "Want your own look? Click here: place your texts on a video, and reuse it whenever you want.",
+      "fe4t": "3. Write your text for each video",
+      "fe4b": "Once you've added your videos, each one gets its row here. Type the text to show on it (your hook, your phrase), and tick the boxes to choose which style goes on which video.",
+      "fe5t": "4. How many versions?",
+      "fe5b": "Each video can come out in several versions that don't look alike: texts placed and colored differently. One version per account you post on.",
+      "fe6t": "Bonus: vary the video too",
+      "fe6b": "Tick this so each version also looks a bit different: slight zoom, mirror, sound… Free.",
+      "fe7t": "5. Launch, it's edited!",
+      "fe7b": "Click here: DuupFlow edits everything. Your videos show up right below, ready to download. 1 edited video = 1 video from your quota."
     },
     "intro": {
       "ok": "OK",
@@ -2374,10 +2418,17 @@
       "aie1b": "Show it a video that took off, give it your footage, and it hands back variants ready to post. No timeline, no editing by hand.",
       "aie1p1": "The edit doesn't come from nowhere: it comes from a video that already proved itself.",
       "aie1p2": "Claude is built into DuupFlow: talk to it next to your variants. You can also plug in your own Claude.",
-      "aie1p3": "Three steps to start: pick your Claude, give the reference, give your material."
+      "aie1p3": "Three steps to start: pick your Claude, give the reference, give your material.",
+      "tagFastEdit": "FAST EDIT",
+      "fe1t": "Your text on all your videos, in 1 click",
+      "fe1b": "Add your videos, pick a text style, and DuupFlow edits them all for you. No more editing one by one.",
+      "fe1p1": "Up to 20 videos at once, each with your text on it.",
+      "fe1p2": "Each video comes out in several different versions: one per account.",
+      "fe1p3": "We'll show you the page in 7 quick steps. It takes 1 minute."
     },
     "replayAiEditor": "AI Editor",
-    "replayAiEditorDesc": "See again how Claude edits your variants."
+    "replayAiEditorDesc": "See again how Claude edits your variants.",
+    "replayFastEditDesc": "See again how to edit all your videos at once."
   },
   "onboarding": {
     "createSpace": "Create your workspace",
@@ -3763,7 +3814,13 @@
       "none": "0 tokens available"
     },
     "unchecked_one": "1 video isn't ticked under any template ({names}): tick it or remove it to launch.",
-    "unchecked_other": "{n} videos aren't ticked under any template ({names}): tick them or remove them to launch."
+    "unchecked_other": "{n} videos aren't ticked under any template ({names}): tick them or remove them to launch.",
+    "notif": {
+      "oneTitle": "New public template",
+      "oneBody": "“{name}” just landed in the Fast Edit library. Click to see it.",
+      "manyTitle": "{n} new public templates",
+      "manyBody": "New styles just landed in the Fast Edit library. Click to see them."
+    }
   },
   "editorKit": {
     "font": "Font",

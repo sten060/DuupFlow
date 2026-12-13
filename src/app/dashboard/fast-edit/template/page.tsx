@@ -7,9 +7,10 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { canUseFastEdit } from "@/lib/fast-edit/access";
+import { canUseFastEdit, fastEditPublic } from "@/lib/fast-edit/access";
 import TemplateStudio from "./TemplateStudio";
 import FastEditComingSoon from "../FastEditComingSoon";
+import FastEditProGate from "../FastEditProGate";
 
 export const dynamic = "force-dynamic";
 
@@ -17,5 +18,6 @@ export default async function Page() {
   const { data: { user } } = await (await createClient()).auth.getUser();
   if (!user) redirect("/login");
   const preview = await canUseFastEdit(user);
-  return preview ? <TemplateStudio /> : <FastEditComingSoon />;
+  if (preview) return <TemplateStudio />;
+  return fastEditPublic() ? <FastEditProGate /> : <FastEditComingSoon />;
 }

@@ -8,6 +8,7 @@
 // un logo réglé par l'utilisateur). Quota : 1 copie = 1 vidéo, réservé avant de
 // produire, le non-livré est rendu (même règle que partout). Les copies vont
 // dans le dossier du créateur : elles apparaissent aussi dans la Duplication.
+import { feT } from "@/lib/fast-edit/server-msg";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs/promises";
 import os from "os";
@@ -47,15 +48,15 @@ export async function POST(req: NextRequest) {
   const projectId = typeof body?.projectId === "string" ? body.projectId : "";
   const ids = Array.isArray(body?.variantIds) ? body.variantIds.filter((x): x is string => typeof x === "string") : [];
   const count = Math.floor(Number(body?.count));
-  if (!ids.length || ids.length > MAX_SOURCES) return NextResponse.json({ error: "Aucun montage à dupliquer." }, { status: 400 });
+  if (!ids.length || ids.length > MAX_SOURCES) return NextResponse.json({ error: await feT("Aucun montage à dupliquer.") }, { status: 400 });
   if (!(count >= FAST_EDIT_LIMITS.variants.min && count <= FAST_EDIT_LIMITS.variants.max)) {
-    return NextResponse.json({ error: "Nombre de variantes invalide." }, { status: 400 });
+    return NextResponse.json({ error: await feT("Nombre de variantes invalide.") }, { status: 400 });
   }
   if (dupJobsFor(storeKey).some((j) => j.status === "running")) {
-    return NextResponse.json({ error: "Une duplication est déjà en cours : attends qu'elle se termine." }, { status: 429 });
+    return NextResponse.json({ error: await feT("Une duplication est déjà en cours : attends qu'elle se termine.") }, { status: 429 });
   }
   const project = await getProject(storeKey, projectId);
-  if (!project || project.origin !== "fastedit") return NextResponse.json({ error: "Série introuvable : relance les montages." }, { status: 404 });
+  if (!project || project.origin !== "fastedit") return NextResponse.json({ error: await feT("Série introuvable : relance les montages.") }, { status: 404 });
 
   // Copie des montages dans un dossier de travail : un montage peut expirer
   // (1 h) pendant la duplication, la copie, elle, reste jusqu'à la fin.

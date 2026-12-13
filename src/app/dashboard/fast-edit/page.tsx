@@ -1,14 +1,14 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { canUseFastEdit } from "@/lib/fast-edit/access";
+import { canUseFastEdit, fastEditPublic } from "@/lib/fast-edit/access";
 import FastEditClient from "./FastEditClient";
 import FastEditComingSoon from "./FastEditComingSoon";
+import FastEditProGate from "./FastEditProGate";
 
-// Fast Edit (BETA, en construction).
-// Les users voient « en cours de construction » (la sidebar ouvre déjà une
-// fenêtre, cette page couvre l'accès par l'URL). Les comptes autorisés
-// (lib/fast-edit/access : admins, FAST_EDIT_OWNERS et leurs invités) voient
-// le module tel qu'il avance.
+// Fast Edit — accès décidé par lib/fast-edit/access.
+// Construction : les users voient « en cours de construction ».
+// Lancé (FAST_EDIT_PUBLIC=1) : Pro & Agence ont le module, les autres plans
+// voient l'écran « Réservé Pro & Agence » avec le bouton pour passer Pro.
 export const dynamic = "force-dynamic";
 
 export default async function FastEditPage() {
@@ -17,5 +17,7 @@ export default async function FastEditPage() {
   if (!user) redirect("/login");
   // En local (next dev), l'écran est toujours visible pour pouvoir le tester.
   const preview = await canUseFastEdit(user);
-  return preview ? <FastEditClient userId={user.id} /> : <FastEditComingSoon />;
+  const pub = fastEditPublic();
+  if (preview) return <FastEditClient userId={user.id} launched={pub} />;
+  return pub ? <FastEditProGate /> : <FastEditComingSoon />;
 }

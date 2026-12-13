@@ -161,6 +161,19 @@ export default function GuidedPath() {
       return () => { vivant = false; window.clearTimeout(retard); };
     }
 
+    // Zone hors de l'écran (bas d'une longue page) : on l'amène à la vue,
+    // sinon la bulle pointe dans le vide. Rien ne bouge si elle est visible.
+    const el = courante.target
+      .map((id) => document.querySelector<HTMLElement>(`[data-tour-id="${id}"]`))
+      .find(Boolean);
+    if (el) {
+      const b = el.getBoundingClientRect();
+      // Marge basse : une barre collée en bas de page (Fast Edit) masquerait la zone.
+      if (b.top < 0 || b.bottom > window.innerHeight - 140) {
+        el.scrollIntoView({ behavior: "smooth", block: b.height > window.innerHeight * 0.6 ? "start" : "center" });
+      }
+    }
+
     const suivre = () => mesurer();
     window.addEventListener("scroll", suivre, true);
     window.addEventListener("resize", suivre);

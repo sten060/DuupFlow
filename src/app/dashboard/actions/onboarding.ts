@@ -19,6 +19,7 @@ const ONBOARDING_AREAS = [
   "intro-videos",
   "intro-images",
   "intro-ai-editor",
+  "intro-fast-edit",
   "images",
   "videos",
   "videos-simple",
@@ -37,6 +38,8 @@ const ONBOARDING_AREAS = [
   "announce-feature-requests",
   // Annonce de la mise à jour « Textes & Duplication IA » (UpdateAnnounceModal).
   "announce-update-textes",
+  // Annonce du lancement de Fast Edit (FastEditAnnounceModal).
+  "announce-fast-edit",
 ] as const;
 
 /**

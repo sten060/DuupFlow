@@ -115,7 +115,7 @@ export function OnboardingProvider({
       const brut = localStorage.getItem(CLE_STOCKAGE);
       if (!brut) return;
       const d = JSON.parse(brut) as { p?: CleParcours; e?: number };
-      if (d?.p === "dup" || d?.p === "ai") { setParcours(d.p); setEtape(Number(d.e) || 0); }
+      if (d?.p === "dup" || d?.p === "ai" || d?.p === "fe") { setParcours(d.p); setEtape(Number(d.e) || 0); }
     } catch { /* stockage indisponible : le parcours ne survit pas au reload, tant pis */ }
   }, []);
 
@@ -142,7 +142,7 @@ export function OnboardingProvider({
 
   /** Les intros de module font partie de la visite : les rejouer aussi, sinon
    *  « Revoir la visite » ne rejoue que la première fenêtre. */
-  const INTROS_MODULE = ["intro-videos", "intro-images", "intro-ai-editor"];
+  const INTROS_MODULE = ["intro-videos", "intro-images", "intro-ai-editor", "intro-fast-edit"];
   const replayOverview = useCallback(() => {
     setProgress((p) => {
       const suite = { ...p };

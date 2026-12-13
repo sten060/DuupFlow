@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveEffectivePlan } from "@/lib/api-auth";
 import { isCompProEmail } from "@/lib/comp-pro";
 import DashboardHome from "./DashboardHome";
+import { fastEditPublic } from "@/lib/fast-edit/access";
 import type { PlanType } from "@/lib/plans";
 
 // Emails that always see the launch promo pop-up (testing / demo), regardless of
@@ -137,6 +138,7 @@ export default async function DashboardPage() {
       starterAnnounceEligible={starterAnnounceEligible}
       promoEligible={promoEligible}
       promoLoginKey={user?.last_sign_in_at ?? null}
+      fastEditLaunched={fastEditPublic()}
     />
   );
 }

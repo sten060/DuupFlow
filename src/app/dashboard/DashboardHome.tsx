@@ -13,7 +13,7 @@ import { Badge, Button, Card, cardClasses } from "@/components/ui";
 const G = "bg-brand-gradient bg-clip-text text-transparent";
 
 /* ─── News Modal ─── */
-function NewsModal({ onClose }: { onClose: () => void }) {
+function NewsModal({ onClose, fastEdit }: { onClose: () => void; fastEdit: boolean }) {
   const { t, locale } = useTranslation();
 
   // Textes FR/EN : l'ancienne version était en dur, en français sans accents.
@@ -92,6 +92,24 @@ function NewsModal({ onClose }: { onClose: () => void }) {
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto px-8 pb-8 space-y-6">
+          {/* Fast Edit — en tête dès son lancement (FAST_EDIT_PUBLIC=1). */}
+          {fastEdit && (
+            <a
+              href="/dashboard/fast-edit"
+              className={cardClasses({ variant: "featured", padding: "sm", interactive: true, className: "block" })}
+            >
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <Badge variant="accent">⚡️ {t("dashboard.fastEditAnnounce.badge")}</Badge>
+                <span className="text-sm font-semibold text-ink">{t("dashboard.fastEditAnnounce.newsTitle")}</span>
+                <Badge variant="neutral">{t("dashboard.fastEditAnnounce.plans")}</Badge>
+              </div>
+              <p className="text-sm text-ink-muted leading-relaxed">{t("dashboard.fastEditAnnounce.newsBody")}</p>
+              <span className="mt-2 inline-block text-xs font-semibold text-primary">
+                {t("dashboard.fastEditAnnounce.newsCta")}
+              </span>
+            </a>
+          )}
+
           {/* Featured: TikTok solution — permanent entry. Plain <a> = full nav so the
               redirect can't be cancelled by closing the modal (App-Router gotcha). */}
           <a
@@ -146,6 +164,7 @@ export default function DashboardHome({
   starterAnnounceEligible = false,
   promoEligible = false,
   promoLoginKey = null,
+  fastEditLaunched = false,
 }: {
   firstName: string | null;
   agencyName: string | null;
@@ -162,6 +181,8 @@ export default function DashboardHome({
   promoEligible?: boolean;
   /** Changes on every sign-in (last_sign_in_at) so the promo re-shows per login. */
   promoLoginKey?: string | null;
+  /** Fast Edit lancé (FAST_EDIT_PUBLIC=1) → en tête des Nouveautés. */
+  fastEditLaunched?: boolean;
   /** True ONLY for users who existed before the affiliate-program launch →
    *  gates the one-shot affiliate announcement (new signups never see it). */
 }) {
@@ -248,7 +269,7 @@ export default function DashboardHome({
       {showReplay && <ReplayMenu onClose={() => setShowReplay(false)} />}
 
       {/* News modal */}
-      {showNews && <NewsModal onClose={() => setShowNews(false)} />}
+      {showNews && <NewsModal fastEdit={fastEditLaunched} onClose={() => setShowNews(false)} />}
 
       {/* One-shot AI Variation launch announcement (legacy users only) */}
       {showVariationAnnouncement && (

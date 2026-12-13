@@ -32,6 +32,7 @@ export const EXTRA_DOCS: HelpDoc[] = [
             ["Ajouter une caption ou des sous-titres sur tes copies", "**Captions et sous-titres** (mode Simple)"],
             ["Poster la même photo sur plusieurs comptes", "**Duplication d'image**"],
             ["Monter une vidéo à partir de tes rushes", "**Éditeur IA**"],
+            ["Poser tes formats de montage sur plein de vidéos d'un coup", "**Fast Edit** (Pro et Agence)"],
             ["Trouver les vidéos qui marchent sur un compte", "**Scraper**"],
             ["Vérifier qu'une copie est assez différente", "**Comparateur**"],
           ] },
@@ -49,7 +50,7 @@ export const EXTRA_DOCS: HelpDoc[] = [
           { type: "table", head: ["Plan", "Prix / mois", "Ce qui est inclus"], rows: [
             ["Gratuit", "0 €", "Tu explores tout le dashboard, sans créer de copies"],
             ["Solo", "39 €", "300 vidéos et 400 images par mois · 30 000 tokens IA par mois"],
-            ["Pro", "99 €", "Vidéos et images illimitées · 2 espaces créatrices · 3 membres · API · 80 000 tokens IA par mois"],
+            ["Pro", "99 €", "Vidéos et images illimitées · Fast Edit · 2 espaces créatrices · 3 membres · API · 80 000 tokens IA par mois"],
             ["Agence", "199 €", "Tout Pro · 15 espaces créatrices · 7 membres · onboarding en call · support prioritaire · 200 000 tokens IA par mois"],
           ] },
           { type: "p", text: "En annuel, le prix baisse de **29 %** (28 €, 70 € et 141 € par mois, facturés une fois par an). Les quotas se remettent à zéro chaque mois." },
@@ -70,6 +71,7 @@ export const EXTRA_DOCS: HelpDoc[] = [
             ["Add a caption or subtitles to your copies", "**Captions and subtitles** (Simple mode)"],
             ["Post the same photo on several accounts", "**Image duplication**"],
             ["Edit a video from your raw footage", "**AI Editor**"],
+            ["Apply your editing formats to many videos at once", "**Fast Edit** (Pro and Agency)"],
             ["Find the videos that perform on an account", "**Scraper**"],
             ["Check a copy is different enough", "**Comparator**"],
           ] },
@@ -87,7 +89,7 @@ export const EXTRA_DOCS: HelpDoc[] = [
           { type: "table", head: ["Plan", "Price / month", "What's included"], rows: [
             ["Free", "€0", "Explore the whole dashboard, without creating copies"],
             ["Solo", "€39", "300 videos and 400 images a month · 30,000 AI tokens a month"],
-            ["Pro", "€99", "Unlimited videos and images · 2 creator workspaces · 3 members · API · 80,000 AI tokens a month"],
+            ["Pro", "€99", "Unlimited videos and images · Fast Edit · 2 creator workspaces · 3 members · API · 80,000 AI tokens a month"],
             ["Agency", "€199", "Everything in Pro · 15 creator workspaces · 7 members · onboarding call · priority support · 200,000 AI tokens a month"],
           ] },
           { type: "p", text: "Yearly billing is **29% cheaper** (€28, €70 and €141 a month, billed once a year). Quotas reset every month." },
@@ -551,5 +553,253 @@ export const EXTRA_DOCS: HelpDoc[] = [
       ],
     },
     faq: { fr: [], en: [] },
+  },
+
+  /* ─────────────── Fast Edit (Pro & Agence) ───────────────
+   * Chiffres relevés dans le code le 13/12/2026 :
+   *   lib/fast-edit/templates.ts   FAST_EDIT_LIMITS (20 vidéos, 90 s, 2 Go, variantes 1–10)
+   *   api/fast-edit/render         MAX_RENDERS = 100 par lancement, 1 série à la fois
+   *   lib/fast-edit/template-doc.ts TPL_LIMITS (20 textes, 24 éléments, 4 images), HOOKS (6)
+   *   lib/fast-edit/rush.ts        RUSH_DEFAULTS / RUSH_LIMITS (zoom 7–12 %, bornes 1–25 %…)
+   *   lib/fast-edit/store / client séries affichées 2 h, copies de duplication 1 h
+   *   templates perso : 50 max ; bibliothèque publique anonyme + nombre d'usages */
+  {
+    slug: "fast-edit",
+    category: "create",
+    app: ["/dashboard/fast-edit"],
+    related: ["textes-video", "duplication-video", "abonnement-et-tokens"],
+    title: { fr: "Fast Edit : monter toutes tes vidéos d'un coup", en: "Fast Edit: edit all your videos at once" },
+    summary: {
+      fr: "Pose tes formats de montage (textes, sous-titres, hook, logo) sur plusieurs vidéos en une fois, puis décline chaque montage en variantes uniques. Plans Pro et Agence.",
+      en: "Apply your editing formats (text, subtitles, hook, logo) to several videos in one go, then turn each edit into unique variants. Pro and Agency plans.",
+    },
+    sections: {
+      fr: [
+        { id: "principe", title: "Le principe", blocks: [
+          { type: "p", text: "Tu as des vidéos brutes et des **formats de montage** qui marchent (un titre en haut, des sous-titres karaoké, un logo…). Fast Edit pose ces formats sur toutes tes vidéos **en une seule fois**." },
+          { type: "list", items: [
+            "**Un template** = un format de montage : textes, sous-titres, hook (effet d'ouverture), images.",
+            "**Un montage** = une vidéo + un template.",
+            "**Une variante** = le même montage, décliné avec d'autres couleurs, fonds et tailles, pour poster sur plusieurs comptes sans doublon.",
+          ] },
+          { type: "callout", tone: "info", text: "Exemple : 3 vidéos × 2 templates = **6 montages**. Avec 3 variantes chacun, tu obtiens **18 vidéos** prêtes à poster." },
+          { type: "callout", tone: "info", text: "Fast Edit est inclus dans les plans **Pro** et **Agence** (et pour leurs membres invités). Sur les autres plans, le module est visible mais verrouillé." },
+        ] },
+        { id: "etapes", title: "En 4 étapes", blocks: [
+          { type: "steps", items: [
+            "**Vidéos** : dépose jusqu'à **20 vidéos** (MP4, MOV ou WEBM), de **90 secondes** et **2 Go** maximum chacune. Mets des vidéos **sans texte** : le template s'ajoute par-dessus.",
+            "**Templates** : choisis un ou plusieurs formats dans les styles DuupFlow, dans tes templates ou dans la bibliothèque publique.",
+            "**Montage en série** : coche les combinaisons vidéo × template. Chaque case cochée = un montage. Clique sur le nom d'une vidéo ou d'un template pour cocher toute la ligne ou toute la colonne.",
+            "**Variantes** : choisis combien de versions de chaque montage (1 à 10), puis clique sur **Lancer les montages**.",
+          ] },
+          { type: "p", text: "Les vidéos s'envoient une par une, puis les montages passent en file d'attente. Chaque vidéo terminée a son bouton **Télécharger**." },
+          { type: "callout", tone: "warn", text: "Télécharge tes montages rapidement : une série reste affichée **2 heures**, puis les fichiers sont effacés du serveur." },
+        ] },
+        { id: "templates", title: "Les 3 sources de templates", blocks: [
+          { type: "table", head: ["Onglet", "Ce que tu y trouves"], rows: [
+            ["**Styles DuupFlow**", "6 styles prêts à l'emploi, pensés pour Instagram et TikTok : Classique Insta, Titre gras, Karaoké, Mot par mot, Éditorial, Sous-titres propres."],
+            ["**Mes templates**", "Tes formats à toi (jusqu'à 50). Crée-les avec le bouton ＋, modifie-les, supprime-les, ou rends-les publics."],
+            ["**Bibliothèque publique**", "Les templates partagés par la communauté. Recherche, tri (les plus utilisés, les moins utilisés, les plus récents) et filtres Hook, Caption, Sous-titres."],
+          ] },
+          { type: "list", items: [
+            "**Rendre public** : ton template apparaît dans la bibliothèque. Il est **anonyme** : personne ne voit qui l'a publié. Tu peux le retirer à tout moment.",
+            "**Nombre d'usages** : chaque template public affiche combien de fois il a été utilisé. Il augmente à chaque montage livré.",
+            "**Dupliquer et modifier** : un style DuupFlow ou un template public te plaît presque ? Fais-en une copie dans tes templates et ajuste-la.",
+          ] },
+        ] },
+        { id: "editeur", title: "Créer un template dans l'éditeur", blocks: [
+          { type: "p", text: "Le bouton ＋ (ou **Modifier**) ouvre l'éditeur plein écran. Tu poses tes éléments sur une vidéo d'exemple : la démo, ou **ta propre vidéo** pour voir le vrai rendu." },
+          { type: "table", head: ["Élément", "À quoi il sert"], rows: [
+            ["**Texte**", "Un texte fixe, identique sur toutes les vidéos (ex. « Lien en bio »)."],
+            ["**Texte variable**", "Un champ que tu remplis au moment de lancer, vidéo par vidéo (ex. la caption de chaque vidéo)."],
+            ["**Sous-titres**", "Ce qui est dit dans la vidéo, écrit automatiquement. 3 styles : Karaoké, Mot par mot, Phrase."],
+            ["**Image / logo**", "Ton logo ou un visuel, jusqu'à 4 par template."],
+            ["**Hook**", "Un effet animé au tout début de la vidéo : Rideau, Volet, Glissement, Flash, Fondu ou Secousse."],
+          ] },
+          { type: "list", items: [
+            "**Style** : 31 polices, couleur, contour, ombre, fond (bloc ou ligne par ligne), arrondi, opacité, animation d'entrée.",
+            "**Placement** : glisse et redimensionne chaque élément à la souris, directement sur la vidéo.",
+            "**Timing adaptatif** : chaque élément s'accroche au **début**, à la **fin** ou à **toute la vidéo**. Il s'adapte tout seul à la durée de chaque vidéo.",
+            "**Annuler / Rétablir** à tout moment. Jusqu'à 20 textes et 24 éléments par template.",
+          ] },
+          { type: "callout", tone: "warn", text: "Pense à cliquer sur **Enregistrer le template** : si tu quittes l'éditeur sans enregistrer, tes modifications sont perdues." },
+        ] },
+        { id: "captions", title: "Les captions (textes variables)", blocks: [
+          { type: "p", text: "Si un template contient un **texte variable**, il faut le remplir avant de lancer :" },
+          { type: "list", items: [
+            "**Même texte pour toutes les vidéos** : écris-le sous le template, à l'étape 2.",
+            "**Un texte par vidéo** : écris-le dans le bloc de captions, vidéo par vidéo.",
+            "Une case **orange** dans la matrice = une caption manque pour ce montage. Le lancement reste bloqué tant qu'elle est vide.",
+          ] },
+        ] },
+        { id: "variantes", title: "Les variantes", blocks: [
+          { type: "p", text: "La variante n°1 est toujours ton template tel quel. Les suivantes changent les couleurs, les fonds et les tailles, **en gardant la logique du template** (positions, hiérarchie des textes, lisibilité)." },
+          { type: "table", head: ["Mode", "Ce qu'il fait", "Coût"], rows: [
+            ["**Variantes IA**", "L'IA regarde ta vidéo et choisit les couleurs et les fonds qui vont avec, dans nos règles de design. Le plus beau rendu.", "Tokens"],
+            ["**Variantes classiques**", "Couleurs et fonds tirés au hasard dans nos règles (zones lisibles, tailles respectées).", "Gratuit"],
+          ] },
+          { type: "list", items: [
+            "**Varier la caption** (dès 2 variantes) : l'IA reformule ta caption pour chaque variante, avec le même sens et le même ton. Utilise des tokens.",
+            "Le coût maximum en tokens est affiché **avant** de lancer, avec ce qu'il te reste.",
+            "Sans tokens, les variantes classiques restent disponibles et la caption d'origine est gardée.",
+          ] },
+        ] },
+        { id: "video", title: "Varier aussi la vidéo", blocks: [
+          { type: "p", text: "Coche **Varier aussi la vidéo** pour que chaque version soit très légèrement différente. Ça ne se voit presque pas, mais chaque fichier devient unique. Gratuit, sans IA." },
+          { type: "table", head: ["Effet", "Par défaut", "Réglable jusqu'à"], rows: [
+            ["🔍 Zoom + recadrage", "7 à 12 %", "1 à 25 %"],
+            ["✂️ Couper début / fin", "jusqu'à 0,4 s", "1,5 s"],
+            ["🔊 Volume", "± 10 %", "± 30 %"],
+            ["☀️ Luminosité", "± 4 %", "± 15 %"],
+            ["🪞 Effet miroir", "1 version sur 2", "activable ou non"],
+          ] },
+          { type: "p", text: "L'engrenage ⚙️ à côté de l'option ouvre les réglages : coche ou décoche chaque effet et règle sa limite. Tes réglages sont gardés pour la prochaine fois." },
+          { type: "callout", tone: "warn", text: "Ta vidéo contient déjà du texte incrusté ? **Décoche l'effet miroir** : sinon ce texte apparaîtrait à l'envers sur une version sur deux (ton template, lui, reste toujours à l'endroit)." },
+        ] },
+        { id: "dupliquer", title: "Dupliquer tes montages", blocks: [
+          { type: "p", text: "Une fois la série terminée, le bouton **Dupliquer les vidéos** fabrique une copie unique de chaque montage, avec le niveau Conseillé de la duplication (sans filigrane)." },
+          { type: "list", items: [
+            "Les copies apparaissent sous la série, et aussi dans ta bibliothèque **Duplication**.",
+            "Comme toutes les copies, elles sont gardées **1 heure** : télécharge-les ou envoie-les vers Google Drive.",
+          ] },
+        ] },
+        { id: "limites", title: "Limites à connaître", blocks: [
+          { type: "table", head: ["Quoi", "Limite"], rows: [
+            ["Vidéos par série", "20"],
+            ["Durée d'une vidéo", "90 secondes"],
+            ["Poids d'une vidéo", "2 Go (sinon passe-la dans le Compresseur)"],
+            ["Variantes par montage", "1 à 10"],
+            ["Vidéos produites par lancement", "100 (montages × variantes)"],
+            ["Séries en même temps", "1 (attends la fin pour en lancer une autre)"],
+            ["Templates perso", "50"],
+          ] },
+          { type: "p", text: "Tes réglages (templates, cases, captions, variantes) sont gardés si tu recharges la page. Tes vidéos, elles, doivent être ajoutées à nouveau : un navigateur ne garde pas les fichiers." },
+        ] },
+      ],
+      en: [
+        { id: "principe", title: "How it works", blocks: [
+          { type: "p", text: "You have raw videos and **editing formats** that work (a title on top, karaoke subtitles, a logo…). Fast Edit applies those formats to all your videos **in one go**." },
+          { type: "list", items: [
+            "**A template** = an editing format: text, subtitles, hook (opening effect), images.",
+            "**An edit** = one video + one template.",
+            "**A variant** = the same edit with other colors, backgrounds and sizes, to post on several accounts without duplicates.",
+          ] },
+          { type: "callout", tone: "info", text: "Example: 3 videos × 2 templates = **6 edits**. With 3 variants each, you get **18 videos** ready to post." },
+          { type: "callout", tone: "info", text: "Fast Edit is included in the **Pro** and **Agency** plans (and for their invited members). On other plans, the module is visible but locked." },
+        ] },
+        { id: "etapes", title: "In 4 steps", blocks: [
+          { type: "steps", items: [
+            "**Videos**: drop up to **20 videos** (MP4, MOV or WEBM), **90 seconds** and **2 GB** max each. Use videos **without text**: the template goes on top.",
+            "**Templates**: pick one or more formats from the DuupFlow styles, your templates or the public library.",
+            "**Batch editing**: tick the video × template combinations. Each ticked box = one edit. Click a video or template name to tick the whole row or column.",
+            "**Variants**: choose how many versions of each edit (1 to 10), then click **Start the edits**.",
+          ] },
+          { type: "p", text: "Videos upload one by one, then edits join the queue. Each finished video has its own **Download** button." },
+          { type: "callout", tone: "warn", text: "Download your edits quickly: a series stays on screen for **2 hours**, then the files are deleted from the server." },
+        ] },
+        { id: "templates", title: "3 sources of templates", blocks: [
+          { type: "table", head: ["Tab", "What you'll find"], rows: [
+            ["**DuupFlow styles**", "6 ready-made styles built for Instagram and TikTok: Insta Classic, Bold title, Karaoke, Word by word, Editorial, Clean subtitles."],
+            ["**My templates**", "Your own formats (up to 50). Create them with the ＋ button, edit, delete, or make them public."],
+            ["**Public library**", "Templates shared by the community. Search, sort (most used, least used, newest) and Hook, Caption, Subtitles filters."],
+          ] },
+          { type: "list", items: [
+            "**Make public**: your template shows up in the library. It's **anonymous**: nobody sees who published it. You can remove it anytime.",
+            "**Use count**: each public template shows how many times it was used. It goes up with every delivered edit.",
+            "**Duplicate & edit**: a DuupFlow style or public template is almost right? Copy it into your templates and adjust it.",
+          ] },
+        ] },
+        { id: "editeur", title: "Build a template in the editor", blocks: [
+          { type: "p", text: "The ＋ button (or **Edit**) opens the full-screen editor. You place your elements on a sample video: the demo, or **your own video** to see the real result." },
+          { type: "table", head: ["Element", "What it's for"], rows: [
+            ["**Text**", "Fixed text, the same on every video (e.g. \"Link in bio\")."],
+            ["**Variable text**", "A field you fill in at launch, video by video (e.g. each video's caption)."],
+            ["**Subtitles**", "What's said in the video, written automatically. 3 styles: Karaoke, Word by word, Phrase."],
+            ["**Image / logo**", "Your logo or a visual, up to 4 per template."],
+            ["**Hook**", "An animated effect at the very start: Curtain, Shutter, Wipe, Flash, Fade in or Shake."],
+          ] },
+          { type: "list", items: [
+            "**Style**: 31 fonts, color, outline, shadow, background (block or line by line), corner radius, opacity, entrance animation.",
+            "**Placement**: drag and resize each element with the mouse, right on the video.",
+            "**Adaptive timing**: each element sticks to the **start**, the **end** or the **whole video**, and adapts to each video's length.",
+            "**Undo / Redo** anytime. Up to 20 texts and 24 elements per template.",
+          ] },
+          { type: "callout", tone: "warn", text: "Remember to click **Save template**: if you leave the editor without saving, your changes are lost." },
+        ] },
+        { id: "captions", title: "Captions (variable texts)", blocks: [
+          { type: "p", text: "If a template has a **variable text**, fill it in before launching:" },
+          { type: "list", items: [
+            "**Same text for every video**: write it under the template, in step 2.",
+            "**One text per video**: write it in the captions block, video by video.",
+            "An **orange** box in the grid = a caption is missing for that edit. Launching stays blocked until it's filled in.",
+          ] },
+        ] },
+        { id: "variantes", title: "Variants", blocks: [
+          { type: "p", text: "Variant #1 is always your template as is. The next ones change colors, backgrounds and sizes, **keeping the template's logic** (positions, text hierarchy, readability)." },
+          { type: "table", head: ["Mode", "What it does", "Cost"], rows: [
+            ["**AI variants**", "The AI looks at your video and picks matching colors and backgrounds, within our design rules. The best-looking result.", "Tokens"],
+            ["**Classic variants**", "Colors and backgrounds drawn at random within our rules (readable zones, sizes respected).", "Free"],
+          ] },
+          { type: "list", items: [
+            "**Vary the caption** (from 2 variants): the AI rewrites your caption for each variant, same meaning, same tone. Uses tokens.",
+            "The maximum token cost is shown **before** launching, with what you have left.",
+            "Without tokens, classic variants still work and the original caption is kept.",
+          ] },
+        ] },
+        { id: "video", title: "Vary the video too", blocks: [
+          { type: "p", text: "Tick **Vary the video too** so each version is very slightly different. You can barely see it, but every file becomes unique. Free, no AI." },
+          { type: "table", head: ["Effect", "Default", "Adjustable up to"], rows: [
+            ["🔍 Zoom + reframe", "7 to 12%", "1 to 25%"],
+            ["✂️ Trim start / end", "up to 0.4 s", "1.5 s"],
+            ["🔊 Volume", "± 10%", "± 30%"],
+            ["☀️ Brightness", "± 4%", "± 15%"],
+            ["🪞 Mirror effect", "1 version out of 2", "on or off"],
+          ] },
+          { type: "p", text: "The ⚙️ gear next to the option opens the settings: tick or untick each effect and set its limit. Your settings are kept for next time." },
+          { type: "callout", tone: "warn", text: "Your video already has burned-in text? **Untick the mirror effect**: otherwise that text would appear backwards on every other version (your template always stays the right way round)." },
+        ] },
+        { id: "dupliquer", title: "Duplicate your edits", blocks: [
+          { type: "p", text: "Once the series is done, the **Duplicate the videos** button makes a unique copy of each edit, using duplication's Recommended level (no watermark)." },
+          { type: "list", items: [
+            "Copies show up under the series, and in your **Duplication** library too.",
+            "Like all copies, they're kept for **1 hour**: download them or send them to Google Drive.",
+          ] },
+        ] },
+        { id: "limites", title: "Limits", blocks: [
+          { type: "table", head: ["What", "Limit"], rows: [
+            ["Videos per series", "20"],
+            ["Video length", "90 seconds"],
+            ["Video size", "2 GB (otherwise run it through the Compressor)"],
+            ["Variants per edit", "1 to 10"],
+            ["Videos produced per launch", "100 (edits × variants)"],
+            ["Series at the same time", "1 (wait for it to finish before launching another)"],
+            ["Personal templates", "50"],
+          ] },
+          { type: "p", text: "Your settings (templates, ticks, captions, variants) are kept if you reload the page. Your videos must be added again: a browser doesn't keep files." },
+        ] },
+      ],
+    },
+    faq: {
+      fr: [
+        { q: "Quels plans ont accès à Fast Edit ?", a: "Les plans **Pro** et **Agence**, ainsi que les membres invités de ces comptes. Sur les autres plans, le module est visible mais verrouillé : passe au Pro pour l'utiliser." },
+        { q: "Quelle différence avec la duplication ?", a: "La duplication rend une vidéo unique **sans changer ce qu'on voit**. Fast Edit **monte** tes vidéos : il ajoute textes, sous-titres, hook et logo. Les deux se complètent : monte avec Fast Edit, puis duplique les montages en un clic." },
+        { q: "Est-ce que ça consomme des tokens ?", a: "Seulement pour les **Variantes IA** et **Varier la caption**. Les variantes classiques, les sous-titres et « Varier aussi la vidéo » sont gratuits. Le coût maximum est affiché avant de lancer." },
+        { q: "Pourquoi ma vidéo est refusée ?", a: "Elle dépasse **90 secondes** ou **2 Go**, ou ce n'est pas un MP4, MOV ou WEBM. Coupe-la ou passe-la dans le Compresseur, puis réessaie." },
+        { q: "Pourquoi je ne peux pas lancer ?", a: "Une case est **orange** : il manque une caption (texte variable) pour ce montage. Ou une vidéo ajoutée n'est cochée dans aucun template : coche-la ou retire-la." },
+        { q: "Mes sous-titres sont vides, pourquoi ?", a: "Les sous-titres écrivent ce qui est **dit** dans la vidéo. Une vidéo sans voix (musique seule, silence) n'a rien à transcrire." },
+        { q: "Les autres voient-ils mon nom si je publie un template ?", a: "Non. La bibliothèque publique est **anonyme** : seuls le template et son nombre d'usages sont visibles." },
+        { q: "Combien de temps sont gardés mes montages ?", a: "Une série reste affichée **2 heures**, les copies dupliquées **1 heure**. Télécharge-les ou envoie-les vers Google Drive avant." },
+      ],
+      en: [
+        { q: "Which plans include Fast Edit?", a: "The **Pro** and **Agency** plans, plus the invited members of those accounts. On other plans the module is visible but locked: upgrade to Pro to use it." },
+        { q: "How is it different from duplication?", a: "Duplication makes a video unique **without changing what you see**. Fast Edit **edits** your videos: it adds text, subtitles, hook and logo. They work together: edit with Fast Edit, then duplicate the edits in one click." },
+        { q: "Does it use tokens?", a: "Only for **AI variants** and **Vary the caption**. Classic variants, subtitles and \"Vary the video too\" are free. The maximum cost is shown before launching." },
+        { q: "Why is my video rejected?", a: "It's longer than **90 seconds** or larger than **2 GB**, or it isn't an MP4, MOV or WEBM. Trim it or run it through the Compressor, then try again." },
+        { q: "Why can't I launch?", a: "A box is **orange**: a caption (variable text) is missing for that edit. Or a video you added isn't ticked in any template: tick it or remove it." },
+        { q: "Why are my subtitles empty?", a: "Subtitles write what's **said** in the video. A video without voice (music only, silence) has nothing to transcribe." },
+        { q: "Can others see my name if I publish a template?", a: "No. The public library is **anonymous**: only the template and its use count are visible." },
+        { q: "How long are my edits kept?", a: "A series stays on screen for **2 hours**, duplicated copies for **1 hour**. Download them or send them to Google Drive before then." },
+      ],
+    },
   },
 ];

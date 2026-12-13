@@ -14,6 +14,7 @@ import { Button, cardClasses } from "@/components/ui";
 import { REPLAYABLE_COACHES } from "./modules";
 import { useOnboarding } from "./OnboardingProvider";
 import { PARCOURS } from "./parcours";
+import { startFastEditOnboarding } from "./fastEditOnboarding";
 
 export default function ReplayMenu({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
@@ -26,6 +27,13 @@ export default function ReplayMenu({ onClose }: { onClose: () => void }) {
     const depuis = PARCOURS.ai.findIndex((e) => e.route === "/dashboard/ai-editor");
     lancerParcours("ai", Math.max(0, depuis));
     router.push("/dashboard/ai-editor");
+    onClose();
+  };
+
+  // Fast Edit : on rejoue l'intro du module, qui enchaîne son parcours guidé.
+  const replayFastEdit = () => {
+    startFastEditOnboarding();
+    router.push("/dashboard/fast-edit");
     onClose();
   };
 
@@ -123,6 +131,23 @@ export default function ReplayMenu({ onClose }: { onClose: () => void }) {
                   <p className="text-xs text-ink-muted mt-1 leading-relaxed">{t("onb.replayAiEditorDesc")}</p>
                 </div>
                 <span className="text-sm opacity-0 group-hover:opacity-100 transition shrink-0 mt-1 text-accent">→</span>
+              </div>
+            </button>
+            <button
+              onClick={replayFastEdit}
+              className={cardClasses({ padding: "sm", interactive: true, className: "group text-left" })}
+            >
+              <div className="flex items-start gap-3">
+                <div className="h-9 w-9 rounded-control flex items-center justify-center shrink-0 border border-primary/30 bg-primary/10 text-primary">
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+                  </svg>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-sm font-semibold text-ink">Fast Edit</h3>
+                  <p className="text-xs text-ink-muted mt-1 leading-relaxed">{t("onb.replayFastEditDesc")}</p>
+                </div>
+                <span className="text-sm opacity-0 group-hover:opacity-100 transition shrink-0 mt-1 text-primary">→</span>
               </div>
             </button>
           </div>

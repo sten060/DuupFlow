@@ -60,7 +60,7 @@ export type EtapeParcours = {
   moduleStep?: "connect" | "ref" | "material" | "editor";
 };
 
-export type CleParcours = "dup" | "ai";
+export type CleParcours = "dup" | "ai" | "fe";
 
 const ETAPE_PLAN: EtapeParcours = {
   route: "/dashboard",
@@ -123,5 +123,18 @@ export const PARCOURS: Record<CleParcours, EtapeParcours[]> = {
     { route: "/dashboard/ai-editor", target: ["ai-chat"], titleKey: "onb.path.ai5t", bodyKey: "onb.path.ai5b", placement: "left", moduleStep: "editor" },
     // Dernier point : où arrivent les vidéos montées (vaut aussi avec son propre Claude).
     { route: "/dashboard/ai-editor", target: ["ai-variants"], titleKey: "onb.path.ai6t", bodyKey: "onb.path.ai6b", placement: "left", fin: true },
+  ],
+  // Fast Edit : tout se joue sur une page. Lancé par l'intro du module
+  // (ModuleIntro, « intro-fast-edit ») : au CTA du popup d'annonce, ou à la
+  // première visite d'un nouvel inscrit. Mots simples : « style de texte »,
+  // « versions », jamais « template » / « variante » / « matrice » seuls.
+  fe: [
+    { route: "/dashboard/fast-edit", target: ["fe-videos"], titleKey: "onb.path.fe1t", bodyKey: "onb.path.fe1b", placement: "below" },
+    { route: "/dashboard/fast-edit", target: ["fe-templates"], titleKey: "onb.path.fe2t", bodyKey: "onb.path.fe2b", placement: "below" },
+    { route: "/dashboard/fast-edit", target: ["fe-create"], titleKey: "onb.path.fe3t", bodyKey: "onb.path.fe3b", placement: "left" },
+    { route: "/dashboard/fast-edit", target: ["fe-matrix"], titleKey: "onb.path.fe4t", bodyKey: "onb.path.fe4b", placement: "below" },
+    { route: "/dashboard/fast-edit", target: ["fe-variants"], titleKey: "onb.path.fe5t", bodyKey: "onb.path.fe5b", placement: "right" },
+    { route: "/dashboard/fast-edit", target: ["fe-rush"], titleKey: "onb.path.fe6t", bodyKey: "onb.path.fe6b", placement: "right" },
+    { route: "/dashboard/fast-edit", target: ["fe-launch"], titleKey: "onb.path.fe7t", bodyKey: "onb.path.fe7b", placement: "right", fin: true },
   ],
 };

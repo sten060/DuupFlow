@@ -53,6 +53,16 @@ export async function listMine(userId: string) {
   return { items: rows(data as Row[], userId), unavailable: false };
 }
 
+/** Templates rendus publics par D'AUTRES users depuis `since` (notification de
+ *  la cloche). Les plus récents d'abord, 10 max : c'est une alerte, pas une liste. */
+export async function listNewPublic(userId: string, since: string) {
+  const { data, error } = await createAdminClient().from("fast_edit_templates")
+    .select("id, name, published_at").eq("is_public", true).neq("owner_id", userId)
+    .gt("published_at", since).order("published_at", { ascending: false }).limit(10);
+  if (error) return { items: [] as { id: string; name: string; publishedAt: string }[] };
+  return { items: (data as { id: string; name: string; published_at: string }[]).map((r) => ({ id: r.id, name: r.name, publishedAt: r.published_at })) };
+}
+
 export async function listPublic(userId: string, sort: PublicSort, q: string) {
   let query = createAdminClient().from("fast_edit_templates").select(COLS).eq("is_public", true);
   if (q) query = query.ilike("name", `%${q.replace(/[%_\\]/g, "")}%`);

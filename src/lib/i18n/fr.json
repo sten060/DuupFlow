@@ -279,7 +279,8 @@
     "tokensSolo": "30 000 tokens IA offerts / mois (Éditeur IA + Duplication IA)",
     "tokensPro": "80 000 tokens IA offerts / mois (Éditeur IA + Duplication IA)",
     "tokensAgency": "200 000 tokens IA offerts / mois (Éditeur IA + Duplication IA)",
-    "featTexts": "Captions et sous-titres sur tes copies"
+    "featTexts": "Captions et sous-titres sur tes copies",
+    "featFastEdit": "Fast Edit : tes templates de montage sur toutes tes vidéos d'un coup"
   },
   "login": {
     "title": "Bon retour",
@@ -2136,6 +2137,35 @@
       "relaunchHintAiVariations": "Le mode Variations change surtout ce qu'on voit ; le son reste presque identique et compte pour 40 % du score. Télécharge ces copies puis passe-les dans la Duplication Simple, intensité Fort : l'image et le son changent aussi.",
       "relaunchHintAi": "Relance une duplication IA en mode Variations : les copies sont visiblement plus différentes.",
       "details": "Détail du score"
+    },
+    "fastEditAnnounce": {
+      "badge": "Nouveau",
+      "plans": "Pro & Agence",
+      "title": "Ton texte sur toutes tes vidéos, en 1 clic",
+      "lead": "Fini de monter tes vidéos une par une sur CapCut. Tu mets tes vidéos, tu choisis un style de texte, et DuupFlow les monte toutes pour toi.",
+      "before": "Avant",
+      "beforeSub": "Ta vidéo, sans texte",
+      "after": "Après",
+      "afterSub": "3 versions différentes, prêtes à poster",
+      "demo1": "Personne ne\nm'avait dit ça 😳",
+      "demo2": "Attends la fin",
+      "demo3a": "regarde bien",
+      "demo3b": "ça",
+      "s1t": "Ajoute tes vidéos",
+      "s1d": "Jusqu'à 20 d'un coup.",
+      "s2t": "Choisis un style de texte",
+      "s2d": "Un style tout prêt, ou le tien.",
+      "s3t": "Clique, c'est monté",
+      "s3d": "Chaque vidéo sort en plusieurs versions différentes : une par compte.",
+      "value": "🎯 Exemple : 10 vidéos × 3 versions = 30 vidéos prêtes à poster, sans rien monter toi-même.",
+      "notIncluded": "Fast Edit est inclus dans les plans Pro et Agence.",
+      "cta": "Essayer maintenant",
+      "ctaUpgrade": "Passer au Pro pour l'utiliser",
+      "docs": "Voir comment ça marche",
+      "later": "Plus tard",
+      "newsTitle": "Fast Edit : ton texte sur toutes tes vidéos, en 1 clic",
+      "newsBody": "Ajoute tes vidéos, choisis un style de texte : DuupFlow les monte toutes pour toi, en plusieurs versions prêtes à poster.",
+      "newsCta": "Essayer Fast Edit →"
     }
   },
   "onb": {
@@ -2346,7 +2376,21 @@
       "dup9t": "Ajoute des textes (beta)",
       "dup9b": "Une caption et/ou des sous-titres sur chaque copie, placés à la souris. Facultatif : passe-les pour ta première duplication.",
       "dup10t": "Enregistre tes réglages",
-      "dup10b": "Un template garde tout ton réglage pour le réappliquer en un clic la prochaine fois."
+      "dup10b": "Un template garde tout ton réglage pour le réappliquer en un clic la prochaine fois.",
+      "fe1t": "1. Ajoute tes vidéos",
+      "fe1b": "Glisse ici les vidéos à monter, jusqu'à 20 d'un coup. Des vidéos sans texte, telles que tu les as filmées.",
+      "fe2t": "2. Choisis un style de texte",
+      "fe2b": "Un style, c'est où va le texte, sa police, ses couleurs. Coche-en un tout prêt : il s'appliquera à toutes tes vidéos.",
+      "fe3t": "Ou crée ton propre style",
+      "fe3b": "Tu veux ton look à toi ? Clique ici : tu poses tes textes sur une vidéo, et tu le réutilises quand tu veux.",
+      "fe4t": "3. Écris ton texte pour chaque vidéo",
+      "fe4b": "Dès que tu as ajouté tes vidéos, chacune a sa ligne ici. Tape le texte à afficher dessus (ton accroche, ta phrase), et coche les cases pour choisir quel style va sur quelle vidéo.",
+      "fe5t": "4. Combien de versions ?",
+      "fe5b": "Chaque vidéo peut sortir en plusieurs versions qui ne se ressemblent pas : textes placés et colorés autrement. Une version par compte où tu postes.",
+      "fe6t": "Bonus : varier aussi la vidéo",
+      "fe6b": "Coche ça pour que chaque version soit aussi un peu différente à l'image : léger zoom, miroir, son… Gratuit.",
+      "fe7t": "5. Lance, c'est monté !",
+      "fe7b": "Clique ici : DuupFlow monte tout. Tes vidéos arrivent juste en dessous, prêtes à télécharger. 1 vidéo montée = 1 vidéo de ton quota."
     },
     "intro": {
       "ok": "OK",
@@ -2374,10 +2418,17 @@
       "aie1b": "Tu lui montres une vidéo qui a cartonné, tu lui donnes ta matière, il te rend des variantes prêtes à publier. Pas de timeline, pas de montage à la main.",
       "aie1p1": "Le montage ne sort pas de nulle part : il vient d'une vidéo qui a déjà fait ses preuves.",
       "aie1p2": "Claude est intégré à DuupFlow : tu lui parles à côté de tes variantes. Tu peux aussi brancher ton propre Claude.",
-      "aie1p3": "Trois étapes pour démarrer : choisir ton Claude, donner la référence, donner ta matière."
+      "aie1p3": "Trois étapes pour démarrer : choisir ton Claude, donner la référence, donner ta matière.",
+      "tagFastEdit": "FAST EDIT",
+      "fe1t": "Ton texte sur toutes tes vidéos, en 1 clic",
+      "fe1b": "Tu mets tes vidéos, tu choisis un style de texte, et DuupFlow les monte toutes pour toi. Fini le montage une par une.",
+      "fe1p1": "Jusqu'à 20 vidéos d'un coup, chacune avec ton texte posé dessus.",
+      "fe1p2": "Chaque vidéo sort en plusieurs versions différentes : une par compte.",
+      "fe1p3": "On te montre la page en 7 petites étapes. Ça prend 1 minute."
     },
     "replayAiEditor": "Éditeur IA",
-    "replayAiEditorDesc": "Revois comment Claude monte tes variantes."
+    "replayAiEditorDesc": "Revois comment Claude monte tes variantes.",
+    "replayFastEditDesc": "Revois comment monter toutes tes vidéos d'un coup."
   },
   "onboarding": {
     "createSpace": "Créer ton espace",
@@ -3763,7 +3814,13 @@
       "none": "0 token disponible"
     },
     "unchecked_one": "1 vidéo n'est cochée dans aucun template ({names}) : coche-la ou retire-la pour lancer.",
-    "unchecked_other": "{n} vidéos ne sont cochées dans aucun template ({names}) : coche-les ou retire-les pour lancer."
+    "unchecked_other": "{n} vidéos ne sont cochées dans aucun template ({names}) : coche-les ou retire-les pour lancer.",
+    "notif": {
+      "oneTitle": "Nouveau template public",
+      "oneBody": "« {name} » vient d'arriver dans la bibliothèque Fast Edit. Clique pour le voir.",
+      "manyTitle": "{n} nouveaux templates publics",
+      "manyBody": "De nouveaux styles sont arrivés dans la bibliothèque Fast Edit. Clique pour les voir."
+    }
   },
   "editorKit": {
     "font": "Police",

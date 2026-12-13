@@ -20,13 +20,15 @@
  * coach de module (voir introStore.ts) — un seul guide à l'écran.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/context";
 import { Badge, Button, Card } from "@/components/ui";
 import { useOnboarding } from "./OnboardingProvider";
 import { setIntroOuverte } from "./introStore";
 import { PARCOURS, type CleParcours } from "./parcours";
+import { FastEditBeforeAfter } from "../fast-edit/FastEditPitch";
+import { FE_ONBOARDING_EVENT, clearFastEditOnboarding, fastEditOnboardingForced } from "./fastEditOnboarding";
 
 type Ecran = {
   /** Préfixe des clés i18n sous `onb.intro.*` (…t, …b, …p1/p2/p3). */
@@ -55,6 +57,15 @@ type Intro = {
   parcours?: CleParcours;
   /** Bandeau à logos plutôt que simple étiquette (Éditeur IA). */
   logos?: boolean;
+  /** Étiquette du bandeau (clé sous onb.intro.*), si pas de logos. */
+  tag?: string;
+  /** Image « avant → après » sous le chapeau (Fast Edit). */
+  visuel?: "fastEdit";
+  /** N'ouvrir que si cette ancre est sur la page (ex. Fast Edit : pas sur
+   *  l'écran « Réservé Pro & Agence », où il n'y a rien à montrer). */
+  requiresAnchor?: string;
+  /** Peut être demandée hors onboarding automatique (popup d'annonce). */
+  forcable?: boolean;
   ecrans: Ecran[];
 };
 
@@ -95,6 +106,19 @@ const INTROS: Intro[] = [
     accent: "accent",
     ecrans: [{ cle: "img1", puces: 3, ctaKey: "onb.intro.go" }],
   },
+  {
+    // Fast Edit : nouvel inscrit à sa première visite, OU compte existant qui
+    // a cliqué le bouton du popup d'annonce (forcable). Enchaîne le parcours.
+    area: "intro-fast-edit",
+    parcours: "fe",
+    route: "/dashboard/fast-edit",
+    accent: "primary",
+    tag: "tagFastEdit",
+    visuel: "fastEdit",
+    requiresAnchor: "fe-videos",
+    forcable: true,
+    ecrans: [{ cle: "fe1", puces: 3, ctaKey: "onb.intro.go" }],
+  },
 ];
 
 export default function ModuleIntro() {
@@ -105,18 +129,40 @@ export default function ModuleIntro() {
   const [actif, setActif] = useState<Intro | null>(null);
   const [ecran, setEcran] = useState(0);
 
+  // Demande forcée (popup Fast Edit) arrivée alors qu'on est déjà sur la page.
+  const [demande, setDemande] = useState(0);
   useEffect(() => {
-    if (!enabled) { setActif(null); return; }
+    const f = () => setDemande((n) => n + 1);
+    window.addEventListener(FE_ONBOARDING_EVENT, f);
+    return () => window.removeEventListener(FE_ONBOARDING_EVENT, f);
+  }, []);
+
+  // Demande forcée déjà consommée sur cette page : l'effet peut se rejouer
+  // (mode strict de React, rendu suivant) sans refermer la fenêtre.
+  const forceeSur = useRef<string | null>(null);
+
+  useEffect(() => {
     const intro = INTROS.find((i) => i.route === pathname);
-    if (!intro) { setActif(null); return; }
-    if (isSeen(intro.area)) { setActif(null); return; }
-    setActif(intro);
-    setEcran(0);
-    markSeen(intro.area); // vue une fois = vue pour de bon
+    if (!intro) { forceeSur.current = null; setActif(null); return; }
+    if (intro.forcable && fastEditOnboardingForced()) forceeSur.current = intro.area;
+    const force = forceeSur.current === intro.area;
+    if (!force && (!enabled || isSeen(intro.area))) { setActif(null); return; }
+    const ouvrir = () => {
+      if (force) clearFastEditOnboarding();
+      setActif(intro);
+      setEcran(0);
+      markSeen(intro.area); // vue une fois = vue pour de bon
+    };
+    if (!intro.requiresAnchor) { ouvrir(); return; }
+    // La page peut finir de se peindre après nous : on regarde deux fois.
+    const present = () => !!document.querySelector(`[data-tour-id="${intro.requiresAnchor}"]`);
+    if (present()) { ouvrir(); return; }
+    const id = window.setTimeout(() => { if (present()) ouvrir(); else if (force) clearFastEditOnboarding(); }, 600);
+    return () => window.clearTimeout(id);
     // isSeen change à chaque markSeen : le garder hors des dépendances évite de
     // refermer la fenêtre au moment même où on la marque.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, enabled, markSeen]);
+  }, [pathname, enabled, markSeen, demande]);
 
   /* La fenêtre ne surgit pas au chargement : la page s'installe d'abord, puis
      elle arrive en fondu. Un pop instantané par-dessus une page encore en train
@@ -136,7 +182,7 @@ export default function ModuleIntro() {
 
   useEffect(() => {
     if (!actif) return;
-    const surTouche = (e: KeyboardEvent) => { if (e.key === "Escape") setActif(null); };
+    const surTouche = (e: KeyboardEvent) => { if (e.key === "Escape") { forceeSur.current = null; setActif(null); } };
     window.addEventListener("keydown", surTouche);
     return () => window.removeEventListener("keydown", surTouche);
   }, [actif]);
@@ -159,7 +205,7 @@ export default function ModuleIntro() {
       }}
     >
       <div
-        className="w-full max-w-3xl rounded-card border border-line bg-surface px-12 py-11 shadow-2"
+        className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-card border border-line bg-surface px-6 py-9 shadow-2 sm:px-12 sm:py-11"
         style={{
           opacity: entree ? 1 : 0,
           transform: entree ? "translateY(0) scale(1)" : "translateY(10px) scale(.985)",
@@ -187,7 +233,7 @@ export default function ModuleIntro() {
         ) : (
           <div className="mb-6 flex items-center gap-2.5">
             <Badge variant={actif.accent}>
-              {t(`onb.intro.${actif.area === "intro-videos" ? "tagVideo" : "tagImage"}`)}
+              {t(`onb.intro.${actif.tag ?? (actif.area === "intro-videos" ? "tagVideo" : "tagImage")}`)}
             </Badge>
             {actif.ecrans.length > 1 && (
               <span className="text-xs font-semibold text-ink-muted">
@@ -199,6 +245,12 @@ export default function ModuleIntro() {
 
         <h2 className="mb-4 text-3xl font-bold leading-tight tracking-tight text-ink">{t(k("t"))}</h2>
         <p className="text-base leading-relaxed text-ink-muted">{t(k("b"))}</p>
+
+        {actif.visuel === "fastEdit" && (
+          <div className="mt-6 rounded-card border border-line bg-canvas p-4">
+            <FastEditBeforeAfter />
+          </div>
+        )}
 
         {/* Écran « concept » : quelques puces, jamais un pavé */}
         {e.puces && (
@@ -232,6 +284,7 @@ export default function ModuleIntro() {
           fullWidth
           onClick={() => {
             if (!dernier) { setEcran((n) => n + 1); return; }
+            forceeSur.current = null;
             setActif(null);
             // Enchaînement : la fenêtre a expliqué le module, le parcours
             // montre où cliquer dedans. Jamais par-dessus un parcours en cours.

@@ -72,7 +72,7 @@ function writeSaved(s: Saved) {
   }
 }
 
-export default function FastEditClient({ userId }: { userId: string }) {
+export default function FastEditClient({ userId, launched = false }: { userId: string; launched?: boolean }) {
   if (typeof window !== "undefined") setStorageScope(userId);
   const { t } = useTranslation();
   const [videos, setVideos] = useState<Vid[]>([]);
@@ -109,7 +109,7 @@ export default function FastEditClient({ userId }: { userId: string }) {
 
   const router = useRouter();
   const sp = useSearchParams();
-  const [tab, setTab] = useState<Tab>(sp.get("tab") === "mine" ? "mine" : "base");
+  const [tab, setTab] = useState<Tab>(sp.get("tab") === "mine" ? "mine" : sp.get("tab") === "public" ? "public" : "base");
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Libère les aperçus quand on quitte la page.
@@ -161,7 +161,8 @@ export default function FastEditClient({ userId }: { userId: string }) {
   const [pub, setPub] = useState<Tpl[]>([]);
   const [unavailable, setUnavailable] = useState(false);
   const [loading, setLoading] = useState<{ mine: boolean; pub: boolean }>({ mine: true, pub: false });
-  const [sort, setSort] = useState<Sort>("most");
+  // ?sort=recent : arrivée depuis la notification « nouveau template public ».
+  const [sort, setSort] = useState<Sort>(sp.get("sort") === "recent" ? "recent" : "most");
   const [q, setQ] = useState("");
   const [has, setHas] = useState<Has[]>([]);
   const openEditor = (q = "") => router.push(`/dashboard/fast-edit/template${q}`);
@@ -311,14 +312,14 @@ export default function FastEditClient({ userId }: { userId: string }) {
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold text-ink">Fast Edit</h1>
             <Badge variant="accent">{t("fastEdit.newBadge")}</Badge>
-            <Badge variant="warning">{t("fastEdit.adminOnly")}</Badge>
+            {!launched && <Badge variant="warning">{t("fastEdit.adminOnly")}</Badge>}
           </div>
           <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-muted">{t("fastEdit.subtitle")}</p>
         </div>
       </div>
 
       {/* 1 · Vidéos */}
-      <Step n={1} title={t("fastEdit.s1Title")} hint={t("fastEdit.s1Hint", { max: FAST_EDIT_LIMITS.videos, sec: FAST_EDIT_LIMITS.maxSec })} right={videos.length ? <Badge variant="primary">{plural(t, "fastEdit.nVideos", videos.length)}</Badge> : null}>
+      <Step n={1} tourId="fe-videos" title={t("fastEdit.s1Title")} hint={t("fastEdit.s1Hint", { max: FAST_EDIT_LIMITS.videos, sec: FAST_EDIT_LIMITS.maxSec })} right={videos.length ? <Badge variant="primary">{plural(t, "fastEdit.nVideos", videos.length)}</Badge> : null}>
         {restoredNote && !videos.length && <p className="mb-3 rounded-field bg-primary/10 px-3 py-2 text-xs font-medium text-ink">{t("fastEdit.restored")}</p>}
         <button type="button" onClick={() => inputRef.current?.click()}
           onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}
@@ -343,7 +344,7 @@ export default function FastEditClient({ userId }: { userId: string }) {
       </Step>
 
       {/* 2 · Templates */}
-      <Step n={2} title={t("fastEdit.s2Title")} hint={t("fastEdit.s2Hint")} right={tplIds.length ? <Badge variant="primary">{plural(t, "fastEdit.nTemplates", tplIds.length)}</Badge> : null}>
+      <Step n={2} tourId="fe-templates" title={t("fastEdit.s2Title")} hint={t("fastEdit.s2Hint")} right={tplIds.length ? <Badge variant="primary">{plural(t, "fastEdit.nTemplates", tplIds.length)}</Badge> : null}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex flex-wrap rounded-control bg-subtle p-1">
             {(["base", "mine", "public"] as const).map((k) => (
@@ -353,7 +354,7 @@ export default function FastEditClient({ userId }: { userId: string }) {
               </button>
             ))}
           </div>
-          <Button variant="secondary" onClick={() => openEditor()}>＋ {t("fastEdit.create")}</Button>
+          <span data-tour-id="fe-create"><Button variant="secondary" onClick={() => openEditor()}>＋ {t("fastEdit.create")}</Button></span>
         </div>
         {notice && <p className="mt-3 rounded-field bg-primary/10 px-3 py-2 text-xs font-medium text-ink">{notice}</p>}
         {unavailable && tab !== "base" && (
@@ -421,7 +422,7 @@ export default function FastEditClient({ userId }: { userId: string }) {
       </Step>
 
       {/* 3 · Matrice + captions */}
-      <Step n={3} title={t("fastEdit.s3Title")} hint={t("fastEdit.s3Hint")} right={edits ? <Badge variant="primary">{plural(t, "fastEdit.nEdits", edits)}</Badge> : null}>
+      <Step n={3} tourId="fe-matrix" title={t("fastEdit.s3Title")} hint={t("fastEdit.s3Hint")} right={edits ? <Badge variant="primary">{plural(t, "fastEdit.nEdits", edits)}</Badge> : null}>
         {!videos.length || !templates.length ? (
           <p className="rounded-card border border-dashed border-line px-4 py-6 text-center text-sm text-ink-muted">{t("fastEdit.matrixEmpty")}</p>
         ) : (
@@ -531,7 +532,7 @@ export default function FastEditClient({ userId }: { userId: string }) {
       <Step n={4} title={t("fastEdit.s4Title")} hint={t("fastEdit.s4Hint")}>
         <div className="space-y-3">
           {/* a · Combien */}
-          <div className="rounded-card border border-line bg-surface px-4 py-3">
+          <div data-tour-id="fe-variants" className="rounded-card border border-line bg-surface px-4 py-3">
             <p className="text-sm font-semibold text-ink">{t("fastEdit.variantsTitle")}</p>
             <p className="mt-0.5 text-xs leading-snug text-ink-muted">{t("fastEdit.variantsDesc")}</p>
             <div className="mt-3 inline-flex items-center gap-2">
@@ -571,7 +572,7 @@ export default function FastEditClient({ userId }: { userId: string }) {
           )}
 
           {/* c · Option : retoucher la vidéo elle-même (gratuit, sans IA) */}
-          <label className={`flex cursor-pointer items-start gap-3 rounded-card border px-4 py-3 transition ${varyRush ? "border-primary bg-primary/10" : "border-line bg-surface hover:border-line-strong"}`}>
+          <label data-tour-id="fe-rush" className={`flex cursor-pointer items-start gap-3 rounded-card border px-4 py-3 transition ${varyRush ? "border-primary bg-primary/10" : "border-line bg-surface hover:border-line-strong"}`}>
             <input type="checkbox" checked={varyRush} onChange={(e) => setVaryRush(e.target.checked)} className="mt-1 h-4 w-4 accent-primary" />
             <span>
               <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
@@ -645,9 +646,9 @@ function valuesFor(x: Tpl, typed: (slot: string) => string): Record<string, stri
 
 /* ── Petits éléments ───────────────────────────────────────────────────── */
 
-function Step({ n, title, hint, right, children }: { n: number; title: string; hint?: string; right?: React.ReactNode; children: React.ReactNode }) {
+function Step({ n, title, hint, right, tourId, children }: { n: number; title: string; hint?: string; right?: React.ReactNode; tourId?: string; children: React.ReactNode }) {
   return (
-    <Card padding="lg">
+    <Card padding="lg" data-tour-id={tourId}>
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-pill bg-primary text-xs font-bold text-white">{n}</span>

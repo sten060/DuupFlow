@@ -147,18 +147,20 @@ export default function ChatBot() {
 
   // Trois articles mis en avant sur l'accueil — les questions les plus posées.
   const raccourcis = useMemo(() => {
-    const cherche = (id: string, motif: RegExp) => {
+    const cherche = (id: string, motif: RegExp, label?: string) => {
       const m = modules.findIndex((x) => x.id === id);
       if (m < 0) return null;
       const d = modules[m].docs.findIndex((x) => motif.test(x.title));
-      return d < 0 ? null : { module: m, doc: d, title: modules[m].docs[d].title };
+      return d < 0 ? null : { module: m, doc: d, title: label ?? modules[m].docs[d].title };
     };
     return [
+      // Nouveauté : les questions fréquentes de Fast Edit en tête.
+      cherche("fast-edit", /fréquentes|faq/i, locale === "fr" ? "⚡️ Fast Edit : questions fréquentes" : "⚡️ Fast Edit: FAQ"),
       cherche("help", /./),
       cherche("help-editor", /marche|works/i),
       cherche("duplication-video", /simple/i),
     ].filter(Boolean) as { module: number; doc: number; title: string }[];
-  }, [modules]);
+  }, [modules, locale]);
 
   // Index titre + contenu, construit une seule fois par langue.
   const index = useMemo(
