@@ -78,30 +78,57 @@ export const INSTA_TEXT_STYLE = {
 } as const;
 const toFrame = (v: number) => Math.round(Math.round(v * 30) / 30 * 1000) / 1000;
 
-/** `base` = durée de la timeline où le template a été monté (rendu : doc.base).
- *  Sans `base`, on considère que la vidéo EST la timeline de montage (studio).
+/** Seuil « petit texte de fin » : un texte qui touche la fin de la timeline et
+ *  dure au plus ça (ex. « Abonne-toi » sur les 2 dernières secondes) reste COLLÉ
+ *  à la fin de chaque vidéo ; plus long, il démarre à son heure et va jusqu'au bout. */
+export const END_STICKY_SEC = 3;
+
+/** Fenêtre d'affichage d'un élément sur une vidéo de durée D.
+ *  `base` = durée de la timeline où le template a été monté (rendu : doc.base,
+ *  10 s par défaut). Sans `base` : la vidéo EST la timeline (studio) → la
+ *  fenêtre est exactement celle posée sur la timeline.
  *
- *  VIDÉO PLUS COURTE QUE LE MONTAGE : un ancrage ne doit jamais casser l'ordre
- *  d'apparition voulu. Ex. (cas réel) : texte « jusqu'à la fin », 7,4 s, monté
- *  pour apparaître à 2,6 s sur 10 s. Sur un rush de 6,6 s, « les 7,4 dernières
- *  secondes » démarrait à 0 : la révélation était visible dès la 1re image.
- *  → s'il ne tient pas, il garde son heure d'apparition du montage (coupé à la
- *  fin de la vidéo) ; si cette heure tombe après la fin, elle est ramenée à la
- *  même proportion de la vidéo. Même règle pour un « depuis le début » qui
- *  démarrerait après la fin (avant : visible une seule image). */
+ *  RÈGLE « ce que tu poses = ce que tu obtiens » (les durées des rushes ne sont
+ *  presque jamais celles du montage) :
+ *   1. un texte apparaît à l'HEURE où il est posé sur la timeline ;
+ *   2. un texte qui touche la fin de la timeline reste jusqu'à la fin de la vidéo ;
+ *   3. un PETIT texte de fin (≤ END_STICKY_SEC) reste collé à la fin ;
+ *   4. rush plus court : les textes posés tout en fin de montage sont resserrés
+ *      dans la dernière seconde utile (visibles, ordre d'apparition gardé).
+ *  Le mode (Début / Fin / Toute la vidéo) sert à poser le texte sur la timeline
+ *  de montage ; « Toute la vidéo » couvre toujours toute la vidéo.
+ *  Avant (cas réel, déc. 2026) : « les 7,4 dernières secondes » démarrait à 0 sur
+ *  un rush de 6,6 s (révélation visible d'entrée) et un texte posé jusqu'au bout
+ *  disparaissait à 10 s sur un rush plus long. */
+/** Rush plus court que le montage : jusqu'à K, l'heure du montage est gardée
+ *  telle quelle ; au-delà, resserrée jusqu'à T (départ visible ≥ 0,5 s). */
+export function squeezeKnee(dur: number): { K: number; T: number } {
+  const T = dur - Math.min(0.5, dur / 2);
+  return { K: Math.max(0, T - 1), T };
+}
+
 export function resolveWindow(a: Anchor, D: number, base?: number): [number, number] {
   const dur = Math.max(0.1, D);
   if (a.mode === "full") return [0, dur];
+  const B = base && base > 0.1 ? base : dur;
   const len = Math.max(MIN_ELEMENT_SEC, a.duration);
   const off = Math.max(0, a.offset);
-  const B = base && base > dur + 0.01 ? base : 0; // 0 = pas de repli (vidéo ≥ montage)
-  const fit = (t: number) => (t < dur - 0.5 ? t : (t * dur) / B); // heure du montage, ou sa proportion
-  let s = a.mode === "start" ? off : dur - off - len;
-  let e = s + len;
-  if (B && a.mode === "end" && s < 0) {
-    const s0 = B - off - len; // heure d'apparition sur la timeline de montage
-    if (s0 > 0) { s = fit(s0); e = Math.max(s + MIN_ELEMENT_SEC, dur - off); } // finit toujours « off » avant la fin
-  } else if (B && a.mode === "start" && off > dur - 0.5) { s = fit(off); e = s + len; }
+  // Fenêtre posée sur la timeline de montage.
+  let s0 = a.mode === "start" ? off : B - off - len;
+  let e0 = s0 + len;
+  s0 = Math.max(0, Math.min(s0, B - MIN_ELEMENT_SEC));
+  e0 = Math.max(s0 + MIN_ELEMENT_SEC, Math.min(e0, B));
+  const L = e0 - s0;
+  const toEnd = B - e0 <= 0.1; // touche la fin de la timeline
+  let s = s0, e = toEnd ? dur : e0;                                                // règles 1-2
+  if (toEnd && L <= Math.min(END_STICKY_SEC, B / 2)) { s = dur - L; e = dur; }   // règle 3
+  else if (B > dur) {
+    // Règle 4 : heures du montage gardées jusqu'à K, puis la fin du montage
+    // [K, B] est resserrée dans [K, T] (T = dernier départ encore visible).
+    // Fonction CROISSANTE : l'ordre d'apparition ne peut jamais s'inverser.
+    const { K, T } = squeezeKnee(dur);
+    if (s0 > K) { s = K + ((s0 - K) * (T - K)) / (B - K); e = toEnd ? dur : s + L; }
+  }
   s = Math.max(0, Math.min(s, dur - MIN_ELEMENT_SEC));
   e = Math.max(s + MIN_ELEMENT_SEC, Math.min(e, dur));
   // Arrondi à la frame SANS dépasser la fin de la vidéo (10,02 s → 10,000, pas 10,033).
