@@ -399,7 +399,7 @@ export default function TemplateStudio() {
   const save = async () => {
     setErr(null);
     if (!name.trim()) { setErr(t("fastEdit.ed.needName")); return; }
-    const clean = normalizeDoc(doc);
+    const clean = normalizeDoc({ ...doc, base: D }); // durée de la timeline de montage (repli des ancrages au rendu)
     if (!clean) { setErr(t("fastEdit.ed.needContent")); return; }
     setSaving(true);
     const thumb = await makeThumb();

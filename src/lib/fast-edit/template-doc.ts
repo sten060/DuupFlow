@@ -53,6 +53,9 @@ export type TemplateDoc = {
   elements: TplElement[];
   /** Vignette JPEG (data URI) générée depuis l'aperçu à l'enregistrement. */
   thumb?: string;
+  /** Durée (s) de la timeline sur laquelle le template a été monté. Absente sur
+   *  les anciens templates → DEMO_DURATION (la timeline d'exemple fait 10 s). */
+  base?: number;
 };
 
 /** Limites d'un template : 20 textes (textes + sous-titres) et 4 images max. */
@@ -75,13 +78,30 @@ export const INSTA_TEXT_STYLE = {
 } as const;
 const toFrame = (v: number) => Math.round(Math.round(v * 30) / 30 * 1000) / 1000;
 
-export function resolveWindow(a: Anchor, D: number): [number, number] {
+/** `base` = durée de la timeline où le template a été monté (rendu : doc.base).
+ *  Sans `base`, on considère que la vidéo EST la timeline de montage (studio).
+ *
+ *  VIDÉO PLUS COURTE QUE LE MONTAGE : un ancrage ne doit jamais casser l'ordre
+ *  d'apparition voulu. Ex. (cas réel) : texte « jusqu'à la fin », 7,4 s, monté
+ *  pour apparaître à 2,6 s sur 10 s. Sur un rush de 6,6 s, « les 7,4 dernières
+ *  secondes » démarrait à 0 : la révélation était visible dès la 1re image.
+ *  → s'il ne tient pas, il garde son heure d'apparition du montage (coupé à la
+ *  fin de la vidéo) ; si cette heure tombe après la fin, elle est ramenée à la
+ *  même proportion de la vidéo. Même règle pour un « depuis le début » qui
+ *  démarrerait après la fin (avant : visible une seule image). */
+export function resolveWindow(a: Anchor, D: number, base?: number): [number, number] {
   const dur = Math.max(0.1, D);
   if (a.mode === "full") return [0, dur];
   const len = Math.max(MIN_ELEMENT_SEC, a.duration);
   const off = Math.max(0, a.offset);
+  const B = base && base > dur + 0.01 ? base : 0; // 0 = pas de repli (vidéo ≥ montage)
+  const fit = (t: number) => (t < dur - 0.5 ? t : (t * dur) / B); // heure du montage, ou sa proportion
   let s = a.mode === "start" ? off : dur - off - len;
   let e = s + len;
+  if (B && a.mode === "end" && s < 0) {
+    const s0 = B - off - len; // heure d'apparition sur la timeline de montage
+    if (s0 > 0) { s = fit(s0); e = Math.max(s + MIN_ELEMENT_SEC, dur - off); } // finit toujours « off » avant la fin
+  } else if (B && a.mode === "start" && off > dur - 0.5) { s = fit(off); e = s + len; }
   s = Math.max(0, Math.min(s, dur - MIN_ELEMENT_SEC));
   e = Math.max(s + MIN_ELEMENT_SEC, Math.min(e, dur));
   // Arrondi à la frame SANS dépasser la fin de la vidéo (10,02 s → 10,000, pas 10,033).
@@ -165,7 +185,8 @@ export function normalizeDoc(raw: unknown): TemplateDoc | null {
   }
   if (!hook && !elements.length) return null;
   const thumb = typeof d.thumb === "string" && d.thumb.startsWith("data:image/jpeg;base64,") && d.thumb.length < TPL_LIMITS.thumbBytes * 1.37 ? d.thumb : undefined;
-  return { v: 2, hook, elements, ...(thumb ? { thumb } : {}) };
+  const base = typeof d.base === "number" && Number.isFinite(d.base) ? clamp(Math.round(d.base * 100) / 100, 0.5, 600) : undefined;
+  return { v: 2, hook, elements, ...(thumb ? { thumb } : {}), ...(base ? { base } : {}) };
 }
 
 export const docHas = (doc: TemplateDoc, what: "hook" | "caption" | "subtitles" | "image"): boolean =>
@@ -260,8 +281,9 @@ export function buildPlan(doc: TemplateDoc, inp: BuildInput): EditPlan {
   const overlays: SegOverlay[] = [];
   const captions: EditCaption[] = [];
 
+  const base = doc.base ?? DEMO_DURATION;
   for (const el of doc.elements) {
-    const [s, e] = resolveWindow(el.anchor, D);
+    const [s, e] = resolveWindow(el.anchor, D, base);
     if (el.kind === "text") {
       const given = Object.prototype.hasOwnProperty.call(inp.values, el.id) ? inp.values[el.id] : "";
       const text = el.variable ? (typeof given === "string" ? given : "").trim() || el.style.text : el.style.text;
