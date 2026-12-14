@@ -12,14 +12,11 @@ import { probeInfo } from "@/lib/ffmpeg-probe";
 import { deprioritize } from "@/lib/cpu-budget";
 import { acquireFfmpegProc, capFfmpegThreads } from "@/lib/ffmpeg-gate";
 import { getOutDirForCurrentUser, canDeleteOutputs } from "@/app/dashboard/utils";
-import { checkUsage, reserveUsage } from "@/lib/usage";
-import { openJob, type JobHandle } from "@/lib/job-journal";
 import { runImageOp } from "@/lib/imageProcessingLimiter";
 import { getServerT } from "@/lib/i18n/server";
 import { buildHumanMeta } from "@/lib/ai-identity";
 import { prepareCounterWatermark, resolveWatermarkOverlay, type PreparedWatermark } from "@/app/dashboard/videos/watermark";
 import { buildOverlayFilterComplex, type VideoOverlay } from "@/app/dashboard/videos/overlays";
-import { hasProFeatures } from "@/lib/plans";
 
 /* ── constants ── */
 const IMAGE_EXTS = [".jpg", ".jpeg", ".png", ".webp"];
@@ -332,77 +329,15 @@ export async function maskAiMetadata(uploads: { uploadId: string; name: string }
   const planLock = await planLockMessageForCurrentUser();
   if (planLock) return { ok: false, count: 0, files: [], error: planLock, planRequired: true };
 
-  // ── Usage check (Solo plan limits) ────────────────────────────────────────
-  const imageFiles = items.filter((u) => IMAGE_EXTS.includes(extOf(u.name)));
-  const usageCheck = await checkUsage("ai_signatures", imageFiles.length);
-
-  let effectiveImageFiles = imageFiles;
-  let isPartial = false;
-
-  // Apply partial-fulfillment / hard-block for any quota'd plan (Solo + Free).
-  // Pro is unlimited and never lands here. Free has a 0 ai_signatures quota
-  // so this branch effectively hard-blocks Free users (which is correct —
-  // the page is also gated by /dashboard/ai-detection/page.tsx server view).
-  if (!usageCheck.allowed && usageCheck.plan && !hasProFeatures(usageCheck.plan)) {
-    const remaining = usageCheck.limit - usageCheck.current;
-    if (remaining <= 0) {
-      return {
-        ok: false,
-        count: 0,
-        files: [],
-        error: usageCheck.message ?? t("errors.aiDetection.signatureLimitReached"),
-        limitReached: true,
-        current: usageCheck.current,
-        limit: usageCheck.limit,
-      };
-    }
-    // Partial: process only remaining allowed files
-    effectiveImageFiles = imageFiles.slice(0, remaining);
-    isPartial = true;
-  }
-
-  /* ── RÉSERVATION ATOMIQUE ─────────────────────────────────────────────────
-     Ce module réservait son quota À L'ENVERS des deux autres : il LISAIT le
-     compteur au début (checkUsage) et ne l'écrivait qu'à la FIN du traitement
-     (incrementUsage). Entre les deux, plusieurs dizaines de secondes pendant
-     lesquelles le compteur ne bouge pas : deux lots lancés en même temps (deux
-     onglets suffisent) passaient TOUS LES DEUX le contrôle, et un Starter à
-     80 signatures pouvait en produire bien davantage. C'est exactement la faille
-     que `consume_usage` a fermée pour les vidéos et les images (migration 055) ;
-     les signatures IA étaient restées sur l'ancien schéma.
-     On réserve donc AVANT de travailler, et on rend en fin de course ce qui n'a
-     pas été produit. */
-  let reservedImages = 0;
-  let job: JobHandle | null = null;
-  if (effectiveImageFiles.length > 0 && usageCheck.userId && !hasProFeatures(usageCheck.plan)) {
-    const reservation = await reserveUsage(usageCheck.userId, "ai_signatures", effectiveImageFiles.length);
-    if (!reservation.allowed) {
-      return {
-        ok: false,
-        count: 0,
-        files: [],
-        error: reservation.message ?? t("errors.aiDetection.signatureLimitReached"),
-        limitReached: true,
-        current: reservation.current,
-        limit: reservation.limit,
-      };
-    }
-    reservedImages = effectiveImageFiles.length;
-    // Carnet des tâches : interruption par une mise à jour → quota non livré rendu.
-    job = await openJob({
-      kind: "ai_detection",
-      userId: usageCheck.userId,
-      label: effectiveImageFiles[0]?.name ?? null,
-      quota: { type: "ai_signatures", count: reservedImages, trialCredit: reservation.trialCredit === true },
-    });
-  }
+  // Plus de quota « signatures IA » : le masquage fait partie de la
+  // duplication (décision Sten 14/12). Seul le plan gratuit reste bloqué (ci-dessus).
+  const effectiveImageFiles = items.filter((u) => IMAGE_EXTS.includes(extOf(u.name)));
 
   let dir: string;
   try {
     ({ dir } = await getOutDirForCurrentUser());
   } catch (e: any) {
     console.error("[ai-detection] getOutDirForCurrentUser failed:", e?.message);
-    await job?.settle("failed", 0); // rien produit → tout le réservé est rendu (avant : jamais rendu)
     return { ok: false, count: 0, files: [], error: `[AI-002] ${t("errors.aiDetection.userDirError")}` };
   }
   await fs.mkdir(dir, { recursive: true });
@@ -525,32 +460,6 @@ export async function maskAiMetadata(uploads: { uploadId: string; name: string }
   if (wmPrep) for (const f of wmPrep.tempFiles) await fs.unlink(f).catch(() => {});
 
   console.log(`[ai-detection] done — ${count}/${items.length} file(s) processed`);
-
-  // ── Restitution de ce qui a été réservé mais pas produit ───────────────────
-  // Le quota a été pris AVANT le traitement : ici on ne fait que rendre les
-  // unités des fichiers qui ont échoué. Le user n'est décompté que du livré.
-  const imageCount = outFiles.filter((f) => IMAGE_EXTS.some((e) => f.toLowerCase().endsWith(e))).length;
-  await job?.settle(imageCount > 0 ? "done" : "failed", imageCount).catch(console.error);
-
-  if (isPartial) {
-    const skipped = imageFiles.length - effectiveImageFiles.length;
-    return {
-      ok: true,
-      count,
-      files: outFiles,
-      limitReached: true,
-      current: usageCheck.limit,
-      limit: usageCheck.limit,
-      error: t("errors.aiDetection.partialLimit", {
-        count,
-        skipped,
-        fileS: count > 1 ? "s" : "",
-        processedS: count > 1 ? "s" : "",
-        imageS: skipped > 1 ? "s" : "",
-        cancelledS: skipped > 1 ? "s" : "",
-      }),
-    };
-  }
 
   return { ok: true, count, files: outFiles };
 }
