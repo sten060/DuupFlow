@@ -62,7 +62,7 @@ export type LaunchJob = { video: number; videoName: string; templateId: string; 
 type Row = { videoName: string; templateName: string; variant: number; jobId: string | null; status: string; variantId?: string | null; durationSec?: number | null; error?: string | null; position?: number | null };
 type Dup = { id: string; status: string; progress: number; requested: number; message?: string | null; files: { name: string; url: string }[]; doneAt?: number };
 type Batch = {
-  batchId: string; createdAt: number; status: "preparing" | "launched" | "failed" | "lost";
+  batchId: string; createdAt: number; status: "preparing" | "launched" | "failed" | "lost" | "cancelled";
   step: string; error: string | null; projectId: string | null; notes: string[];
   /** Montages demandés (pour nommer les rendus quand le ticket revient). */
   jobs: Pick<LaunchJob, "videoName" | "templateName">[];
@@ -207,6 +207,18 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
 
   // Suivi : tickets en préparation, puis rendus en cours (toutes les 3 s).
   const preparing = batches.filter((b) => b.status === "preparing");
+  /** Annuler une série EN PRÉPARATION : le serveur s'arrête à la prochaine
+   *  étape (quelques secondes), rend le quota ; le suivi du ticket voit « cancelled ». */
+  const [cancelling, setCancelling] = useState<string[]>([]);
+  const cancelBatch = async (b: Batch) => {
+    if (!window.confirm(t("fastEdit.run.confirmCancel"))) return;
+    setErr(null);
+    setCancelling((l) => [...l, b.batchId]);
+    const r = await fetch(`/api/fast-edit/render?batch=${b.batchId}`, { method: "DELETE" }).catch(() => null);
+    const body = r ? await r.json().catch(() => null) : null;
+    if (!r?.ok) { setCancelling((l) => l.filter((x) => x !== b.batchId)); setErr(body?.error ?? t("fastEdit.run.cancelErr")); return; }
+    patch(b.batchId, (x) => ({ ...x, step: t("fastEdit.run.cancelling") }));
+  };
   const runningIds = batches.flatMap((b) => b.rows.filter((r) => r.jobId && r.status === "running").map((r) => r.jobId!));
   const watching = preparing.map((b) => b.batchId).join(",") + "|" + runningIds.join(",");
   useEffect(() => {
@@ -217,6 +229,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
         if (!r) continue;
         if (r.status === "preparing") { patch(b.batchId, (x) => ({ ...x, step: r.step || x.step })); continue; }
         if (r.status === "unknown") { patch(b.batchId, (x) => ({ ...x, status: "lost", error: t("fastEdit.run.lostBatch") })); continue; }
+        if (r.status === "cancelled") { patch(b.batchId, (x) => ({ ...x, status: "cancelled", step: "", error: null })); continue; }
         if (r.status === "failed") { patch(b.batchId, (x) => ({ ...x, status: "failed", error: r.error || t("fastEdit.run.sendErr") })); continue; }
         // Lancée : les envois ont été rangés dans le projet, on les oublie.
         filesOf.current.get(b.batchId)?.forEach((f) => sentFiles.delete(f));
@@ -341,6 +354,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
                   <p className="mt-0.5 text-xs text-ink-muted">
                     {b.tokensCents ? <>{t("fastEdit.tokens.used", { tokens: formatTokens(b.tokensCents) })} · </> : null}
                     {b.status === "preparing" ? b.step
+                      : b.status === "cancelled" ? t("fastEdit.run.cancelled")
                       : b.status === "launched" ? <>{plural(t, "fastEdit.run.progress", total, { done })}{failed ? ` · ${t("fastEdit.run.failedN", { n: failed })}` : ""}</>
                       : <span className="text-danger">{b.error}</span>}
                   </p>
@@ -350,6 +364,11 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
                   {b.status === "launched" && !running && doneIds.length > 0 && !b.dup && (
                     <Button variant="secondary" onClick={() => duplicate(b)} disabled={dupSending !== null}>
                       {dupSending === b.batchId ? t("fastEdit.dup.runningShort") : plural(t, "fastEdit.dup.cta", doneIds.length)}
+                    </Button>
+                  )}
+                  {b.status === "preparing" && (
+                    <Button variant="secondary" onClick={() => cancelBatch(b)} disabled={cancelling.includes(b.batchId)}>
+                      {cancelling.includes(b.batchId) ? t("fastEdit.run.cancelling") : t("fastEdit.run.cancel")}
                     </Button>
                   )}
                   {(b.status !== "preparing" && !running && b.dup?.status !== "running") && (

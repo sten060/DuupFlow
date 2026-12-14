@@ -5,6 +5,8 @@
 //   → { batchId, renders }  TOUT DE SUITE (préparation en tâche de fond)
 // GET  /api/fast-edit/render?batch=<batchId> → { status, step, projectId, jobs, notes, error }
 // GET  /api/fast-edit/render?ids=<jobId,…>    → état de chaque montage
+// DELETE /api/fast-edit/render?batch=<batchId> → annule une série EN PRÉPARATION
+//   (s'arrête à la prochaine étape ; quota rendu, aucune vidéo comptée)
 //
 // MONTAGE EN SÉRIE : chaque case cochée (vidéo × template) = un rendu par le
 // MOTEUR de l'Éditeur IA (render.ts), le même que l'éditeur manuel et les
@@ -112,7 +114,9 @@ async function probeVideo(p: string): Promise<{ dur: number; portrait: boolean }
 // puis les rendus (GET ?ids=). Mémoire du process, comme les rendus eux-mêmes.
 type Batch = {
   id: string; storeKey: string; createdAt: number;
-  status: "preparing" | "launched" | "failed";
+  status: "preparing" | "launched" | "failed" | "cancelled";
+  /** Annulation demandée par le user : la préparation s'arrête à la prochaine étape. */
+  cancel?: boolean;
   step: string; projectId: string | null;
   jobs: { jobId: string | null; job: number; variant: number; error?: string }[];
   notes: string[]; error: string | null;
@@ -232,6 +236,8 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
 
 /** Erreur « attendue » de la préparation : son message va tel quel à l'écran. */
 class PrepError extends Error {}
+/** Annulation demandée : levée à la prochaine étape de la préparation. */
+class Cancelled extends Error {}
 
 /** Préparation + lancement d'une série, EN TÂCHE DE FOND (voir Batch). */
 async function prepareAndLaunch(o: {
@@ -245,7 +251,11 @@ async function prepareAndLaunch(o: {
   const added: string[] = [];
   let projectId: string | null = null;
   const started: RenderJob[] = [];
+  // Point d'arrêt : appelé entre chaque étape (une étape en cours — sonde,
+  // transcription, appel IA — se termine d'abord, quelques secondes au plus).
+  const stop = () => { if (batch.cancel) throw new Cancelled(); };
   try {
+    stop();
     const project = await createProject(storeKey, { origin: "fastedit" });
     projectId = project.id;
     const nVideos = files.length;
@@ -258,6 +268,7 @@ async function prepareAndLaunch(o: {
     for (let i = 0; i < nVideos; i++) {
       const p = files[i];
       if (!p) { vids.push(null); continue; } // vidéo cochée nulle part
+      stop();
       batch.step = `Préparation des vidéos (${++done} / ${nUsed})…`;
       const ext = path.extname(p).toLowerCase() || ".mp4";
       const { dur, portrait } = await probeVideo(p);
@@ -268,11 +279,13 @@ async function prepareAndLaunch(o: {
         const mmss = `${Math.floor(dur / 60)} min ${String(Math.round(dur % 60)).padStart(2, "0")}`;
         throw new PrepError(`Vidéo ${i + 1} trop longue (${mmss}) : Fast Edit monte des vidéos de ${VARIANT_MAX_SEC} s maximum. Coupe-la puis réessaie.`);
       }
+      stop();
       let words: Word[] | null = null;
       if (needWords.has(i) && isDeepgramAvailable()) {
         const tr = await transcribeViaDeepgram(p).catch(() => null);
         words = tr?.words?.map((w) => ({ text: w.text, startSec: w.startSec, endSec: w.endSec })) ?? null;
       }
+      stop();
       const name = typeof names[i] === "string" ? String(names[i]).slice(0, 200) : `video-${i + 1}${ext}`;
       const mat = await addMaterial(storeKey, project.id, { srcPath: p, ext, name, kind: "video", desc: "", analysis: null, status: "ready" });
       if (!mat) throw new PrepError("Copie de la vidéo impossible.");
@@ -285,6 +298,7 @@ async function prepareAndLaunch(o: {
     // ── Images des templates (logos, stickers) → matières image ──
     const imageMats = new Map<string, Record<string, string>>();
     for (const [tid, doc] of docs) {
+      stop();
       const map: Record<string, string> = {};
       for (const el of doc.elements) {
         if (el.kind !== "image") continue;
@@ -327,6 +341,7 @@ async function prepareAndLaunch(o: {
         const vi = jobs.find((j) => j.templateId === tid)?.video ?? -1;
         const frame = !variantAi ? undefined : vi >= 0 && files[vi] ? await grabFrameJpeg(ffmpegBinPath(), files[vi]!, (vids[vi]?.dur ?? 1) / 2).catch(() => null) : null;
         for (const [k, values] of groups) {
+          stop();
           // Plus de tokens (ni offerts, ni solde) : pas d'appel IA, la série part quand même.
           const allowAi = !noTokens && (await biller.allowance().catch(() => null))?.canSend !== false;
           const r = await resolveSheets({ userId, storeKey, templateId: tid, doc, count: nVariants, captions: varyCaption ? values : undefined, allowAi, seed: batch.id, ...(first || frame === undefined ? {} : { frame }) });
@@ -350,6 +365,7 @@ async function prepareAndLaunch(o: {
       await biller.flush().catch(() => {});
     }
 
+    stop();
     // ── Tous les plans d'abord (une erreur ici ne laisse aucun rendu lancé),
     // puis un rendu par case cochée ET par variante. ──
     batch.step = "Lancement des montages…";
@@ -380,6 +396,7 @@ async function prepareAndLaunch(o: {
         plans.push({ ji, k, plan, templateId: j.base ? null : j.templateId });
       }
     }
+    stop(); // dernier point d'arrêt : la boucle ci-dessous lance tout d'un coup (synchrone)
     const tplOf = new Map<RenderJob, string>(); // montage → template perso / public
     const out: Batch["jobs"] = [];
     for (const { ji, k, plan, templateId } of plans) {
@@ -406,17 +423,18 @@ async function prepareAndLaunch(o: {
     // X fois » des templates suit la même règle (seuls les montages LIVRÉS).
     void settleWhenDone(started, ledger, userId, storeKey, tplOf);
   } catch (e) {
-    batch.status = "failed";
+    const cancelled = e instanceof Cancelled;
+    batch.status = cancelled ? "cancelled" : "failed";
     batch.step = "";
-    batch.error = e instanceof PrepError ? e.message : "Le lancement a échoué : réessaie.";
-    if (!(e instanceof PrepError)) console.error("[fast-edit/render] préparation", e);
+    batch.error = cancelled ? null : e instanceof PrepError ? e.message : "Le lancement a échoué : réessaie.";
+    if (!cancelled && !(e instanceof PrepError)) console.error("[fast-edit/render] préparation", e);
     if (started.length) {
       // Des rendus sont partis malgré tout : ils seront facturés à la livraison.
       void settleWhenDone(started, ledger, userId, storeKey, new Map());
     } else {
       // Échec avant le 1er rendu : rien n'est facturé, rien ne reste sur le disque
       // (les envois, eux, restent : l'utilisateur peut relancer sans tout renvoyer).
-      await ledger.settle("failed", 0, "lancement Fast Edit interrompu").catch(() => {});
+      await ledger.settle("failed", 0, cancelled ? "série Fast Edit annulée par le user" : "lancement Fast Edit interrompu").catch(() => {});
       if (projectId) for (const id of added) await removeMaterial(storeKey, projectId, id).catch(() => {});
     }
   } finally {
@@ -447,6 +465,18 @@ async function settleWhenDone(started: RenderJob[], ledger: Awaited<ReturnType<t
   } catch (e) {
     await ledger.settle("failed", 0, (e as Error)?.message).catch(() => {});
   }
+}
+
+export async function DELETE(req: NextRequest) {
+  const g = await fastEditGate(); // pas le contrôle de plan : annuler reste toujours possible
+  if (g.error) return g.error;
+  const { storeKey } = await editorScopeForUser(g.user!.id, req);
+  const b = BATCHES.get(req.nextUrl.searchParams.get("batch") ?? "");
+  if (!b || b.storeKey !== storeKey) return NextResponse.json({ error: await feT("Série introuvable.") }, { status: 404 });
+  if (b.status !== "preparing") return NextResponse.json({ status: b.status }); // déjà lancée / finie : rien à annuler ici
+  b.cancel = true;
+  b.step = "Annulation…";
+  return NextResponse.json({ status: "cancelling" });
 }
 
 export async function GET(req: NextRequest) {

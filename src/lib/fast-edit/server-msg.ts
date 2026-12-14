@@ -42,6 +42,8 @@ const EN: Record<string, string> = {
   "Quota atteint.": "Quota reached.",
   "Préparation des vidéos…": "Preparing the videos…",
   "Création des variantes…": "Creating the variants…",
+  "Annulation…": "Cancelling…",
+  "Série introuvable.": "Series not found.",
   "Lancement des montages…": "Starting the edits…",
   "Copie de la vidéo impossible.": "Couldn't copy the video.",
   "Le lancement a échoué : réessaie.": "The launch failed: try again.",
