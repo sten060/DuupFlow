@@ -303,6 +303,13 @@ export async function removeMaterial(userId: string, projectId: string, material
 }
 
 /** Supprime une variante (fichier mp4 + entrée). */
+/** Fichier d'une variante + ses conversions de qualité Fast Edit (.q720/.q2160,
+ *  voir lib/fast-edit/export-quality) : supprimés ensemble. */
+async function unlinkVariantFiles(dir: string, storedName: string): Promise<void> {
+  const base = storedName.replace(/\.mp4$/i, "");
+  for (const n of [storedName, `${base}.q720.mp4`, `${base}.q2160.mp4`]) await fs.unlink(path.join(dir, n)).catch(() => {});
+}
+
 export async function removeVariant(userId: string, projectId: string, variantId: string): Promise<boolean> {
   return withLock(userId, projectId, async () => {
     const p = await getProject(userId, projectId);
@@ -310,7 +317,7 @@ export async function removeVariant(userId: string, projectId: string, variantId
     const idx = p.variants.findIndex((x) => x.id === variantId);
     if (idx < 0) return false;
     const [v] = p.variants.splice(idx, 1);
-    await fs.unlink(path.join(projectDir(userId, projectId), "variants", v.storedName)).catch(() => {});
+    await unlinkVariantFiles(path.join(projectDir(userId, projectId), "variants"), v.storedName);
     await write(userId, p);
     return true;
   });
@@ -344,7 +351,7 @@ export async function cleanupOldVariants(maxAgeMs: number): Promise<number> {
         let cnt = 0;
         for (const v of p.variants) {
           if (now - v.createdAt > maxAgeMs) {
-            await fs.unlink(path.join(projectDir(ue.name, pe.name), "variants", v.storedName)).catch(() => {});
+            await unlinkVariantFiles(path.join(projectDir(ue.name, pe.name), "variants"), v.storedName);
             cnt++;
           } else keep.push(v);
         }

@@ -1,7 +1,7 @@
 // 🤖 Rôle IA : voir src/lib/ai-registry.ts → fast-edit.art-director, fast-edit.captions, transcription (page admin /admin/ia).
 // POST /api/fast-edit/render  (JSON)
 //   { uploads: [uploadId…], names, variants, varyCaption, variantAi, varyRush,
-//     quality: 720|1080|2160, aiMask, sound: { upload, mode: "mix"|"replace", volume },
+//     videoOpts: [{ aiMask, sound: { upload, mode: "mix"|"replace", volume } } | null] (par vidéo),
 //     jobs: [{ video, templateId, base, values, label }] }
 //   → { batchId, renders }  TOUT DE SUITE (préparation en tâche de fond)
 // GET  /api/fast-edit/render?batch=<batchId> → { status, step, projectId, jobs, notes, error }
@@ -43,7 +43,7 @@ import { probeInfo, parseDuration } from "@/lib/ffmpeg-probe";
 import { FAST_EDIT_TEMPLATES, FAST_EDIT_LIMITS } from "@/lib/fast-edit/templates";
 import { getUsableTemplate, recordUses } from "@/lib/fast-edit/store";
 import { buildPlan, type TemplateDoc, type Word } from "@/lib/fast-edit/template-doc";
-import type { EditAudioTrack, EditExport } from "@/lib/ai-editor/plan-types";
+import type { EditAudioTrack } from "@/lib/ai-editor/plan-types";
 import { VARIANT_MAX_SEC } from "@/lib/ai-editor/render";
 import { applySheet, styledElements, MAX_VARIANTS } from "@/lib/fast-edit/variants";
 import { resolveSheets, type ResolvedSheets } from "@/lib/fast-edit/variant-store";
@@ -97,21 +97,24 @@ function parseJobs(raw: unknown): JobIn[] | string {
   return out;
 }
 
-/** Son ajouté à toutes les vidéos d'une série (musique, voix off…). */
+/** Son ajouté à UNE vidéo (musique, voix off…) — réglage ⚙ de la vidéo. */
 type SoundIn = { upload: string; mode: "mix" | "replace"; volume: number };
+/** Réglages PAR VIDÉO (engrenage de la grille « Montage en série »). */
+type VideoOpt = { aiMask: boolean; sound: SoundIn | null };
 function parseSound(raw: unknown): SoundIn | null {
   const o = raw as { upload?: unknown; mode?: unknown; volume?: unknown } | null;
   if (!o || typeof o.upload !== "string" || !o.upload) return null;
   const vol = Number(o.volume);
   return { upload: o.upload, mode: o.mode === "replace" ? "replace" : "mix", volume: Number.isFinite(vol) ? Math.max(0.05, Math.min(1.5, vol)) : 0.6 };
 }
-/** Réglages de sortie : qualité (petit côté) + anti-détection IA. */
-function parseExport(raw: { quality?: unknown; aiMask?: unknown }): EditExport | undefined {
-  const q = Number(raw.quality);
-  const shortEdge = q === 720 || q === 2160 ? q : 1080;
-  const aiMask = raw.aiMask === true;
-  // 1080p sans anti-IA = la sortie normale du moteur : aucune passe en plus.
-  return shortEdge === 1080 && !aiMask ? undefined : { shortEdge, ...(aiMask ? { aiMask } : {}) };
+function parseVideoOpts(raw: unknown): (VideoOpt | null)[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, FAST_EDIT_LIMITS.videos).map((o) => {
+    if (!o || typeof o !== "object") return null;
+    const r = o as { aiMask?: unknown; sound?: unknown };
+    const v: VideoOpt = { aiMask: r.aiMask === true, sound: parseSound(r.sound) };
+    return v.aiMask || v.sound ? v : null;
+  });
 }
 
 /** Durée + orientation d'un rush (rotation iPhone comprise) — sonde partagée
@@ -198,8 +201,7 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
   // « Varier aussi la vidéo » : zoom/recadrage, coupe, volume, luminosité au hasard.
   const varyRush = (raw as { varyRush?: unknown }).varyRush === true;
   const rushOpts = sanitizeRushOptions((raw as { rushOpts?: unknown }).rushOpts);
-  const exportOpts = parseExport(raw as { quality?: unknown; aiMask?: unknown });
-  const soundIn = parseSound((raw as { sound?: unknown }).sound);
+  const videoOpts = parseVideoOpts((raw as { videoOpts?: unknown }).videoOpts);
   if (jobs.length * nVariants > MAX_RENDERS) {
     return NextResponse.json({ error: await feT(`${MAX_RENDERS} vidéos maximum par lancement (${jobs.length} montages × ${nVariants} variantes = ${jobs.length * nVariants}) : baisse les variantes ou décoche des cases.`) }, { status: 400 });
   }
@@ -237,14 +239,20 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
     return NextResponse.json({ error: await feT(`Vidéo ${missing[0] + 1} introuvable sur le serveur : elle va être renvoyée.`), code: "UPLOAD_MISSING", missing }, { status: 410 });
   }
   const names = Array.isArray((raw as { names?: unknown }).names) ? (raw as { names: unknown[] }).names : [];
-  // Son ajouté : envoyé comme un rush (même tuyau d'envoi). Perdu → le
-  // navigateur le renvoie (code dédié), comme une vidéo.
-  let sound: (SoundIn & { path: string }) | null = null;
-  if (soundIn) {
-    const abs = await resolveUpload(storeKey, soundIn.upload);
-    if (!abs) return NextResponse.json({ error: await feT("Le son ajouté est introuvable sur le serveur : il va être renvoyé."), code: "SOUND_MISSING" }, { status: 410 });
-    sound = { ...soundIn, path: abs };
+  // Sons ajoutés (par vidéo) : envoyés comme les rushes (même tuyau). Perdu →
+  // le navigateur renvoie CE son (code dédié), comme une vidéo.
+  const sounds = new Map<number, SoundIn & { path: string }>();
+  const missingSounds: number[] = [];
+  for (const [i, o] of videoOpts.entries()) {
+    if (!o?.sound || !usedVideos.has(i)) continue;
+    const abs = await resolveUpload(storeKey, o.sound.upload);
+    if (!abs) missingSounds.push(i);
+    else sounds.set(i, { ...o.sound, path: abs });
   }
+  if (missingSounds.length) {
+    return NextResponse.json({ error: await feT("Le son ajouté est introuvable sur le serveur : il va être renvoyé."), code: "SOUND_MISSING", missing: missingSounds }, { status: 410 });
+  }
+  const aiMaskVideos = new Set(videoOpts.flatMap((o, i) => (o?.aiMask ? [i] : [])));
 
   // ── QUOTA : 1 vidéo produite = 1 vidéo (même compteur que la duplication et
   // l'Éditeur IA ; Pro = illimité). RÉSERVÉ avant de produire ; chaque rendu
@@ -259,7 +267,7 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
     status: "preparing", step: "Préparation des vidéos…", projectId: null, jobs: [], notes: [], error: null, tokensCents: 0,
   };
   BATCHES.set(batch.id, batch);
-  void prepareAndLaunch({ batch, userId: user.id, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, varyRush, rushOpts, ledger, payerId, plan, exportOpts, sound });
+  void prepareAndLaunch({ batch, userId: user.id, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, varyRush, rushOpts, ledger, payerId, plan, sounds, aiMaskVideos });
   return NextResponse.json({ batchId: batch.id, renders: nRenders });
 }
 
@@ -273,9 +281,9 @@ async function prepareAndLaunch(o: {
   batch: Batch; userId: string; storeKey: string; jobs: JobIn[]; docs: Map<string, TemplateDoc>;
   files: string[]; names: unknown[]; nVariants: number; varyCaption: boolean; variantAi: boolean; varyRush: boolean; rushOpts: RushOptions; ledger: Awaited<ReturnType<typeof openJob>>;
   payerId: string; plan: string | null; variantsOf: Map<string, number>;
-  exportOpts: EditExport | undefined; sound: (SoundIn & { path: string }) | null;
+  sounds: Map<number, SoundIn & { path: string }>; aiMaskVideos: Set<number>;
 }) {
-  const { batch, userId, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, varyRush, rushOpts, ledger, payerId, plan, exportOpts, sound } = o;
+  const { batch, userId, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, varyRush, rushOpts, ledger, payerId, plan, sounds, aiMaskVideos } = o;
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "duup_fe_"));
   // Matières déjà copiées : supprimées si le lancement échoue en route.
   const added: string[] = [];
@@ -325,24 +333,31 @@ async function prepareAndLaunch(o: {
       vids.push({ materialId: mat.id, dur, portrait, words, frames });
     }
 
-    // ── Son ajouté → UNE matière audio, posée sur tous les montages ──
-    let soundTrack: EditAudioTrack | null = null;
-    if (sound) {
+    // ── Sons ajoutés → une matière audio par fichier (le même son choisi pour
+    // plusieurs vidéos n'est copié qu'une fois), posée sur les montages de SA vidéo ──
+    const soundTracks = new Map<number, EditAudioTrack>();
+    const soundMats = new Map<string, string>(); // chemin d'envoi → matière
+    for (const [vi, sound] of sounds) {
       stop();
       batch.step = "Préparation du son…";
-      const { stderr } = await probeInfo(sound.path, ffmpegBinPath(), "fast-edit").catch(() => ({ stderr: "" }));
-      if (!/Audio:/.test(stderr) || !(parseDuration(stderr) > 0.2)) throw new PrepError("Le son ajouté est illisible : essaie un MP3 ou un M4A.");
-      const ext = path.extname(sound.path).toLowerCase() || ".mp3";
-      const mat = await addMaterial(storeKey, project.id, { srcPath: sound.path, ext, name: `son${ext}`, kind: "audio", desc: "", analysis: null, status: "ready" });
-      if (!mat) throw new PrepError("Copie du son impossible.");
-      added.push(mat.id);
+      let matId = soundMats.get(sound.path);
+      if (!matId) {
+        const { stderr } = await probeInfo(sound.path, ffmpegBinPath(), "fast-edit").catch(() => ({ stderr: "" }));
+        if (!/Audio:/.test(stderr) || !(parseDuration(stderr) > 0.2)) throw new PrepError(`Le son ajouté à la vidéo ${vi + 1} est illisible : essaie un MP3 ou un M4A.`);
+        const ext = path.extname(sound.path).toLowerCase() || ".mp3";
+        const mat = await addMaterial(storeKey, project.id, { srcPath: sound.path, ext, name: `son${ext}`, kind: "audio", desc: "", analysis: null, status: "ready" });
+        if (!mat) throw new PrepError("Copie du son impossible.");
+        added.push(mat.id);
+        matId = mat.id;
+        soundMats.set(sound.path, matId);
+      }
       // Par-dessus : mélangé au son de la vidéo, au volume choisi (pas de baisse
       // automatique : un bruit de fond constant la déclenchait en continu et la
       // musique devenait inaudible). Remplacer : le son d'origine est coupé
       // tant que le son ajouté joue.
-      soundTrack = sound.mode === "replace"
-        ? { materialId: mat.id, mode: "replace", volume: Math.max(0.3, sound.volume), role: "music", fadeOut: 0.5 }
-        : { materialId: mat.id, mode: "mix", volume: sound.volume, role: "music", fadeOut: 0.5 };
+      soundTracks.set(vi, sound.mode === "replace"
+        ? { materialId: matId, mode: "replace", volume: Math.max(0.3, sound.volume), role: "music", fadeOut: 0.5 }
+        : { materialId: matId, mode: "mix", volume: sound.volume, role: "music", fadeOut: 0.5 });
     }
 
     // ── Images des templates (logos, stickers) → matières image ──
@@ -442,8 +457,11 @@ async function prepareAndLaunch(o: {
           ...(varyRush ? { rush: randomRush(v.dur, nth, rushOpts) } : {}),
           label: (j.label || undefined) && (nv > 1 ? `${j.label} · V${k + 1}` : j.label),
         });
+        const soundTrack = soundTracks.get(j.video);
         if (soundTrack) plan.audioTracks = [...(plan.audioTracks ?? []), soundTrack];
-        if (exportOpts) plan.export = exportOpts;
+        // Anti-détection IA : passe de finition du moteur (sortie 1080p ; la
+        // qualité, elle, se choisit au téléchargement).
+        if (aiMaskVideos.has(j.video)) plan.export = { aiMask: true };
         fixed += ensureLegible(plan, v.frames).length;
         plans.push({ ji, k, plan, templateId: j.base ? null : j.templateId });
       }
@@ -494,7 +512,7 @@ async function prepareAndLaunch(o: {
     if (started.length) {
       // Les rushes sont dans le projet : les envois d'origine ne servent plus.
       for (const f of files) await fs.rm(f, { force: true }).catch(() => {});
-      if (sound) await fs.rm(sound.path, { force: true }).catch(() => {});
+      for (const snd of sounds.values()) await fs.rm(snd.path, { force: true }).catch(() => {});
     }
   }
 }

@@ -29,7 +29,8 @@ import { TemplateCardPreview } from "./TemplateCardPreview";
 import { RenderPanel, type LaunchJob } from "./RenderPanel";
 import InfoTooltip from "@/app/dashboard/components/InfoTooltip";
 import { RushSettingsModal } from "./RushSettingsModal";
-import { ExportSettings, EXPORT_DEFAULTS, sanitizeExport, type ExportOpts } from "./ExportSettings";
+import { VideoSettingsModal, VID_OPTS_DEFAULT, vidOptsActive, type VidOpts } from "./VideoSettingsModal";
+import { FeIcon } from "./icons";
 import { RUSH_DEFAULTS, sanitizeRushOptions, type RushOptions } from "@/lib/fast-edit/rush";
 import { plural } from "./plural";
 import { styledElements } from "@/lib/fast-edit/variants";
@@ -61,8 +62,6 @@ type Saved = {
   vals: Record<string, Record<string, string>>;
   perVid: Record<string, Record<string, Record<string, string>>>;
   perVidOn: string[]; variants: number; varyCaption: boolean; variantMode?: "ai" | "classic"; varyRush?: boolean; rushOpts?: RushOptions; videoKeys: string[];
-  /** Qualité, mode/volume du son, anti-IA (le fichier son, lui, n'est pas gardé). */
-  exportOpts?: ExportOpts;
 };
 function readSaved(): Saved | null {
   try { const s = JSON.parse(localStorage.getItem(scopedKey(STORE_KEY)) ?? "null"); return s && Array.isArray(s.tplIds) ? s as Saved : null; } catch { return null; }
@@ -89,10 +88,10 @@ export default function FastEditClient({ userId, launched = false }: { userId: s
   const [varyRush, setVaryRush] = useState(false);
   const [rushOpts, setRushOpts] = useState<RushOptions>(RUSH_DEFAULTS);
   const [rushSettingsOpen, setRushSettingsOpen] = useState(false);
-  // Étape « Export » : qualité, son ajouté, anti-détection IA.
-  const [exportOpts, setExportOpts] = useState<ExportOpts>(EXPORT_DEFAULTS);
-  const [sound, setSound] = useState<File | null>(null);
-  const [soundErr, setSoundErr] = useState<string | null>(null);
+  // Réglages PAR VIDÉO (engrenage de la grille) : son ajouté + anti-détection IA.
+  // Pas gardés d'une visite à l'autre : les vidéos, elles non plus.
+  const [vidOpts, setVidOpts] = useState<Record<string, VidOpts>>({});
+  const [vsetFor, setVsetFor] = useState<string | null>(null);
   // Solde de tokens : sans tokens, seul le mode classique est possible.
   const [noTokens, setNoTokens] = useState(false);
   useEffect(() => {
@@ -259,7 +258,6 @@ export default function FastEditClient({ userId, launched = false }: { userId: s
       if (s.variantMode === "classic" || s.variantMode === "ai") setVariantMode(s.variantMode);
       setVaryRush(!!s.varyRush);
       if (s.rushOpts) setRushOpts(sanitizeRushOptions(s.rushOpts));
-      if (s.exportOpts) setExportOpts(sanitizeExport(s.exportOpts));
       (s.cells ?? []).forEach((k) => restoredKeys.current.add(k.split("::")[0]));
       if (s.videoKeys?.length) setRestoredNote(true);
     }
@@ -269,10 +267,10 @@ export default function FastEditClient({ userId, launched = false }: { userId: s
     if (!hydrated) return;
     const timer = setTimeout(() => writeSaved({
       tplIds, chosen: Object.fromEntries(tplIds.filter((id) => chosen[id]).map((id) => [id, chosen[id]])),
-      cells: Array.from(cells), vals, perVid, perVidOn, variants, varyCaption, variantMode, varyRush, rushOpts, exportOpts, videoKeys: videos.map((v) => v.key),
+      cells: Array.from(cells), vals, perVid, perVidOn, variants, varyCaption, variantMode, varyRush, rushOpts, videoKeys: videos.map((v) => v.key),
     }), 300);
     return () => clearTimeout(timer);
-  }, [hydrated, tplIds, chosen, cells, vals, perVid, perVidOn, variants, varyCaption, variantMode, varyRush, rushOpts, exportOpts, videos]);
+  }, [hydrated, tplIds, chosen, cells, vals, perVid, perVidOn, variants, varyCaption, variantMode, varyRush, rushOpts, videos]);
 
   useEffect(() => {
     const fresh = videos.filter((v) => !known.current.has(v.key));
@@ -459,11 +457,20 @@ export default function FastEditClient({ userId, launched = false }: { userId: s
                   return (
                     <tr key={v.key} className="border-t border-line">
                       <td className="sticky left-0 z-10 bg-surface px-3 py-2">
-                        <button type="button" onClick={() => setMany(keys, !all)} title={t("fastEdit.toggleRow")}
-                          className={`flex max-w-56 items-center gap-2 text-left hover:text-primary ${unchecked.includes(v) ? "text-warning" : "text-ink"}`}>
-                          <span className="text-xs font-semibold tabular-nums text-ink-muted">{i + 1}</span>
-                          <span className="truncate text-xs">{v.file.name}</span>
-                        </button>
+                        <div className="flex max-w-64 items-center gap-2">
+                          <button type="button" onClick={() => setMany(keys, !all)} title={t("fastEdit.toggleRow")}
+                            className={`flex min-w-0 flex-1 items-center gap-2 text-left hover:text-primary ${unchecked.includes(v) ? "text-warning" : "text-ink"}`}>
+                            <span className="text-xs font-semibold tabular-nums text-ink-muted">{i + 1}</span>
+                            <span className="truncate text-xs">{v.file.name}</span>
+                          </button>
+                          {/* Réglages de la vidéo : son ajouté, anti-détection IA */}
+                          {vidOpts[v.key]?.sound && <span className="text-primary" title={t("fastEdit.vset.hasSound")}><FeIcon name="music" className="h-3.5 w-3.5" /></span>}
+                          {vidOpts[v.key]?.aiMask && <span className="text-primary" title={t("fastEdit.vset.hasAi")}><FeIcon name="shield" className="h-3.5 w-3.5" /></span>}
+                          <button type="button" onClick={() => setVsetFor(v.key)} title={t("fastEdit.vset.open")} aria-label={`${t("fastEdit.vset.open")} — ${v.file.name}`}
+                            className={`grid h-7 w-7 shrink-0 place-items-center rounded-pill border transition ${vidOptsActive(vidOpts[v.key]) ? "border-primary bg-primary/10 text-primary" : "border-line bg-subtle text-ink-muted hover:border-primary hover:text-primary"}`}>
+                            <FeIcon name="gear" className="h-4 w-4" />
+                          </button>
+                        </div>
                       </td>
                       {templates.map((x) => {
                         const k = cellKey(v.key, x.id);
@@ -600,8 +607,8 @@ export default function FastEditClient({ userId, launched = false }: { userId: s
                 {/* ⚙️ : régler / désactiver chaque effet */}
                 <button type="button" title={t("fastEdit.rush.set.open")} aria-label={t("fastEdit.rush.set.open")}
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); setRushSettingsOpen(true); }}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-pill border border-line-strong bg-subtle text-xs text-ink-muted transition hover:border-primary hover:text-primary">
-                  ⚙️
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-pill border border-line bg-subtle text-ink-muted transition hover:border-primary hover:text-primary">
+                  <FeIcon name="gear" className="h-4 w-4" />
                 </button>
               </span>
               <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{t("fastEdit.rush.desc")}</span>
@@ -623,24 +630,28 @@ export default function FastEditClient({ userId, launched = false }: { userId: s
         </div>
       </Step>
 
-      {/* 5 · Export : qualité, son, anti-détection IA. */}
-      <Step n={5} title={t("fastEdit.s5Title")} hint={t("fastEdit.s5Hint")}>
-        <ExportSettings value={exportOpts} onChange={setExportOpts} sound={sound}
-          onSound={(f, e) => { setSoundErr(e ?? null); if (f || !e) setSound(f); }} />
-        {soundErr && <p className="mt-2 text-xs font-medium text-danger">{soundErr}</p>}
-      </Step>
+      {vsetFor && videos.some((v) => v.key === vsetFor) && (
+        <VideoSettingsModal
+          videoName={videos.find((v) => v.key === vsetFor)!.file.name}
+          value={vidOpts[vsetFor] ?? VID_OPTS_DEFAULT}
+          multi={videos.length > 1}
+          onSave={(o) => setVidOpts((m) => ({ ...m, [vsetFor]: o }))}
+          onSaveAll={(o) => setVidOpts(Object.fromEntries(videos.map((v) => [v.key, o])))}
+          onClose={() => setVsetFor(null)}
+        />
+      )}
 
       {/* Barre d'action + rendu du montage en série */}
       <RenderPanel
-        edits={edits} outputs={outputs} variants={variants} varyCaption={varyCaption && !varyDisabled} variantAi={aiVariants} varyRush={varyRush} rushOpts={rushOpts} exportOpts={exportOpts} sound={sound} blocked={unchecked.length ? plural(t, "fastEdit.unchecked", unchecked.length, { names: unchecked.map((v) => v.file.name).join(", ") }) : missingCaption ? t("fastEdit.run.blocked") : null}
-        buildJobs={(): { files: File[]; jobs: LaunchJob[] } => {
+        edits={edits} outputs={outputs} variants={variants} varyCaption={varyCaption && !varyDisabled} variantAi={aiVariants} varyRush={varyRush} rushOpts={rushOpts} blocked={unchecked.length ? plural(t, "fastEdit.unchecked", unchecked.length, { names: unchecked.map((v) => v.file.name).join(", ") }) : missingCaption ? t("fastEdit.run.blocked") : null}
+        buildJobs={(): { files: File[]; jobs: LaunchJob[]; opts: (VidOpts | null)[] } => {
           const used = videos.filter((v) => templates.some((x) => cells.has(cellKey(v.key, x.id))));
           const jobs: LaunchJob[] = [];
           used.forEach((v, vi) => templates.forEach((x) => {
             if (!cells.has(cellKey(v.key, x.id))) return;
             jobs.push({ video: vi, videoName: v.file.name, templateId: x.id, templateName: x.name, base: x.source === "base", values: valuesFor(x, (slot) => textFor(x, v.key, slot)), textual: styledElements(x.doc).length > 0 });
           }));
-          return { files: used.map((v) => v.file), jobs };
+          return { files: used.map((v) => v.file), jobs, opts: used.map((v) => (vidOptsActive(vidOpts[v.key]) ? vidOpts[v.key] : null)) };
         }}
       />
     </div>

@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getProject, projectPaths } from "@/lib/ai-editor/store";
 import { cleanFileName, neutralVideoName } from "@/lib/ai-editor/file-name";
 import { editorScopeForUser } from "@/lib/ai-editor/scope";
+import { parseQuality, qualityStoredName } from "@/lib/fast-edit/export-quality";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,8 @@ export async function GET(req: NextRequest) {
   if (!project) return NextResponse.json({ error: "Projet introuvable." }, { status: 404 });
 
   const vd = projectPaths(sk, projectId).variantsDir;
+  // Fast Edit : qualité choisie au téléchargement (voir /api/fast-edit/export).
+  const q = project.origin === "fastedit" ? parseQuality(req.nextUrl.searchParams.get("q")) : 1080;
   const wanted = new Set(ids);
   // On garde l'ordre des variantes du projet, on filtre sur les ids demandés.
   const picked = project.variants.filter((v) => wanted.has(v.id));
@@ -38,7 +41,7 @@ export async function GET(req: NextRequest) {
   const used = new Set<string>();
   let added = 0;
   for (const v of picked) {
-    const fp = path.join(vd, v.storedName);
+    const fp = path.join(vd, qualityStoredName(v.storedName, q));
     if (!fp.startsWith(vd)) continue; // garde path-traversal
     if (!fsSync.existsSync(fp)) continue; // fichier expiré/absent → on saute
     // Nom lisible (le même que la galerie — règle partagée) + unique dans l'archive.

@@ -3536,8 +3536,6 @@
     "missingCaption": "Some captions are missing (orange cells): write them under the style (step 2), or video by video just above.",
     "s4Title": "Variants",
     "s4Hint": "How many versions of each edit?",
-    "s5Title": "Export",
-    "s5Hint": "Quality, sound and protection of the produced videos.",
     "variantsTitle": "Make variants",
     "variantsDesc": "The same template in several versions (colors, backgrounds, sizes), to post on several accounts without duplicates.",
     "rush": {
@@ -3845,22 +3843,13 @@
       "manyTitle": "{n} new templates",
       "manyBody": "New styles in the public library"
     },
-    "export": {
-      "qualityTitle": "Export quality",
-      "qualityDesc": "Like CapCut: even if your original video is less sharp, it comes out in the quality you pick.",
-      "recommended": "Recommended",
-      "q": {
-        "720": "720p",
-        "1080": "1080p",
-        "4k": "4K"
-      },
-      "qDesc": {
-        "720": "Lighter, quick to upload.",
-        "1080": "The social media standard.",
-        "4k": "Very sharp, heavier files and longer rendering."
-      },
+    "vset": {
+      "open": "Video settings",
+      "title": "Video settings",
+      "hasSound": "Sound added",
+      "hasAi": "AI detection removed",
       "soundTitle": "Add a sound",
-      "soundDesc": "A song or sound added to every video of the series (MP3, M4A, WAV · 50 MB max).",
+      "soundDesc": "A song or sound added to every edit of this video (MP3, M4A, WAV · 50 MB max).",
       "soundPick": "Choose a sound",
       "soundChange": "Change",
       "soundRemove": "Remove",
@@ -3877,8 +3866,18 @@
       "volume": "Added sound volume",
       "aiTitle": "Remove AI detection",
       "aiDesc": "Erases metadata (software or AI traces) and adds an invisible counter-watermark that makes every video unique down to the pixel. Doesn't remove a robust watermark like SynthID.",
-      "names": "Downloaded files get a random name (e.g. IMG_20261214_4F9A1C2E.mp4), like in duplication.",
+      "applyAll": "Apply to all videos",
+      "cancel": "Cancel",
+      "save": "Save",
       "uploadingSound": "Uploading the sound… {pct}%"
+    },
+    "dl": {
+      "quality": "Quality",
+      "hint720": "Lighter, quick to upload",
+      "hint1080": "The social media standard",
+      "hint2160": "Very sharp, heavier files (converted before downloading)",
+      "converting": "Converting to {q}… {done} / {total} video(s). The download starts by itself at the end.",
+      "err": "The conversion failed: try again."
     }
   },
   "editorKit": {

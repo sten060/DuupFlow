@@ -16,11 +16,23 @@ import { scopedKey } from "./storage-scope";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "@/lib/i18n/context";
-import { Badge, Button, Card, buttonClasses } from "@/components/ui";
+import { Badge, Button, Card } from "@/components/ui";
 import { usePlanGate } from "../components/PlanGate";
 import { FAST_EDIT_LIMITS, fastEditTokenEstimateCents } from "@/lib/fast-edit/templates";
 import { formatTokens } from "@/lib/tokens";
 import { plural } from "./plural";
+import { FeIcon } from "./icons";
+
+/** Qualité choisie AU TÉLÉCHARGEMENT (comme CapCut) : 1080p = le rendu tel
+ *  quel ; 720p / 4K = converti à la demande par /api/fast-edit/export. */
+type Quality = 720 | 1080 | 2160;
+const QUALITIES: { q: Quality; label: string }[] = [{ q: 720, label: "720p" }, { q: 1080, label: "1080p" }, { q: 2160, label: "4K" }];
+/** Déclenche le téléchargement d'une URL (même origine : le nom vient du serveur). */
+function triggerDownload(url: string) {
+  const a = document.createElement("a");
+  a.href = url; a.download = ""; a.rel = "noopener";
+  document.body.appendChild(a); a.click(); a.remove();
+}
 
 /** Envoie UN rush au serveur PAR MORCEAUX (8 Mo) : la mémoire du serveur
  *  ne dépend jamais du poids de la vidéo. Rejette avec le message du serveur. */
@@ -98,12 +110,12 @@ function videoDuration(file: File): Promise<number> {
   });
 }
 
-export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, varyRush, rushOpts, exportOpts, sound, blocked, buildJobs }: {
+export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, varyRush, rushOpts, blocked, buildJobs }: {
   edits: number; outputs: number; variants: number; varyCaption: boolean; variantAi: boolean; varyRush: boolean; rushOpts: import("@/lib/fast-edit/rush").RushOptions;
-  exportOpts: import("./ExportSettings").ExportOpts; sound: File | null;
   /** Raison qui empêche de lancer (affichée telle quelle), ou null. */
   blocked: string | null;
-  buildJobs: () => { files: File[]; jobs: LaunchJob[] };
+  /** opts = réglages ⚙ de chaque vidéo (son ajouté, anti-IA), alignés sur files. */
+  buildJobs: () => { files: File[]; jobs: LaunchJob[]; opts: (import("./VideoSettingsModal").VidOpts | null)[] };
 }) {
   const { t, locale } = useTranslation();
   const planGate = usePlanGate();
@@ -115,6 +127,40 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
   /** Vidéos cochées, par série (ids de variantes) — comme le duplicateur. */
   const [sel, setSel] = useState<Record<string, string[]>>({});
   const [deleting, setDeleting] = useState<string | null>(null);
+  // Qualité de téléchargement par série, et conversion en cours (720p / 4K).
+  const [quality, setQuality] = useState<Record<string, Quality>>({});
+  const [converting, setConverting] = useState<{ batchId: string; q: Quality; done: number; total: number } | null>(null);
+  const [dlErr, setDlErr] = useState<Record<string, string>>({});
+  /** Télécharge 1 vidéo (one) ou une archive (zip) dans la qualité choisie :
+   *  1080p part tout de suite ; 720p / 4K est d'abord converti (progression). */
+  const downloadIn = async (b: Batch, ids: string[], kind: "one" | "zip") => {
+    if (!b.projectId || !ids.length || converting) return;
+    const q = quality[b.batchId] ?? 1080;
+    const url = kind === "one"
+      ? `/api/ai-editor/variant?projectId=${b.projectId}&id=${ids[0]}&dl=1&q=${q}`
+      : `/api/ai-editor/variant/zip?projectId=${b.projectId}&ids=${ids.join(",")}&q=${q}`;
+    setDlErr((m) => ({ ...m, [b.batchId]: "" }));
+    if (q === 1080) return triggerDownload(url);
+    setConverting({ batchId: b.batchId, q, done: 0, total: ids.length });
+    try {
+      const r = await fetch("/api/fast-edit/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: b.projectId, ids, quality: q }) }).catch(() => null);
+      const body = r ? await r.json().catch(() => null) : null;
+      if (!r?.ok || !body?.id) throw new Error(body?.error || t("fastEdit.dl.err"));
+      for (;;) {
+        await new Promise((res) => setTimeout(res, 1500));
+        const st = await fetch(`/api/fast-edit/export?id=${body.id}`).then((x) => x.json()).catch(() => null);
+        if (!st || st.status === "unknown") throw new Error(t("fastEdit.dl.err"));
+        setConverting({ batchId: b.batchId, q, done: st.done ?? 0, total: st.total ?? ids.length });
+        if (st.status === "failed") throw new Error(st.error || t("fastEdit.dl.err"));
+        if (st.status === "done") break;
+      }
+      triggerDownload(url);
+    } catch (e) {
+      setDlErr((m) => ({ ...m, [b.batchId]: (e as Error).message || t("fastEdit.dl.err") }));
+    } finally {
+      setConverting(null);
+    }
+  };
   const [tick, setTick] = useState(0);
   const resultsRef = useRef<HTMLDivElement>(null);
   /** Fichiers de chaque série (pour oublier leurs envois une fois utilisés). */
@@ -146,7 +192,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
 
   const launch = async () => {
     setErr(null);
-    const { files, jobs } = buildJobs();
+    const { files, jobs, opts } = buildJobs();
     if (!jobs.length) return;
     // Plan gratuit : fenêtre « ce module nécessite un plan » AVANT tout envoi.
     if (!planGate.guard("ai_editor")) return;
@@ -164,7 +210,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
     //    on renvoie SEULEMENT celui-là et on relance, une fois.
     for (let round = 0; round < 2; round++) {
       const uploads: string[] = [];
-      let soundId: string | null = null;
+      const soundIds: (string | null)[] = [];
       try {
         for (let i = 0; i < files.length; i++) {
           const f = files[i];
@@ -176,14 +222,18 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
           }
           uploads.push(id);
         }
-        // Son ajouté : même tuyau d'envoi que les rushes (gardé en cache aussi).
-        if (sound) {
-          soundId = sentFiles.get(sound) ?? null;
-          if (!soundId) {
-            setSending(t("fastEdit.export.uploadingSound", { pct: 0 }));
-            soundId = await uploadOne(sound, (pct) => setSending(t("fastEdit.export.uploadingSound", { pct })));
-            sentFiles.set(sound, soundId);
+        // Sons ajoutés (réglage ⚙ par vidéo) : même tuyau d'envoi que les rushes,
+        // gardés en cache aussi (le même son sur 10 vidéos part une seule fois).
+        for (const o of opts) {
+          const snd = o?.sound;
+          if (!snd) { soundIds.push(null); continue; }
+          let sid = sentFiles.get(snd);
+          if (!sid) {
+            setSending(t("fastEdit.vset.uploadingSound", { pct: 0 }));
+            sid = await uploadOne(snd, (pct) => setSending(t("fastEdit.vset.uploadingSound", { pct })));
+            sentFiles.set(snd, sid);
           }
+          soundIds.push(sid);
         }
       } catch (e) {
         setSending(null);
@@ -195,8 +245,10 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           uploads, names: files.map((f) => f.name), variants, varyCaption, variantAi, varyRush, rushOpts,
-          quality: exportOpts.quality, aiMask: exportOpts.aiMask,
-          sound: soundId ? { upload: soundId, mode: exportOpts.soundMode, volume: exportOpts.soundVolume / 100 } : null,
+          videoOpts: opts.map((o, i) => (o ? {
+            aiMask: o.aiMask,
+            sound: soundIds[i] ? { upload: soundIds[i], mode: o.soundMode, volume: o.soundVolume / 100 } : null,
+          } : null)),
           jobs: jobs.map((j) => ({ video: j.video, templateId: j.templateId, base: j.base, values: j.values, label: `${j.templateName} · ${j.videoName.replace(/\.[a-z0-9]+$/i, "")}` })),
         }),
       }).catch(() => null);
@@ -205,13 +257,13 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
         for (const i of (body.missing ?? []) as number[]) if (files[i]) sentFiles.delete(files[i]);
         continue;
       }
-      if (r?.status === 410 && body?.code === "SOUND_MISSING" && round === 0 && sound) {
-        sentFiles.delete(sound);
+      if (r?.status === 410 && body?.code === "SOUND_MISSING" && round === 0) {
+        for (const i of (body.missing ?? []) as number[]) { const snd = opts[i]?.sound; if (snd) sentFiles.delete(snd); }
         continue;
       }
       setSending(null);
       if (!r?.ok || !body?.batchId) { setErr(body?.error ?? t("fastEdit.run.sendErr")); return; }
-      filesOf.current.set(body.batchId, sound ? [...files, sound] : files);
+      filesOf.current.set(body.batchId, [...files, ...opts.flatMap((o) => (o?.sound ? [o.sound] : []))]);
       const b: Batch = {
         batchId: body.batchId, createdAt: Date.now(), status: "preparing", step: t("fastEdit.run.launching"),
         error: null, projectId: null, notes: [], jobs: jobs.map((j) => ({ videoName: j.videoName, templateName: j.templateName })), rows: [], dup: null,
@@ -361,7 +413,8 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
           const allIds = doneIds.map((r) => r.variantId!);
           const picked = (sel[b.batchId] ?? []).filter((id) => allIds.includes(id));
           const allPicked = allIds.length > 0 && picked.length === allIds.length;
-          const zip = (ids: string[]) => `/api/ai-editor/variant/zip?projectId=${b.projectId}&ids=${ids.join(",")}`;
+          const q = quality[b.batchId] ?? 1080;
+          const conv = converting?.batchId === b.batchId ? converting : null;
           const toggle = (id: string) => setSel((m) => { const cur = m[b.batchId] ?? []; return { ...m, [b.batchId]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] }; });
           return (
             <Card key={b.batchId} padding="lg">
@@ -408,16 +461,41 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
                   </label>
                   {picked.length > 0 && (
                     <>
-                      <a href={zip(picked)} className={buttonClasses({ variant: "secondary" })}>{t("fastEdit.run.downloadSel", { n: picked.length })}</a>
+                      <Button variant="secondary" onClick={() => void downloadIn(b, picked, "zip")} disabled={!!converting}>{t("fastEdit.run.downloadSel", { n: picked.length })}</Button>
                       <Button variant="danger" onClick={() => void removeVariants(b, picked)} disabled={deleting !== null || b.dup?.status === "running"}>
                         {deleting === b.batchId ? t("fastEdit.run.deleting") : t("fastEdit.run.deleteSel", { n: picked.length })}
                       </Button>
                     </>
                   )}
                   <span className="flex-1" />
-                  <a href={zip(allIds)} className={buttonClasses({ variant: "secondary" })}>{plural(t, "fastEdit.run.downloadAll", allIds.length)}</a>
+                  {/* Qualité du téléchargement (comme l'export CapCut) */}
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium text-ink-muted">{t("fastEdit.dl.quality")}</span>
+                    <div className="inline-flex rounded-control border border-line bg-surface p-0.5" role="radiogroup" aria-label={t("fastEdit.dl.quality")}>
+                      {QUALITIES.map((o) => (
+                        <button key={o.q} type="button" role="radio" aria-checked={q === o.q} disabled={!!converting}
+                          onClick={() => setQuality((m) => ({ ...m, [b.batchId]: o.q }))}
+                          title={t(`fastEdit.dl.hint${o.q}`)}
+                          className={`rounded-field px-2.5 py-1 text-xs font-semibold transition ${q === o.q ? "bg-primary text-white" : "text-ink-muted hover:text-ink"}`}>
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <Button variant="secondary" onClick={() => void downloadIn(b, allIds, "zip")} disabled={!!converting}>
+                    <span className="flex items-center gap-2"><FeIcon name="download" />{plural(t, "fastEdit.run.downloadAll", allIds.length)}</span>
+                  </Button>
                 </div>
               )}
+              {conv && (
+                <div className="mb-3 rounded-control border border-line bg-subtle px-3 py-2">
+                  <p className="text-xs font-medium text-ink">{t("fastEdit.dl.converting", { q: conv.q === 2160 ? "4K" : `${conv.q}p`, done: conv.done, total: conv.total })}</p>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-pill bg-surface">
+                    <div className="h-full rounded-pill bg-primary transition-all" style={{ width: `${Math.max(4, (conv.done / Math.max(1, conv.total)) * 100)}%` }} />
+                  </div>
+                </div>
+              )}
+              {dlErr[b.batchId] && <p className="mb-3 text-xs font-medium text-danger">{dlErr[b.batchId]}</p>}
 
               {b.rows.length > 0 && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -443,7 +521,10 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
                         <p className="truncate text-xs font-semibold text-ink">{r.templateName}{b.rows.some((x) => x.variant > 1) ? ` · V${r.variant}` : ""}</p>
                         <p className="truncate text-xs text-ink-muted">{r.videoName}{r.durationSec ? ` · ${r.durationSec.toFixed(1)} s` : ""}</p>
                         {r.status === "done" && r.variantId && (
-                          <a href={url(r, true)} className="block rounded-field border border-line px-2 py-1 text-center text-xs font-medium text-ink-muted hover:text-ink">{t("fastEdit.run.download")}</a>
+                          <button type="button" onClick={() => void downloadIn(b, [r.variantId!], "one")} disabled={!!converting}
+                            className="block w-full rounded-field border border-line px-2 py-1 text-center text-xs font-medium text-ink-muted hover:text-ink disabled:opacity-60">
+                            {t("fastEdit.run.download")}{q !== 1080 ? ` · ${q === 2160 ? "4K" : `${q}p`}` : ""}
+                          </button>
                         )}
                       </div>
                     </div>

@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getProject, projectPaths, removeVariant } from "@/lib/ai-editor/store";
 import { cleanFileName, neutralVideoName } from "@/lib/ai-editor/file-name";
 import { editorScopeForUser } from "@/lib/ai-editor/scope";
+import { parseQuality, qualityStoredName } from "@/lib/fast-edit/export-quality";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,10 @@ export async function GET(req: NextRequest) {
   const variant = project?.variants.find((v) => v.id === id);
   if (!variant) return NextResponse.json({ error: "Variante introuvable." }, { status: 404 });
 
-  const filePath = path.join(projectPaths(sk, projectId).variantsDir, variant.storedName);
+  // Fast Edit : qualité choisie au téléchargement (?q=720|2160), préparée par
+  // /api/fast-edit/export. 1080 (ou absent) = le rendu d'origine.
+  const q = project!.origin === "fastedit" ? parseQuality(req.nextUrl.searchParams.get("q")) : 1080;
+  const filePath = path.join(projectPaths(sk, projectId).variantsDir, qualityStoredName(variant.storedName, q));
   // Garde-fou path-traversal : storedName vient du store (rid()+".mp4"), mais on
   // vérifie que le chemin résolu reste bien dans le dossier variants.
   if (!filePath.startsWith(projectPaths(sk, projectId).variantsDir)) {

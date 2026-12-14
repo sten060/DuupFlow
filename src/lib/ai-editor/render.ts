@@ -2602,16 +2602,9 @@ async function finishExport(
     // sinon « Lavc… » dans le flux audio lui-même). Sinon : copié tel quel.
     ...(aiMask ? ["-c:a", "aac", "-b:a", "192k"] : ["-c:a", "copy"]), "-movflags", "+faststart",
   );
-  if (aiMask) {
-    args.push(
-      "-map_metadata", "-1", "-map_chapters", "-1",
-      "-fflags", "+bitexact", "-flags:v", "+bitexact", "-flags:a", "+bitexact",
-      "-metadata:s:v:0", "encoder=H.264", "-metadata:s:v:0", "vendor_id=",
-      // x264 écrit sa version et ses réglages dans le flux (message SEI de
-      // type 5, « x264 - core … ») : retiré, il signait l'outil d'encodage.
-      "-bsf:v", "filter_units=remove_types=6",
-    );
-  }
+  // x264 écrit sa version et ses réglages dans le flux (SEI « x264 - core … ») :
+  // retiré avec le reste des signatures (voir cleanOutputArgs).
+  if (aiMask) args.push(...cleanOutputArgs());
   const tmpOut = path.join(o.dir, "export_final.mp4");
   args.push(tmpOut);
   const t0 = Date.now();
@@ -2624,6 +2617,47 @@ async function finishExport(
   await fs.rename(tmpOut, outPath).catch(async () => { await fs.copyFile(tmpOut, outPath); });
   console.log(`[ai-editor/render] finition ${tw}×${th}${aiMask ? " + anti-IA" : ""} en ${((Date.now() - t0) / 1000).toFixed(1)}s`);
   return null;
+}
+
+/** Arguments « sans signature » communs (anti-détection IA et exports) :
+ *  métadonnées effacées, aucune trace « Lavf/Lavc », SEI x264 retiré. */
+function cleanOutputArgs(): string[] {
+  return [
+    "-map_metadata", "-1", "-map_chapters", "-1",
+    "-fflags", "+bitexact", "-flags:v", "+bitexact", "-flags:a", "+bitexact",
+    "-metadata:s:v:0", "encoder=H.264", "-metadata:s:v:0", "vendor_id=",
+    "-bsf:v", "filter_units=remove_types=6",
+  ];
+}
+
+/** Export d'une vidéo FINIE dans une autre qualité (choix au téléchargement,
+ *  comme CapCut) : petit côté → 720 / 1080 / 2160 (lanczos), étiquettes de
+ *  couleur conservées, fichier « sans signature ». Passe par le budget CPU
+ *  commun (voie encode). Renvoie une erreur lisible, ou null si c'est bon. */
+export async function exportVideoAt(src: string, dest: string, shortEdge: number, signal?: AbortSignal): Promise<string | null> {
+  const edge = EXPORT_SHORT_EDGES.includes(shortEdge as 720) ? shortEdge : 1080;
+  const color = await probeColor(src).catch(() => null);
+  const big = edge > 1080;
+  const tmp = `${dest}.part.mp4`;
+  const args = [
+    "-y", "-hide_banner", "-loglevel", "error", "-i", src,
+    "-map", "0:v:0", "-map", "0:a?",
+    // Petit côté = edge, l'autre suit le format (dimension paire).
+    "-vf", `scale='if(lte(iw,ih),${edge},-2)':'if(lte(iw,ih),-2,${edge})':flags=lanczos,format=yuv420p`,
+    "-c:v", "libx264", "-preset", big ? "superfast" : "veryfast", "-crf", big ? "20" : "19", "-pix_fmt", "yuv420p", ...colorTagArgs(color),
+    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
+    ...cleanOutputArgs(),
+    tmp,
+  ];
+  await acquireHeavySlot("encode", signal);
+  try {
+    const r = await runFFmpeg(ffThreaded(args), big ? 15 * 60_000 : 8 * 60_000, 64_000, signal).catch((e) => ({ code: 1, stderr: String((e as Error)?.message ?? e) }));
+    if (r.code !== 0) { await fs.rm(tmp, { force: true }).catch(() => {}); return `Conversion ${edge}p échouée : ${ffCause(r.stderr)}`; }
+    await fs.rename(tmp, dest);
+    return null;
+  } finally {
+    releaseHeavySlot("encode");
+  }
 }
 
 /* ── COULEUR DE LA SOURCE (HDR iPhone) ───────────────────────────────────────
