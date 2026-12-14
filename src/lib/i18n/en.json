@@ -3547,7 +3547,7 @@
         "cut": "✂️ The start or end is trimmed by less than half a second.",
         "sound": "🔊 The sound a bit louder or a bit quieter.",
         "light": "☀️ The picture a bit brighter or a bit darker.",
-        "mirror": "🪞 Every other version is flipped like a mirror (your text stays the right way round)."
+        "mirror": "🪞 Every other produced video is flipped like a mirror, even with several templates on the same video (your text stays the right way round)."
       },
       "infoEnd": "Result: every video is different, without it showing. Adjust each effect with ⚙️.",
       "set": {
@@ -3556,7 +3556,7 @@
         "lead": "Pick the effects and their limit. Each version draws at random within these limits.",
         "zoom": "Zoom + reframe",
         "mirror": "Mirror effect",
-        "mirrorDesc": "Every other version. Untick it if your video already has text in it.",
+        "mirrorDesc": "Every other produced video. Untick it if your video already has text in it.",
         "cut": "Trim start / end",
         "sound": "Volume",
         "light": "Brightness",

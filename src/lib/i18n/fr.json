@@ -3547,7 +3547,7 @@
         "cut": "✂️ Le début ou la fin est coupé de moins d'une demi-seconde.",
         "sound": "🔊 Le son un peu plus fort ou un peu moins fort.",
         "light": "☀️ L'image un peu plus claire ou un peu plus sombre.",
-        "mirror": "🪞 Une version sur deux est inversée comme dans un miroir (ton texte, lui, reste à l'endroit)."
+        "mirror": "🪞 Une vidéo produite sur deux est inversée comme dans un miroir, même avec plusieurs templates sur la même vidéo (ton texte, lui, reste à l'endroit)."
       },
       "infoEnd": "Résultat : chaque vidéo est différente des autres, sans que ça se voie. Règle chaque effet avec ⚙️.",
       "set": {
@@ -3556,7 +3556,7 @@
         "lead": "Choisis les effets et leur limite. Chaque version tire au hasard dans ces limites.",
         "zoom": "Zoom + recadrage",
         "mirror": "Effet miroir",
-        "mirrorDesc": "1 version sur 2. À décocher si ta vidéo contient déjà du texte.",
+        "mirrorDesc": "1 vidéo produite sur 2. À décocher si ta vidéo contient déjà du texte.",
         "cut": "Couper début / fin",
         "sound": "Volume",
         "light": "Luminosité",

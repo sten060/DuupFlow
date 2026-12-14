@@ -8,9 +8,9 @@
 //   · début et/ou fin coupés (0,1 à 0,4 s chacun, jamais plus de 10 % de la vidéo) ;
 //   · volume ± 4 à 10 % ;
 //   · luminosité ± 1 à 4 % ;
-//   · effet MIROIR (image inversée gauche/droite) sur 1 version sur 2 :
-//     V2, V4, V6… (Sten 12/12). Le texte du template, posé après, n'est
-//     jamais inversé.
+//   · effet MIROIR (image inversée gauche/droite) sur 1 montage sur 2 d'une
+//     même vidéo, tous templates et variantes confondus (Sten 12/12, 14/12).
+//     Le texte du template, posé après, n'est jamais inversé.
 
 export type RushTweak = {
   scale: number;
@@ -59,7 +59,8 @@ const between = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 const signed = (lo: number, hi: number) => (Math.random() < 0.5 ? -1 : 1) * between(lo, hi);
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
-/** `index` = n° de la version (0 = V1) : miroir sur 1 version sur 2. */
+/** `index` = n° du montage pour CETTE vidéo (0 = 1er, templates × variantes
+ *  confondus) : miroir sur 1 sur 2 (2e, 4e, 6e…). */
 export function randomRush(durationSec: number, index = 0, opts: RushOptions = RUSH_DEFAULTS): RushTweak {
   const dir = RUSH_DIRECTIONS[Math.floor(Math.random() * RUSH_DIRECTIONS.length)];
   const zoom = opts.zoom && opts.zoomMax > 0;

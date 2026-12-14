@@ -355,19 +355,25 @@ async function prepareAndLaunch(o: {
     batch.step = "Lancement des montages…";
     const plans: { ji: number; k: number; plan: ReturnType<typeof buildPlan>; templateId: string | null }[] = [];
     let fixed = 0;
+    // Miroir 1 montage sur 2 PAR VIDÉO : compté sur tous les montages d'une même
+    // vidéo (templates × variantes), pas seulement sur ses variantes — avec
+    // plusieurs templates en 1 variante, aucun n'était inversé (Sten 14/12).
+    const nthOfVideo = new Map<number, number>();
     for (const [ji, j] of jobs.entries()) {
       const v = vids[j.video]!;
       const base = docs.get(j.templateId)!;
       const sheets = sheetsOf.get(`${j.templateId}::${varyCaption ? valuesKey(j.values) : ""}`)?.sheets ?? [];
       const nv = variantsOf.get(j.templateId) ?? 1;
       for (let k = 0; k < nv; k++) {
+        const nth = nthOfVideo.get(j.video) ?? 0;
+        nthOfVideo.set(j.video, nth + 1);
         const sheet = k > 0 ? sheets[k - 1] : undefined;
         const doc = sheet ? applySheet(base, sheet) : base;
         const values = sheet?.captions ? { ...j.values, ...sheet.captions } : j.values;
         const plan = buildPlan(doc, {
           materialId: v.materialId, durationSec: v.dur, portrait: v.portrait, words: v.words,
           imageMaterials: imageMats.get(j.templateId) ?? {}, values,
-          ...(varyRush ? { rush: randomRush(v.dur, k, rushOpts) } : {}),
+          ...(varyRush ? { rush: randomRush(v.dur, nth, rushOpts) } : {}),
           label: (j.label || undefined) && (nv > 1 ? `${j.label} · V${k + 1}` : j.label),
         });
         fixed += ensureLegible(plan, v.frames).length;
