@@ -1609,13 +1609,13 @@ async function callToolScoped(userId: string, storeKey: string, name: string, ar
 const CREATOR_PROP = {
   type: "string",
   description:
-    "Nom exact du créateur / de la créatrice sur lequel travailler. Obligatoire si le compte en gère plusieurs (voir list_creators) ; garde le même pour toute la conversation.",
+    "Nom exact du créateur / de la créatrice sur lequel travailler (voir list_creators) ; garde le même pour toute la conversation. Propriétaire du compte : sans creator (ou creator « admin »), tu travailles dans la VUE ADMIN (tous les créateurs), son espace par défaut. Les autres membres doivent passer un de leurs créateurs.",
 } as const;
 
 const LIST_CREATORS_TOOL = {
   name: "list_creators",
   description:
-    "Liste les créateurs (workspaces DuupFlow) auxquels tu as accès, avec leur brief. À appeler en premier si le user gère plusieurs créateurs, pour savoir lequel passer en argument creator.",
+    "Liste les créateurs (workspaces DuupFlow) auxquels tu as accès, avec leur brief, et — pour le propriétaire — la vue admin (tous les créateurs). À appeler en premier si le user gère plusieurs créateurs, pour savoir lequel passer en argument creator.",
   inputSchema: { type: "object", properties: {}, additionalProperties: false },
 };
 
@@ -1647,6 +1647,7 @@ const SAVE_BRIEF_TOOL = {
 /** Consignes générales données à Claude à la connexion MCP (initialize). */
 export const MCP_INSTRUCTIONS =
   "DuupFlow Éditeur IA. Si le compte gère plusieurs créateurs (workspaces), appelle d'abord list_creators, demande au user pour lequel il travaille, puis passe ce nom en argument creator à chaque outil (garde-le pour toute la conversation). " +
+  "Le propriétaire du compte peut aussi travailler dans la VUE ADMIN (tous les créateurs) : c'est le cas par défaut quand il ne passe pas de creator, ou avec creator « admin ». " +
   "Le BRIEF du créateur (style de captions, ton, langue, hooks, choses à éviter) arrive en tête de get_reference et list_material : applique-le à chaque variante sans que le user ait à le répéter. " +
   "Quand le user donne une consigne DURABLE pour un créateur (« retiens que… », « à partir de maintenant… »), enregistre-la avec save_creator_brief pour qu'elle serve à toute l'équipe. " +
   "Tu as aussi le DUPLICATEUR : duplicate_videos (ticket, suivi avec get_duplication) et duplicate_images, avec tous les réglages de DuupFlow ; puis send_duplicates_to_editor envoie les copies en matière pour en faire des variantes. " +
@@ -1687,7 +1688,12 @@ export async function callTool(userId: string, name: string, args?: Record<strin
     const { getWorkspaceContext } = await import("@/lib/workspaces");
     const ctx = await getWorkspaceContext(userId);
     if (!ctx.enabled) return { content: [{ type: "text", text: "Ce compte n'utilise pas de créateurs : appelle les outils sans argument creator." }] };
-    if (ctx.workspaces.length === 0) return { content: [{ type: "text", text: "Aucun créateur ne t'est assigné. Demande au propriétaire du compte de t'en assigner un." }], isError: true };
+    const owner = ctx.role === "owner";
+    const adminLine = owner ? "• « admin » — VUE ADMIN (tous les créateurs) : ton espace par défaut, sans brief. Utilisée quand tu ne passes pas de creator.\n" : "";
+    if (ctx.workspaces.length === 0) {
+      if (owner) return { content: [{ type: "text", text: `ESPACES ACCESSIBLES :\n${adminLine}(aucun créateur pour l'instant)` }] };
+      return { content: [{ type: "text", text: "Aucun créateur ne t'est assigné. Demande au propriétaire du compte de t'en assigner un." }], isError: true };
+    }
     const { listBriefImages } = await import("@/lib/brief-images");
     const parts = await Promise.all(ctx.workspaces.map(async (w) => {
       const b = await workspaceBrief(w.id);
@@ -1696,7 +1702,7 @@ export async function callTool(userId: string, name: string, args?: Record<strin
       const extras = [n ? `${n} image(s) de référence` : "", nv ? `${nv} vidéo(s) qui marchent analysée(s)` : ""].filter(Boolean).join(", ");
       return `• « ${w.name} »${extras ? ` (${extras} — get_creator_brief pour les voir)` : ""}\n  Brief : ${b ? b.replace(/\n/g, "\n  ") : "(aucun)"}`;
     }));
-    return { content: [{ type: "text", text: `CRÉATEURS ACCESSIBLES (${ctx.workspaces.length}) — passe le nom exact en argument creator :\n${parts.join("\n")}` }] };
+    return { content: [{ type: "text", text: `CRÉATEURS ACCESSIBLES (${ctx.workspaces.length}) — passe le nom exact en argument creator :\n${adminLine}${parts.join("\n")}` }] };
   }
 
   const resolved = await editorScopeForMcp(userId, creator);

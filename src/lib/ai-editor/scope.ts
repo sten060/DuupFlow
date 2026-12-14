@@ -131,10 +131,18 @@ export async function editorScopeForUser(userId: string, req?: Request | null): 
   };
 }
 
+/** Valeurs de `creator` qui désignent la VUE ADMIN côté MCP (propriétaire). */
+export function isMcpAdminCreator(v: string): boolean {
+  const s = v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " ");
+  return ["admin", "vue admin", "tous les createurs", "tous", "all", "all creators", "admin view"].includes(s);
+}
+
 /**
  * Scope du serveur MCP (le Claude du user). Pas d'état « actif » caché : le
  * créateur est choisi EXPLICITEMENT (argument `creator`, nom ou id) dès que
- * l'utilisateur en a plusieurs. Les droits sont relus à chaque appel → un
+ * l'utilisateur en a plusieurs. Le PROPRIÉTAIRE a en plus la VUE ADMIN
+ * (« tous les créateurs », son espace par défaut dans l'app) : c'est elle qui
+ * sert quand il ne passe pas de creator — comme à l'écran. Les droits sont relus à chaque appel → un
  * créateur ajouté ou retiré par le propriétaire est pris en compte tout de suite.
  */
 export async function editorScopeForMcp(
@@ -143,6 +151,17 @@ export async function editorScopeForMcp(
 ): Promise<{ ok: true; scope: EditorScope } | { ok: false; text: string }> {
   const ctx = await getWorkspaceContext(userId);
   if (!ctx.enabled) return { ok: true, scope: { storeKey: userId, workspace: null, brief: "", ctx } };
+
+  const wantedRaw = typeof creator === "string" ? creator.trim() : "";
+  const owner = ctx.role === "owner";
+  // Un créateur qui s'appelle VRAIMENT « Admin » ou « Tous » garde la priorité.
+  const namedLikeAlias = !!wantedRaw && ctx.workspaces.some((w) => w.id === wantedRaw || w.name.trim().toLowerCase() === wantedRaw.toLowerCase());
+  if (owner && (!wantedRaw || (isMcpAdminCreator(wantedRaw) && !namedLikeAlias))) {
+    return { ok: true, scope: { storeKey: adminStoreKey(ctx.ownerId), workspace: null, brief: "", ctx } };
+  }
+  if (!owner && wantedRaw && isMcpAdminCreator(wantedRaw) && !namedLikeAlias) {
+    return { ok: false, text: "La vue admin (tous les créateurs) est réservée au propriétaire du compte. Choisis un de tes créateurs (list_creators)." };
+  }
 
   const list = ctx.workspaces;
   if (list.length === 0) {
@@ -157,7 +176,7 @@ export async function editorScopeForMcp(
     if (!ws) {
       return {
         ok: false,
-        text: `Créateur « ${wanted} » introuvable ou non accessible. Créateurs accessibles : ${list.map((w) => `« ${w.name} »`).join(", ")}. Demande au user lequel utiliser, puis rappelle l'outil avec creator.`,
+        text: `Créateur « ${wanted} » introuvable ou non accessible. Créateurs accessibles : ${list.map((w) => `« ${w.name} »`).join(", ")}${owner ? `, ou « admin » (vue admin, tous les créateurs)` : ""}. Demande au user lequel utiliser, puis rappelle l'outil avec creator.`,
       };
     }
   } else if (list.length === 1) {
