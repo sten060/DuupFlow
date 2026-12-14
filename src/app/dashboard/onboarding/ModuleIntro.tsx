@@ -84,9 +84,10 @@ const INTROS: Intro[] = [
     accent: "primary",
     ecrans: [
       { cle: "vid1", puces: 3, ctaKey: "onb.intro.ok" },
-      // ⚠️ Deux modes seulement. Le mode IA auto n'est pas présenté ici : le
-      // découvrir avant d'avoir dupliqué une seule vidéo noie l'essentiel.
-      { cle: "vid2", blocs: ["simple", "adv"], ctaKey: "onb.intro.go" },
+      // Les deux cartes de la page, dans le même ordre : IA puis manuelle. Le
+      // mode avancé (bandeau fin en bas de page) n'est cité que dans le texte.
+      // Beta IA fermée → on retombe sur manuelle + avancé.
+      { cle: "vid2", blocs: process.env.NEXT_PUBLIC_AI_AUTO_BETA === "1" ? ["ai", "simple"] : ["simple", "adv"], ctaKey: "onb.intro.go" },
     ],
   },
   {

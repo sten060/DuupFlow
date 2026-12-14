@@ -1210,7 +1210,9 @@
     "videos": {
       "title": "Duplication Vidéos",
       "subtitle": "Choisis ton mode de travail.",
-      "simpleTitle": "Mode Simple",
+      "simpleTitle": "Duplication manuelle",
+      "advancedLink": "Besoin de régler chaque filtre toi-même ?",
+      "advancedLinkCta": "Duplication avancée →",
       "simpleDesc": "Rapide et efficace, idéal pour dupliquer en masse sans configuration.",
       "simpleStart": "Commencer",
       "advancedTitle": "Mode Avancé",
@@ -1220,7 +1222,7 @@
       "aiSeePlans": "Voir les plans →",
       "aiDesc": "Dépose une vidéo, choisis le nombre de copies : l'IA l'analyse et fabrique des copies uniques, prêtes à poster.",
       "aiSoon": "Bientôt disponible",
-      "aiStart": "Essayer la beta",
+      "aiStart": "Commencer",
       "aiSoonBadge": "Bientôt",
       "aiSoonCta": "Disponible bientôt",
       "aiSoonDesc": "Cette feature est en cours de construction — elle arrive très vite. En attendant, les modes Simple et Avancé sont là.",
@@ -1459,7 +1461,7 @@
       "finished": "Terminé ✔"
     },
     "videosSimple": {
-      "title": "Duplication Vidéos, Simple",
+      "title": "Duplication Vidéos, manuelle",
       "back": "Retour",
       "copiesLabel": "Nombre de copies",
       "packsTitle": "Packs",
@@ -2209,12 +2211,12 @@
         "tagline": "Supprime les métadonnées IA de tes fichiers."
       },
       "videosSimple": {
-        "name": "Vidéos — mode Simple",
+        "name": "Vidéos — duplication manuelle",
         "tagline": "Duplication, captions, sous-titres et templates."
       },
       "videosAi": {
         "name": "Duplication IA",
-        "tagline": "Des copies toutes différentes, en 1 clic (beta)."
+        "tagline": "Des copies toutes différentes, en 1 clic."
       }
     },
     "coach": {
@@ -2229,10 +2231,12 @@
         "s4b": "Clique ici, on s'occupe du reste."
       },
       "videos": {
-        "s1t": "Deux façons de dupliquer",
-        "s1b": "Simple va à l'essentiel et reste rapide. Avancé te donne le contrôle total. Choisis selon ton besoin.",
-        "s2t": "Nouveau : la Duplication IA",
-        "s2b": "Dépose une vidéo, l'IA la regarde et fabrique des copies toutes différentes : caption réécrite, sous-titres, cadrage. En beta."
+        "s1t": "Le plus simple : la Duplication IA",
+        "s1b": "Dépose une vidéo, choisis le nombre de copies : l'IA la regarde et fabrique des copies toutes différentes (caption réécrite, sous-titres, cadrage).",
+        "s2t": "La duplication manuelle",
+        "s2b": "Tu gardes la main : tu choisis une intensité, des packs de filtres, et tu lances. Rapide, sans IA.",
+        "s3t": "Besoin de tout régler toi-même ?",
+        "s3b": "La duplication avancée te donne le contrôle total, filtre par filtre, avec tes templates."
       },
       "videosSimple": {
         "s1t": "Dépose ta vidéo",
@@ -2329,8 +2333,8 @@
       "planB": "Ouvre le menu de ton compte, puis « Plan & token » : c’est ce qui débloque les duplications et l’Éditeur IA.",
       "dup1t": "Ouvre la duplication",
       "dup1b": "Images ou vidéos : prends le format que tu veux publier. La suite s'adapte.",
-      "dup2t": "Le mode simple",
-      "dup2b": "Des réglages tout prêts. Le mode avancé, tu iras le voir quand tu voudras régler toi-même.",
+      "dup2t": "La duplication manuelle",
+      "dup2b": "On commence par elle : des réglages tout prêts, et tu vois chaque étape. La Duplication IA, à côté, fait tout pour toi.",
       "dup3t": "Dépose ta vidéo",
       "dup3b": "Glisse un fichier ici, ou clique pour le choisir. C'est la seule chose obligatoire.",
       "dup4t": "Combien de copies",
@@ -2347,7 +2351,7 @@
       "ai4b": "La référence donne la forme. Ta matière donne le fond.",
       "hintPlan": "Clique sur ton compte, puis « Plan & token »",
       "hintFormat": "Clique pour choisir : images ou vidéos",
-      "hintSimple": "Clique pour ouvrir le mode simple",
+      "hintSimple": "Clique pour ouvrir la duplication manuelle",
       "hintAiEditor": "Clique pour accéder au module",
       "img1t": "Dépose tes images",
       "img1b": "Glisse un ou plusieurs fichiers ici, ou clique pour les choisir.",
@@ -2408,9 +2412,11 @@
       "vid1p2": "Chaque copie a sa propre identité de fichier, comme si un autre téléphone l'avait filmée.",
       "vid1p3": "Tu choisis combien de copies, et tu récupères tout d'un coup.",
       "vid2t": "Deux façons de dupliquer",
-      "vid2b": "Le même moteur, deux niveaux de contrôle. Commence par le mode simple : il fait déjà le travail complet.",
-      "vid2simpleT": "Mode simple",
-      "vid2simpleB": "Tu déposes, tu dis combien de copies, tu choisis une intensité — léger, équilibré ou fort — et tu lances. Tu peux aussi ajouter une caption et des sous-titres. Le reste est réglé pour toi. C'est le mode à prendre au début.",
+      "vid2b": "Le même moteur, deux façons de t'en servir. Et si un jour tu veux tout régler filtre par filtre, la duplication avancée est en bas de la page.",
+      "vid2aiT": "Duplication IA en 1 clic",
+      "vid2aiB": "Tu déposes une vidéo, tu choisis le nombre de copies : l'IA la regarde et fabrique des copies toutes différentes. Rien à régler.",
+      "vid2simpleT": "Duplication manuelle",
+      "vid2simpleB": "Tu déposes, tu dis combien de copies, tu choisis une intensité (léger, équilibré ou fort) et tu lances. Tu peux aussi ajouter une caption et des sous-titres.",
       "vid2advT": "Mode avancé",
       "vid2advB": "Les mêmes copies, mais tu ouvres le capot : intensité des retouches, recadrage, vitesse, watermark. Pour quand tu sauras ce que tu veux pousser.",
       "img1t": "Tes visuels, en autant d'exemplaires uniques",

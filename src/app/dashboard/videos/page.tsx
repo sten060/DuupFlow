@@ -22,55 +22,10 @@ export default function VideosHub() {
         <p className="text-sm text-ink-muted mt-1">{t("dashboard.videos.subtitle")}</p>
       </header>
 
-      {/* Cartes arrondies, espacées (Card interactive) */}
-      <section className="mx-3 mb-3 grid flex-1 grid-cols-1 grid-rows-3 gap-3 md:grid-cols-2 md:grid-rows-2">
-        {/* Mode Simple — indigo */}
-        <Link
-          href="/dashboard/videos/simple"
-          data-tour-id="video-mode-simple"
-          className={cardClasses({ interactive: true, padding: "lg", className: "group relative flex flex-col justify-center overflow-hidden sm:p-10" })}
-        >
-          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-               style={{ background: "radial-gradient(700px at 30% 30%, rgb(var(--ds-primary-rgb) / 0.08), transparent 70%)" }} />
-          <div className="relative max-w-md">
-            <span className="flex h-12 w-12 items-center justify-center rounded-control border border-primary/20 bg-primary/10 text-primary">
-              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-            </span>
-            <h2 className="mt-5 text-xl font-bold tracking-tight text-ink">{t("dashboard.videos.simpleTitle")}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              {t("dashboard.videos.simpleDesc")}
-            </p>
-            <div className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-primary group-hover:gap-3 transition-all">
-              <span>{t("dashboard.videos.simpleStart")}</span>
-            </div>
-          </div>
-        </Link>
-
-        {/* Mode Avancé — sky */}
-        <Link
-          href="/dashboard/videos/advanced"
-          data-tour-id="video-mode-advanced"
-          className={cardClasses({ interactive: true, padding: "lg", className: "group relative flex flex-col justify-center overflow-hidden sm:p-10" })}
-        >
-          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-               style={{ background: "radial-gradient(700px at 30% 30%, rgb(var(--ds-primary-rgb) / 0.08), transparent 70%)" }} />
-          <div className="relative max-w-md">
-            <span className="flex h-12 w-12 items-center justify-center rounded-control border border-primary/20 bg-primary/10 text-primary">
-              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
-              </svg>
-            </span>
-            <h2 className="mt-5 text-xl font-bold tracking-tight text-ink">{t("dashboard.videos.advancedTitle")}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              {t("dashboard.videos.advancedDesc")}
-            </p>
-            <div className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-primary group-hover:gap-3 transition-all">
-              <span>{t("dashboard.videos.advancedStart")}</span>
-            </div>
-          </div>
-        </Link>
-
-        {/* Duplication IA en 1 clic — pleine largeur, fuchsia. FERMÉE tant que le flag
+      {/* Deux cartes principales : IA d'abord, puis manuelle. Le mode avancé
+          (peu utilisé) n'est plus qu'un bandeau fin en dessous. */}
+      <section className="mx-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+        {/* Duplication IA en 1 clic — en premier. FERMÉE tant que le flag
             NEXT_PUBLIC_AI_AUTO_BETA n'est pas posé (feature en chantier) : la
             carte s'affiche « Bientôt disponible » et n'est pas cliquable ; la
             page /dashboard/videos/ai porte le même verrou pour l'URL directe. */}
@@ -78,13 +33,10 @@ export default function VideosHub() {
         <Link
           href="/dashboard/videos/ai"
           data-tour-id="video-mode-ai"
-          className={cardClasses({ interactive: true, padding: "lg", className: "group md:col-span-2 relative flex flex-col justify-center overflow-hidden sm:p-10" })}
+          className={cardClasses({ interactive: true, padding: "lg", className: "group relative flex min-h-72 flex-col justify-center overflow-hidden sm:p-10" })}
         >
           <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
                style={{ background: "radial-gradient(700px at 30% 30%, rgb(var(--ds-accent-rgb) / 0.08), transparent 70%)" }} />
-          <Badge variant="accent" className="absolute right-5 top-5">
-            ✨ BETA
-          </Badge>
           <div className="relative max-w-xl">
             <span className="flex h-12 w-12 items-center justify-center rounded-control border border-accent/20 bg-accent/10 text-accent">
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor">
@@ -104,7 +56,7 @@ export default function VideosHub() {
         <div
           data-tour-id="video-mode-ai-soon"
           aria-disabled
-          className={cardClasses({ padding: "lg", className: "md:col-span-2 relative flex flex-col justify-center overflow-hidden sm:p-10 cursor-default select-none" })}
+          className={cardClasses({ padding: "lg", className: "relative flex min-h-72 flex-col justify-center overflow-hidden sm:p-10 cursor-default select-none" })}
         >
           <Badge variant="accent" className="absolute right-5 top-5">
             ✨ {t("dashboard.videos.aiSoonBadge")}
@@ -125,7 +77,45 @@ export default function VideosHub() {
           </div>
         </div>
         )}
+        {/* Duplication manuelle (ex-« Mode Simple ») */}
+        <Link
+          href="/dashboard/videos/simple"
+          data-tour-id="video-mode-simple"
+          className={cardClasses({ interactive: true, padding: "lg", className: "group relative flex min-h-72 flex-col justify-center overflow-hidden sm:p-10" })}
+        >
+          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+               style={{ background: "radial-gradient(700px at 30% 30%, rgb(var(--ds-primary-rgb) / 0.08), transparent 70%)" }} />
+          <div className="relative max-w-md">
+            <span className="flex h-12 w-12 items-center justify-center rounded-control border border-primary/20 bg-primary/10 text-primary">
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+            </span>
+            <h2 className="mt-5 text-xl font-bold tracking-tight text-ink">{t("dashboard.videos.simpleTitle")}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+              {t("dashboard.videos.simpleDesc")}
+            </p>
+            <div className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-primary group-hover:gap-3 transition-all">
+              <span>{t("dashboard.videos.simpleStart")}</span>
+            </div>
+          </div>
+        </Link>
+
       </section>
+
+      <Link
+        href="/dashboard/videos/advanced"
+        data-tour-id="video-mode-advanced"
+        className={cardClasses({ interactive: true, padding: "none", className: "group mx-3 mt-3 mb-3 flex items-center justify-between gap-4 px-6 py-3" })}
+      >
+        <span className="flex items-center gap-3 text-sm text-ink-muted">
+          <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
+          </svg>
+          {t("dashboard.videos.advancedLink")}
+        </span>
+        <span className="shrink-0 text-sm font-semibold text-primary transition-all group-hover:translate-x-0.5">
+          {t("dashboard.videos.advancedLinkCta")}
+        </span>
+      </Link>
     </main>
   );
 }

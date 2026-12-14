@@ -287,7 +287,6 @@ function AiDupClient() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-3xl font-bold tracking-tight text-ink">{t(`dashboard.videos.aiStage_${stage}`)}</h1>
-              <BetaPill />
             </div>
             <p className="mt-1 text-sm text-ink-muted">
               {t("dashboard.videos.aiReadyCount", { done: done.length, total: job.requested })} · {t(job.mode === "invisible" ? "dashboard.videos.aiModeInvisibleTitle" : "dashboard.videos.aiModeVariationsTitle")}
@@ -420,7 +419,6 @@ function AiDupClient() {
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold tracking-tight text-ink">{t("dashboard.videos.aiHeroTitle")}</h1>
-            <BetaPill />
           </div>
           <p className="mt-1 text-sm text-ink-muted">{t("dashboard.videos.aiHeroSubtitle")}</p>
         </div>
@@ -670,14 +668,6 @@ function PageGlow() {
   return (
     <div className="pointer-events-none fixed left-56 right-0 top-0 h-[500px]"
       style={{ background: "radial-gradient(800px 400px at 50% -100px, rgb(var(--ds-primary-rgb) / 0.10), transparent 70%)" }} />
-  );
-}
-
-function BetaPill() {
-  return (
-    <Badge variant="accent" icon={<Sparkles className="h-3 w-3" />}>
-      Beta
-    </Badge>
   );
 }
 

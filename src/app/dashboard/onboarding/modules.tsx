@@ -89,10 +89,12 @@ export const ONBOARDING_MODULES: OnboardingModule[] = [
     accentBorder: "rgb(var(--ds-primary-rgb) / 0.30)",
     icon: IconVideos,
     steps: [
-      { target: ["video-mode-simple", "video-mode-advanced"], titleKey: "onb.coach.videos.s1t", bodyKey: "onb.coach.videos.s1b", placement: "below" },
-      // Carte Duplication IA : seulement quand la beta est ouverte (sinon la
-      // carte « Bientôt » n'a pas ce repère → étape sautée).
-      { target: ["video-mode-ai"], titleKey: "onb.coach.videos.s2t", bodyKey: "onb.coach.videos.s2b", placement: "below" },
+      // Même ordre que la page : IA (carte de gauche), manuelle, puis le
+      // bandeau fin « Duplication avancée » en dessous. Carte IA absente
+      // (beta fermée) → l'étape saute.
+      { target: ["video-mode-ai"],       titleKey: "onb.coach.videos.s1t", bodyKey: "onb.coach.videos.s1b", placement: "below" },
+      { target: ["video-mode-simple"],   titleKey: "onb.coach.videos.s2t", bodyKey: "onb.coach.videos.s2b", placement: "below" },
+      { target: ["video-mode-advanced"], titleKey: "onb.coach.videos.s3t", bodyKey: "onb.coach.videos.s3b", placement: "below" },
     ],
   },
   {

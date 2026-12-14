@@ -1210,7 +1210,9 @@
     "videos": {
       "title": "Video Duplication",
       "subtitle": "Choose your workflow.",
-      "simpleTitle": "Simple Mode",
+      "simpleTitle": "Manual duplication",
+      "advancedLink": "Need to tune every filter yourself?",
+      "advancedLinkCta": "Advanced duplication →",
       "simpleDesc": "Fast and efficient — ideal for mass duplication with no configuration.",
       "simpleStart": "Get Started",
       "advancedTitle": "Advanced Mode",
@@ -1220,7 +1222,7 @@
       "aiSeePlans": "See plans →",
       "aiDesc": "Drop a video, pick how many copies: the AI analyzes it and builds unique copies, ready to post.",
       "aiSoon": "Coming soon",
-      "aiStart": "Try the beta",
+      "aiStart": "Get started",
       "aiSoonBadge": "Soon",
       "aiSoonCta": "Available soon",
       "aiSoonDesc": "This feature is under construction — it is coming very soon. In the meantime, the Simple and Advanced modes are here.",
@@ -1459,7 +1461,7 @@
       "finished": "Done ✔"
     },
     "videosSimple": {
-      "title": "Video Duplication — Simple",
+      "title": "Video Duplication — Manual",
       "back": "<- Back",
       "copiesLabel": "Number of copies",
       "packsTitle": "Packs",
@@ -2209,12 +2211,12 @@
         "tagline": "Strip the AI metadata from your files."
       },
       "videosSimple": {
-        "name": "Videos — Simple mode",
+        "name": "Videos — manual duplication",
         "tagline": "Duplication, captions, subtitles and templates."
       },
       "videosAi": {
         "name": "AI duplication",
-        "tagline": "Copies that all look different, in 1 click (beta)."
+        "tagline": "Copies that all look different, in 1 click."
       }
     },
     "coach": {
@@ -2229,10 +2231,12 @@
         "s4b": "Click here and we handle the rest."
       },
       "videos": {
-        "s1t": "Two ways to duplicate",
-        "s1b": "Simple keeps it quick and to the point. Advanced gives you full control. Pick what fits.",
-        "s2t": "New: AI duplication",
-        "s2b": "Drop a video and the AI watches it, then builds copies that all look different: rewritten caption, subtitles, framing. In beta."
+        "s1t": "The easiest: AI duplication",
+        "s1b": "Drop a video and pick how many copies: the AI watches it and builds copies that all look different (rewritten caption, subtitles, framing).",
+        "s2t": "Manual duplication",
+        "s2b": "You stay in control: pick a strength, some filter packs, and hit go. Fast, no AI.",
+        "s3t": "Want to tune everything yourself?",
+        "s3b": "Advanced duplication gives you full control, filter by filter, with your templates."
       },
       "videosSimple": {
         "s1t": "Drop your video",
@@ -2329,8 +2333,8 @@
       "planB": "Open your account menu, then “Plan & token”: that’s what unlocks duplications and the AI Editor.",
       "dup1t": "Open duplication",
       "dup1b": "Images or videos: pick the format you want to post. The rest follows.",
-      "dup2t": "Simple mode",
-      "dup2b": "Ready-made settings. Advanced mode is there when you want to tune things yourself.",
+      "dup2t": "Manual duplication",
+      "dup2b": "Let's start with this one: ready-made settings, and you see every step. AI duplication, right next to it, does it all for you.",
       "dup3t": "Drop your video",
       "dup3b": "Drag a file here, or click to pick one. It's the only thing that's required.",
       "dup4t": "How many copies",
@@ -2347,7 +2351,7 @@
       "ai4b": "The reference gives the shape. Your material gives the substance.",
       "hintPlan": "Click your account, then “Plan & token”",
       "hintFormat": "Click to choose: images or videos",
-      "hintSimple": "Click to open simple mode",
+      "hintSimple": "Click to open manual duplication",
       "hintAiEditor": "Click to open the module",
       "img1t": "Drop your images",
       "img1b": "Drag one or more files here, or click to pick them.",
@@ -2408,9 +2412,11 @@
       "vid1p2": "Each copy gets its own file identity, as if another phone had shot it.",
       "vid1p3": "You pick how many copies, and get them all at once.",
       "vid2t": "Two ways to duplicate",
-      "vid2b": "Same engine, two levels of control. Start with simple mode — it already does the full job.",
-      "vid2simpleT": "Simple mode",
-      "vid2simpleB": "Drop it in, say how many copies, pick a strength — light, balanced or strong — and hit go. You can also add a caption and subtitles. The rest is set for you. This is the one to start with.",
+      "vid2b": "Same engine, two ways to use it. And if one day you want to tune every filter yourself, advanced duplication is at the bottom of the page.",
+      "vid2aiT": "1-click AI duplication",
+      "vid2aiB": "Drop a video, pick how many copies: the AI watches it and builds copies that all look different. Nothing to set.",
+      "vid2simpleT": "Manual duplication",
+      "vid2simpleB": "Drop it in, say how many copies, pick a strength (light, balanced or strong) and hit go. You can also add a caption and subtitles.",
       "vid2advT": "Advanced mode",
       "vid2advB": "The same copies, but with the hood open: strength of the edits, cropping, speed, watermark. For when you know what you want to push.",
       "img1t": "Your visuals, in as many unique copies as you need",
