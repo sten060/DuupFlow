@@ -1,6 +1,7 @@
 // 🤖 Rôle IA : voir src/lib/ai-registry.ts → fast-edit.art-director, fast-edit.captions, transcription (page admin /admin/ia).
 // POST /api/fast-edit/render  (JSON)
 //   { uploads: [uploadId…], names, variants, varyCaption, variantAi, varyRush,
+//     quality: 720|1080|2160, aiMask, sound: { upload, mode: "mix"|"replace", volume },
 //     jobs: [{ video, templateId, base, values, label }] }
 //   → { batchId, renders }  TOUT DE SUITE (préparation en tâche de fond)
 // GET  /api/fast-edit/render?batch=<batchId> → { status, step, projectId, jobs, notes, error }
@@ -42,6 +43,7 @@ import { probeInfo, parseDuration } from "@/lib/ffmpeg-probe";
 import { FAST_EDIT_TEMPLATES, FAST_EDIT_LIMITS } from "@/lib/fast-edit/templates";
 import { getUsableTemplate, recordUses } from "@/lib/fast-edit/store";
 import { buildPlan, type TemplateDoc, type Word } from "@/lib/fast-edit/template-doc";
+import type { EditAudioTrack, EditExport } from "@/lib/ai-editor/plan-types";
 import { VARIANT_MAX_SEC } from "@/lib/ai-editor/render";
 import { applySheet, styledElements, MAX_VARIANTS } from "@/lib/fast-edit/variants";
 import { resolveSheets, type ResolvedSheets } from "@/lib/fast-edit/variant-store";
@@ -93,6 +95,23 @@ function parseJobs(raw: unknown): JobIn[] | string {
     out.push({ video, templateId: j.templateId, base: j.base === true, values, label: String(j.label ?? "").slice(0, 80) });
   }
   return out;
+}
+
+/** Son ajouté à toutes les vidéos d'une série (musique, voix off…). */
+type SoundIn = { upload: string; mode: "mix" | "replace"; volume: number };
+function parseSound(raw: unknown): SoundIn | null {
+  const o = raw as { upload?: unknown; mode?: unknown; volume?: unknown } | null;
+  if (!o || typeof o.upload !== "string" || !o.upload) return null;
+  const vol = Number(o.volume);
+  return { upload: o.upload, mode: o.mode === "replace" ? "replace" : "mix", volume: Number.isFinite(vol) ? Math.max(0.05, Math.min(1.5, vol)) : 0.6 };
+}
+/** Réglages de sortie : qualité (petit côté) + anti-détection IA. */
+function parseExport(raw: { quality?: unknown; aiMask?: unknown }): EditExport | undefined {
+  const q = Number(raw.quality);
+  const shortEdge = q === 720 || q === 2160 ? q : 1080;
+  const aiMask = raw.aiMask === true;
+  // 1080p sans anti-IA = la sortie normale du moteur : aucune passe en plus.
+  return shortEdge === 1080 && !aiMask ? undefined : { shortEdge, ...(aiMask ? { aiMask } : {}) };
 }
 
 /** Durée + orientation d'un rush (rotation iPhone comprise) — sonde partagée
@@ -179,6 +198,8 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
   // « Varier aussi la vidéo » : zoom/recadrage, coupe, volume, luminosité au hasard.
   const varyRush = (raw as { varyRush?: unknown }).varyRush === true;
   const rushOpts = sanitizeRushOptions((raw as { rushOpts?: unknown }).rushOpts);
+  const exportOpts = parseExport(raw as { quality?: unknown; aiMask?: unknown });
+  const soundIn = parseSound((raw as { sound?: unknown }).sound);
   if (jobs.length * nVariants > MAX_RENDERS) {
     return NextResponse.json({ error: await feT(`${MAX_RENDERS} vidéos maximum par lancement (${jobs.length} montages × ${nVariants} variantes = ${jobs.length * nVariants}) : baisse les variantes ou décoche des cases.`) }, { status: 400 });
   }
@@ -216,6 +237,14 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
     return NextResponse.json({ error: await feT(`Vidéo ${missing[0] + 1} introuvable sur le serveur : elle va être renvoyée.`), code: "UPLOAD_MISSING", missing }, { status: 410 });
   }
   const names = Array.isArray((raw as { names?: unknown }).names) ? (raw as { names: unknown[] }).names : [];
+  // Son ajouté : envoyé comme un rush (même tuyau d'envoi). Perdu → le
+  // navigateur le renvoie (code dédié), comme une vidéo.
+  let sound: (SoundIn & { path: string }) | null = null;
+  if (soundIn) {
+    const abs = await resolveUpload(storeKey, soundIn.upload);
+    if (!abs) return NextResponse.json({ error: await feT("Le son ajouté est introuvable sur le serveur : il va être renvoyé."), code: "SOUND_MISSING" }, { status: 410 });
+    sound = { ...soundIn, path: abs };
+  }
 
   // ── QUOTA : 1 vidéo produite = 1 vidéo (même compteur que la duplication et
   // l'Éditeur IA ; Pro = illimité). RÉSERVÉ avant de produire ; chaque rendu
@@ -230,7 +259,7 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
     status: "preparing", step: "Préparation des vidéos…", projectId: null, jobs: [], notes: [], error: null, tokensCents: 0,
   };
   BATCHES.set(batch.id, batch);
-  void prepareAndLaunch({ batch, userId: user.id, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, varyRush, rushOpts, ledger, payerId, plan });
+  void prepareAndLaunch({ batch, userId: user.id, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, varyRush, rushOpts, ledger, payerId, plan, exportOpts, sound });
   return NextResponse.json({ batchId: batch.id, renders: nRenders });
 }
 
@@ -244,8 +273,9 @@ async function prepareAndLaunch(o: {
   batch: Batch; userId: string; storeKey: string; jobs: JobIn[]; docs: Map<string, TemplateDoc>;
   files: string[]; names: unknown[]; nVariants: number; varyCaption: boolean; variantAi: boolean; varyRush: boolean; rushOpts: RushOptions; ledger: Awaited<ReturnType<typeof openJob>>;
   payerId: string; plan: string | null; variantsOf: Map<string, number>;
+  exportOpts: EditExport | undefined; sound: (SoundIn & { path: string }) | null;
 }) {
-  const { batch, userId, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, varyRush, rushOpts, ledger, payerId, plan } = o;
+  const { batch, userId, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, varyRush, rushOpts, ledger, payerId, plan, exportOpts, sound } = o;
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "duup_fe_"));
   // Matières déjà copiées : supprimées si le lancement échoue en route.
   const added: string[] = [];
@@ -293,6 +323,26 @@ async function prepareAndLaunch(o: {
       // 3 miniatures pour la lisibilité (contraste texte / image, sans IA).
       const frames = await sampleFrames(ffmpegBinPath(), p, dur).catch(() => [] as Frames);
       vids.push({ materialId: mat.id, dur, portrait, words, frames });
+    }
+
+    // ── Son ajouté → UNE matière audio, posée sur tous les montages ──
+    let soundTrack: EditAudioTrack | null = null;
+    if (sound) {
+      stop();
+      batch.step = "Préparation du son…";
+      const { stderr } = await probeInfo(sound.path, ffmpegBinPath(), "fast-edit").catch(() => ({ stderr: "" }));
+      if (!/Audio:/.test(stderr) || !(parseDuration(stderr) > 0.2)) throw new PrepError("Le son ajouté est illisible : essaie un MP3 ou un M4A.");
+      const ext = path.extname(sound.path).toLowerCase() || ".mp3";
+      const mat = await addMaterial(storeKey, project.id, { srcPath: sound.path, ext, name: `son${ext}`, kind: "audio", desc: "", analysis: null, status: "ready" });
+      if (!mat) throw new PrepError("Copie du son impossible.");
+      added.push(mat.id);
+      // Par-dessus : mélangé au son de la vidéo, au volume choisi (pas de baisse
+      // automatique : un bruit de fond constant la déclenchait en continu et la
+      // musique devenait inaudible). Remplacer : le son d'origine est coupé
+      // tant que le son ajouté joue.
+      soundTrack = sound.mode === "replace"
+        ? { materialId: mat.id, mode: "replace", volume: Math.max(0.3, sound.volume), role: "music", fadeOut: 0.5 }
+        : { materialId: mat.id, mode: "mix", volume: sound.volume, role: "music", fadeOut: 0.5 };
     }
 
     // ── Images des templates (logos, stickers) → matières image ──
@@ -392,6 +442,8 @@ async function prepareAndLaunch(o: {
           ...(varyRush ? { rush: randomRush(v.dur, nth, rushOpts) } : {}),
           label: (j.label || undefined) && (nv > 1 ? `${j.label} · V${k + 1}` : j.label),
         });
+        if (soundTrack) plan.audioTracks = [...(plan.audioTracks ?? []), soundTrack];
+        if (exportOpts) plan.export = exportOpts;
         fixed += ensureLegible(plan, v.frames).length;
         plans.push({ ji, k, plan, templateId: j.base ? null : j.templateId });
       }
@@ -442,6 +494,7 @@ async function prepareAndLaunch(o: {
     if (started.length) {
       // Les rushes sont dans le projet : les envois d'origine ne servent plus.
       for (const f of files) await fs.rm(f, { force: true }).catch(() => {});
+      if (sound) await fs.rm(sound.path, { force: true }).catch(() => {});
     }
   }
 }

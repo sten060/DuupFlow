@@ -98,8 +98,9 @@ function videoDuration(file: File): Promise<number> {
   });
 }
 
-export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, varyRush, rushOpts, blocked, buildJobs }: {
+export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, varyRush, rushOpts, exportOpts, sound, blocked, buildJobs }: {
   edits: number; outputs: number; variants: number; varyCaption: boolean; variantAi: boolean; varyRush: boolean; rushOpts: import("@/lib/fast-edit/rush").RushOptions;
+  exportOpts: import("./ExportSettings").ExportOpts; sound: File | null;
   /** Raison qui empêche de lancer (affichée telle quelle), ou null. */
   blocked: string | null;
   buildJobs: () => { files: File[]; jobs: LaunchJob[] };
@@ -163,6 +164,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
     //    on renvoie SEULEMENT celui-là et on relance, une fois.
     for (let round = 0; round < 2; round++) {
       const uploads: string[] = [];
+      let soundId: string | null = null;
       try {
         for (let i = 0; i < files.length; i++) {
           const f = files[i];
@@ -174,6 +176,15 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
           }
           uploads.push(id);
         }
+        // Son ajouté : même tuyau d'envoi que les rushes (gardé en cache aussi).
+        if (sound) {
+          soundId = sentFiles.get(sound) ?? null;
+          if (!soundId) {
+            setSending(t("fastEdit.export.uploadingSound", { pct: 0 }));
+            soundId = await uploadOne(sound, (pct) => setSending(t("fastEdit.export.uploadingSound", { pct })));
+            sentFiles.set(sound, soundId);
+          }
+        }
       } catch (e) {
         setSending(null);
         setErr((e as Error).message || t("fastEdit.run.sendErr"));
@@ -184,6 +195,8 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           uploads, names: files.map((f) => f.name), variants, varyCaption, variantAi, varyRush, rushOpts,
+          quality: exportOpts.quality, aiMask: exportOpts.aiMask,
+          sound: soundId ? { upload: soundId, mode: exportOpts.soundMode, volume: exportOpts.soundVolume / 100 } : null,
           jobs: jobs.map((j) => ({ video: j.video, templateId: j.templateId, base: j.base, values: j.values, label: `${j.templateName} · ${j.videoName.replace(/\.[a-z0-9]+$/i, "")}` })),
         }),
       }).catch(() => null);
@@ -192,9 +205,13 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
         for (const i of (body.missing ?? []) as number[]) if (files[i]) sentFiles.delete(files[i]);
         continue;
       }
+      if (r?.status === 410 && body?.code === "SOUND_MISSING" && round === 0 && sound) {
+        sentFiles.delete(sound);
+        continue;
+      }
       setSending(null);
       if (!r?.ok || !body?.batchId) { setErr(body?.error ?? t("fastEdit.run.sendErr")); return; }
-      filesOf.current.set(body.batchId, files);
+      filesOf.current.set(body.batchId, sound ? [...files, sound] : files);
       const b: Batch = {
         batchId: body.batchId, createdAt: Date.now(), status: "preparing", step: t("fastEdit.run.launching"),
         error: null, projectId: null, notes: [], jobs: jobs.map((j) => ({ videoName: j.videoName, templateName: j.templateName })), rows: [], dup: null,

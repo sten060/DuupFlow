@@ -29,6 +29,7 @@ import { TemplateCardPreview } from "./TemplateCardPreview";
 import { RenderPanel, type LaunchJob } from "./RenderPanel";
 import InfoTooltip from "@/app/dashboard/components/InfoTooltip";
 import { RushSettingsModal } from "./RushSettingsModal";
+import { ExportSettings, EXPORT_DEFAULTS, sanitizeExport, type ExportOpts } from "./ExportSettings";
 import { RUSH_DEFAULTS, sanitizeRushOptions, type RushOptions } from "@/lib/fast-edit/rush";
 import { plural } from "./plural";
 import { styledElements } from "@/lib/fast-edit/variants";
@@ -60,6 +61,8 @@ type Saved = {
   vals: Record<string, Record<string, string>>;
   perVid: Record<string, Record<string, Record<string, string>>>;
   perVidOn: string[]; variants: number; varyCaption: boolean; variantMode?: "ai" | "classic"; varyRush?: boolean; rushOpts?: RushOptions; videoKeys: string[];
+  /** Qualité, mode/volume du son, anti-IA (le fichier son, lui, n'est pas gardé). */
+  exportOpts?: ExportOpts;
 };
 function readSaved(): Saved | null {
   try { const s = JSON.parse(localStorage.getItem(scopedKey(STORE_KEY)) ?? "null"); return s && Array.isArray(s.tplIds) ? s as Saved : null; } catch { return null; }
@@ -86,6 +89,10 @@ export default function FastEditClient({ userId, launched = false }: { userId: s
   const [varyRush, setVaryRush] = useState(false);
   const [rushOpts, setRushOpts] = useState<RushOptions>(RUSH_DEFAULTS);
   const [rushSettingsOpen, setRushSettingsOpen] = useState(false);
+  // Étape « Export » : qualité, son ajouté, anti-détection IA.
+  const [exportOpts, setExportOpts] = useState<ExportOpts>(EXPORT_DEFAULTS);
+  const [sound, setSound] = useState<File | null>(null);
+  const [soundErr, setSoundErr] = useState<string | null>(null);
   // Solde de tokens : sans tokens, seul le mode classique est possible.
   const [noTokens, setNoTokens] = useState(false);
   useEffect(() => {
@@ -252,6 +259,7 @@ export default function FastEditClient({ userId, launched = false }: { userId: s
       if (s.variantMode === "classic" || s.variantMode === "ai") setVariantMode(s.variantMode);
       setVaryRush(!!s.varyRush);
       if (s.rushOpts) setRushOpts(sanitizeRushOptions(s.rushOpts));
+      if (s.exportOpts) setExportOpts(sanitizeExport(s.exportOpts));
       (s.cells ?? []).forEach((k) => restoredKeys.current.add(k.split("::")[0]));
       if (s.videoKeys?.length) setRestoredNote(true);
     }
@@ -261,10 +269,10 @@ export default function FastEditClient({ userId, launched = false }: { userId: s
     if (!hydrated) return;
     const timer = setTimeout(() => writeSaved({
       tplIds, chosen: Object.fromEntries(tplIds.filter((id) => chosen[id]).map((id) => [id, chosen[id]])),
-      cells: Array.from(cells), vals, perVid, perVidOn, variants, varyCaption, variantMode, varyRush, rushOpts, videoKeys: videos.map((v) => v.key),
+      cells: Array.from(cells), vals, perVid, perVidOn, variants, varyCaption, variantMode, varyRush, rushOpts, exportOpts, videoKeys: videos.map((v) => v.key),
     }), 300);
     return () => clearTimeout(timer);
-  }, [hydrated, tplIds, chosen, cells, vals, perVid, perVidOn, variants, varyCaption, variantMode, varyRush, rushOpts, videos]);
+  }, [hydrated, tplIds, chosen, cells, vals, perVid, perVidOn, variants, varyCaption, variantMode, varyRush, rushOpts, exportOpts, videos]);
 
   useEffect(() => {
     const fresh = videos.filter((v) => !known.current.has(v.key));
@@ -615,9 +623,16 @@ export default function FastEditClient({ userId, launched = false }: { userId: s
         </div>
       </Step>
 
+      {/* 5 · Export : qualité, son, anti-détection IA. */}
+      <Step n={5} title={t("fastEdit.s5Title")} hint={t("fastEdit.s5Hint")}>
+        <ExportSettings value={exportOpts} onChange={setExportOpts} sound={sound}
+          onSound={(f, e) => { setSoundErr(e ?? null); if (f || !e) setSound(f); }} />
+        {soundErr && <p className="mt-2 text-xs font-medium text-danger">{soundErr}</p>}
+      </Step>
+
       {/* Barre d'action + rendu du montage en série */}
       <RenderPanel
-        edits={edits} outputs={outputs} variants={variants} varyCaption={varyCaption && !varyDisabled} variantAi={aiVariants} varyRush={varyRush} rushOpts={rushOpts} blocked={unchecked.length ? plural(t, "fastEdit.unchecked", unchecked.length, { names: unchecked.map((v) => v.file.name).join(", ") }) : missingCaption ? t("fastEdit.run.blocked") : null}
+        edits={edits} outputs={outputs} variants={variants} varyCaption={varyCaption && !varyDisabled} variantAi={aiVariants} varyRush={varyRush} rushOpts={rushOpts} exportOpts={exportOpts} sound={sound} blocked={unchecked.length ? plural(t, "fastEdit.unchecked", unchecked.length, { names: unchecked.map((v) => v.file.name).join(", ") }) : missingCaption ? t("fastEdit.run.blocked") : null}
         buildJobs={(): { files: File[]; jobs: LaunchJob[] } => {
           const used = videos.filter((v) => templates.some((x) => cells.has(cellKey(v.key, x.id))));
           const jobs: LaunchJob[] = [];

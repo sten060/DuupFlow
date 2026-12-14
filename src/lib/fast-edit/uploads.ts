@@ -26,7 +26,7 @@ export const MAX_PENDING_UPLOADS = 40;
 /** Identifiant d'envoi = 32 hexa + TAILLE ANNONCÉE + extension. La taille
  *  annoncée est gravée dans le nom : le serveur ne peut jamais recevoir plus
  *  que ce qui a été réservé (limite d'attente par compte non contournable). */
-const ID_RE = /^[a-f0-9]{32}-(\d{1,11})\.(mp4|mov|webm|m4v)$/;
+const ID_RE = /^[a-f0-9]{32}-(\d{1,11})\.(mp4|mov|webm|m4v|mp3|m4a|wav|aac)$/;
 
 /** Taille annoncée à l'ouverture de l'envoi (gravée dans son identifiant). */
 export function declaredSize(id: string): number {

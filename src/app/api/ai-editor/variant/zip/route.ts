@@ -9,7 +9,7 @@ import { Readable } from "stream";
 import archiver from "archiver";
 import { createClient } from "@/lib/supabase/server";
 import { getProject, projectPaths } from "@/lib/ai-editor/store";
-import { cleanFileName } from "@/lib/ai-editor/file-name";
+import { cleanFileName, neutralVideoName } from "@/lib/ai-editor/file-name";
 import { editorScopeForUser } from "@/lib/ai-editor/scope";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +42,9 @@ export async function GET(req: NextRequest) {
     if (!fp.startsWith(vd)) continue; // garde path-traversal
     if (!fsSync.existsSync(fp)) continue; // fichier expiré/absent → on saute
     // Nom lisible (le même que la galerie — règle partagée) + unique dans l'archive.
-    const base = cleanFileName(v.label || "") || `variante-${project.variants.findIndex((x) => x.id === v.id) + 1}`;
+    // Fast Edit : noms aléatoires façon téléphone (voir neutralVideoName).
+    const neutral = project.origin === "fastedit";
+    const base = neutral ? neutralVideoName(v.id, v.createdAt).replace(/\.mp4$/, "") : cleanFileName(v.label || "") || `variante-${project.variants.findIndex((x) => x.id === v.id) + 1}`;
     let name = `${base}.mp4`;
     let n = 2;
     while (used.has(name.toLowerCase())) name = `${base} (${n++}).mp4`;
@@ -54,7 +56,8 @@ export async function GET(req: NextRequest) {
 
   void archive.finalize(); // stream : ne pas await (le corps est consommé au fil de l'eau)
 
-  const filename = `duupflow-variantes-${added}.zip`;
+  // Jamais le nom du produit sur un fichier qui peut circuler (règle de la duplication).
+  const filename = project.origin === "fastedit" ? `videos-${added}.zip` : `duupflow-variantes-${added}.zip`;
   return new Response(Readable.toWeb(archive) as unknown as ReadableStream, {
     headers: {
       "Content-Type": "application/zip",

@@ -37,7 +37,8 @@ export async function POST(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const name = (sp.get("name") ?? "video.mp4").slice(0, 200);
   const size = Number(sp.get("size") ?? 0);
-  if (!/\.(mp4|mov|webm|m4v)$/i.test(name)) return NextResponse.json({ error: await feT("Format non pris en charge (MP4, MOV, WEBM).") }, { status: 415 });
+  // Vidéos (rushes) + sons (musique ajoutée aux montages : MP3, M4A, WAV, AAC).
+  if (!/\.(mp4|mov|webm|m4v|mp3|m4a|wav|aac)$/i.test(name)) return NextResponse.json({ error: await feT("Format non pris en charge (MP4, MOV, WEBM, MP3, M4A, WAV).") }, { status: 415 });
   if (!Number.isInteger(size) || !(size > 0)) return NextResponse.json({ error: await feT("Vidéo vide.") }, { status: 400 });
   if (size > MAX_UPLOAD_BYTES) return NextResponse.json({ error: await feT("Vidéo trop lourde (2 Go max) : compresse-la (Compresseur) puis réessaie.") }, { status: 413 });
   if ((await pendingUploads(w.storeKey)) >= MAX_PENDING_UPLOADS) {

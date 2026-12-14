@@ -255,8 +255,24 @@ export type EditAudioTrack = {
   fadeOut?: number;        // s (0-5) : descente progressive à la fin de la piste
 };
 
+/** Réglages de SORTIE, appliqués en UNE passe finale sur le montage fini
+ *  (Fast Edit). Absent = sortie telle quelle (toile 1080, aucune finition). */
+export type EditExport = {
+  /** Petit côté de la vidéo livrée : 720, 1080 (= la toile) ou 2160 (4K).
+   *  Comme CapCut : la source peut être moins nette, l'image est agrandie. */
+  shortEdge?: 720 | 1080 | 2160;
+  /** Anti-détection IA (recette du module Détection IA) : contre-filigrane
+   *  invisible en mouvement (0,2–1 %) + métadonnées et signatures d'encodeur
+   *  effacées. Change les pixels ; ne retire pas un marquage robuste (SynthID). */
+  aiMask?: boolean;
+};
+
+export const EXPORT_SHORT_EDGES = [720, 1080, 2160] as const;
+
 export type EditPlan = {
   aspect?: "9:16" | "1:1" | "16:9";
+  /** Finition de sortie (qualité d'export, anti-détection IA). */
+  export?: EditExport;
   fps?: number;
   background?: string;   // couleur de fond (letterbox), défaut noir
   grade?: ColorGrade;

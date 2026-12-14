@@ -7,7 +7,7 @@ import fs from "fs/promises";
 import path from "path";
 import { createClient } from "@/lib/supabase/server";
 import { getProject, projectPaths, removeVariant } from "@/lib/ai-editor/store";
-import { cleanFileName } from "@/lib/ai-editor/file-name";
+import { cleanFileName, neutralVideoName } from "@/lib/ai-editor/file-name";
 import { editorScopeForUser } from "@/lib/ai-editor/scope";
 
 export const dynamic = "force-dynamic";
@@ -45,7 +45,9 @@ export async function GET(req: NextRequest) {
   // jamais l'identifiant technique, illisible pour le user.
   const idx = project!.variants.findIndex((v) => v.id === id);
   const base = cleanFileName(variant.label || "") || `variante-${idx + 1}`;
-  const safeName = `${base}.mp4`;
+  // Fast Edit : nom ALÉATOIRE façon téléphone (comme la duplication) — le nom
+  // du template et de la vidéo d'origine ne doivent pas partir sur la plateforme.
+  const safeName = project!.origin === "fastedit" ? neutralVideoName(variant.id, variant.createdAt) : `${base}.mp4`;
   // filename* (UTF-8) porte le vrai nom ; filename reste un repli ASCII pour les
   // vieux clients qui ignorent la forme encodée.
   const asciiName = safeName.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "");

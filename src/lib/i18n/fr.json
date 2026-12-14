@@ -3536,6 +3536,8 @@
     "missingCaption": "Il manque des captions (cases orange) : écris-les sous le style (étape 2), ou vidéo par vidéo juste au-dessus.",
     "s4Title": "Variantes",
     "s4Hint": "Combien de versions de chaque montage ?",
+    "s5Title": "Export",
+    "s5Hint": "Qualité, son et protection des vidéos produites.",
     "variantsTitle": "Faire des variantes",
     "variantsDesc": "Le même template décliné en plusieurs versions (couleurs, fonds, tailles), pour poster sur plusieurs comptes sans doublon.",
     "rush": {
@@ -3842,6 +3844,41 @@
       "oneBody": "Nouveau template dans la bibliothèque publique",
       "manyTitle": "{n} nouveaux templates",
       "manyBody": "De nouveaux styles dans la bibliothèque publique"
+    },
+    "export": {
+      "qualityTitle": "Qualité d'export",
+      "qualityDesc": "Comme sur CapCut : même si ta vidéo d'origine est moins nette, elle sort dans la qualité choisie.",
+      "recommended": "Conseillé",
+      "q": {
+        "720": "720p",
+        "1080": "1080p",
+        "4k": "4K"
+      },
+      "qDesc": {
+        "720": "Plus léger, envoi rapide.",
+        "1080": "Le standard des réseaux.",
+        "4k": "Très net, fichiers plus lourds et rendu plus long."
+      },
+      "soundTitle": "Ajouter un son",
+      "soundDesc": "Une musique ou un son posé sur toutes les vidéos de la série (MP3, M4A, WAV · 50 Mo max).",
+      "soundPick": "Choisir un son",
+      "soundChange": "Changer",
+      "soundRemove": "Retirer",
+      "soundBadType": "Format de son non pris en charge : choisis un MP3, M4A, WAV ou AAC.",
+      "soundTooBig": "Son trop lourd (50 Mo max).",
+      "mode": {
+        "mix": "Par-dessus le son de la vidéo",
+        "replace": "Remplacer le son de la vidéo"
+      },
+      "modeDesc": {
+        "mix": "Le son de la vidéo reste audible sous le son ajouté.",
+        "replace": "On n'entend que le son ajouté tant qu'il joue."
+      },
+      "volume": "Volume du son ajouté",
+      "aiTitle": "Retirer la détection IA",
+      "aiDesc": "Efface les métadonnées (traces de logiciel ou d'IA) et ajoute un contre-filigrane invisible qui rend chaque vidéo unique au pixel près. Ne retire pas un filigrane robuste de type SynthID.",
+      "names": "Les fichiers téléchargés ont un nom aléatoire (ex. IMG_20261214_4F9A1C2E.mp4), comme dans la duplication.",
+      "uploadingSound": "Envoi du son… {pct} %"
     }
   },
   "editorKit": {

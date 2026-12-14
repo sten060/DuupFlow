@@ -26,6 +26,9 @@ import { acquireHeavySlot, releaseHeavySlot, heavyStats } from "@/lib/cpu-budget
 import { capFfmpegThreads, runGatedFfmpeg } from "@/lib/ffmpeg-gate";
 import { FONT_FAMILY, resolveFontKey } from "./font-catalog";
 import { getProject, materialAbsPath, addVariant, projectPaths } from "./store";
+import { prepareCounterWatermark, resolveWatermarkOverlay } from "@/app/dashboard/videos/watermark";
+import { buildOverlayFilterComplex } from "@/app/dashboard/videos/overlays";
+import { EXPORT_SHORT_EDGES, type EditExport } from "./plan-types";
 import type { ProjectVariant } from "./store";
 
 // Types du plan de montage : CENTRALISÉS dans plan-types.ts (le vocabulaire des
@@ -2478,6 +2481,15 @@ export async function renderVariant(
       if (curVideo !== outPath) await fs.copyFile(curVideo, outPath);
     }
 
+    // ── C · FINITION (Fast Edit) : qualité d'export + anti-détection IA, en
+    // UNE passe sur le montage fini. Rien demandé → aucune passe (zéro coût).
+    if (plan.export) {
+      if (aborted()) return abortFail();
+      const fin = await finishExport(outPath, plan.export, { W, H, fps, colorArgs, dir, signal: extra?.signal, budgetMs: (big) => Math.max(big ? 300_000 : 120_000, ffBudget()) });
+      if (aborted()) return abortFail();
+      if (fin) renderNotes.push(fin);
+    }
+
     const { dur: outDur } = await probeAV(outPath);
 
     let poster: string | null = null;
@@ -2548,6 +2560,70 @@ export async function renderVariant(
     releaseRenderSlot();
     await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
   }
+}
+
+/** Passe de FINITION d'un montage (Fast Edit) — voir EditExport.
+ *  · Qualité : la toile (1080 de petit côté) est mise à l'échelle 720p ou 4K
+ *    (lanczos), comme l'export CapCut : une source moins nette est agrandie.
+ *  · Anti-détection IA : même recette que le module Détection IA (cleanVideo) —
+ *    forme aléatoire en mouvement à 0,2–1 % d'opacité, métadonnées effacées,
+ *    pas de signature « Lavc libx264 » dans le fichier.
+ *  Remplace `outPath` en place. Échec → le montage d'origine est GARDÉ (jamais
+ *  perdu pour une finition) et une note est renvoyée. */
+async function finishExport(
+  outPath: string, exp: EditExport,
+  o: { W: number; H: number; fps: number; colorArgs: string[]; dir: string; signal?: AbortSignal; budgetMs: (big: boolean) => number },
+): Promise<string | null> {
+  const edge = EXPORT_SHORT_EDGES.includes(exp.shortEdge as 720) ? (exp.shortEdge as number) : 1080;
+  const f = edge / Math.min(o.W, o.H);
+  const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+  const tw = even(o.W * f), th = even(o.H * f);
+  const rescale = tw !== o.W || th !== o.H;
+  const aiMask = exp.aiMask === true;
+  if (!rescale && !aiMask) return null;
+  const big = edge > 1080;
+
+  const base: string[] = [];
+  if (rescale) base.push(`scale=${tw}:${th}:flags=lanczos`);
+  base.push("format=yuv420p");
+  const args = ["-y", "-hide_banner", "-loglevel", "error", "-i", outPath];
+  const prep = aiMask ? await prepareCounterWatermark(o.dir).catch(() => null) : null;
+  if (aiMask && !prep) return "Anti-détection IA indisponible sur ce montage (formes non générées).";
+  if (prep) {
+    args.push("-filter_complex", buildOverlayFilterComplex(base, [resolveWatermarkOverlay(prep, tw)]), "-map", "[vout]", "-map", "0:a?");
+  } else {
+    args.push("-map", "0:v:0", "-map", "0:a?", "-vf", base.join(","));
+  }
+  args.push(
+    // 4K : superfast (≈ 2× plus rapide) pour tenir dans le créneau de rendu ;
+    // le crf garde la qualité, seul le poids augmente un peu.
+    "-c:v", "libx264", "-preset", big ? "superfast" : "veryfast", "-crf", big ? "20" : "19", "-pix_fmt", "yuv420p", "-r", String(o.fps), ...o.colorArgs,
+    // Anti-IA : le son est ré-encodé en « bitexact » (l'encodeur AAC écrit
+    // sinon « Lavc… » dans le flux audio lui-même). Sinon : copié tel quel.
+    ...(aiMask ? ["-c:a", "aac", "-b:a", "192k"] : ["-c:a", "copy"]), "-movflags", "+faststart",
+  );
+  if (aiMask) {
+    args.push(
+      "-map_metadata", "-1", "-map_chapters", "-1",
+      "-fflags", "+bitexact", "-flags:v", "+bitexact", "-flags:a", "+bitexact",
+      "-metadata:s:v:0", "encoder=H.264", "-metadata:s:v:0", "vendor_id=",
+      // x264 écrit sa version et ses réglages dans le flux (message SEI de
+      // type 5, « x264 - core … ») : retiré, il signait l'outil d'encodage.
+      "-bsf:v", "filter_units=remove_types=6",
+    );
+  }
+  const tmpOut = path.join(o.dir, "export_final.mp4");
+  args.push(tmpOut);
+  const t0 = Date.now();
+  const r = await runFFmpeg(ffThreaded(args), o.budgetMs(big), 64_000, o.signal).catch((e) => ({ code: 1, stderr: String((e as Error)?.message ?? e) }));
+  if (r.code !== 0) {
+    if (o.signal?.aborted) return null;
+    console.warn("[ai-editor/render] finition d'export échouée → montage gardé tel quel ·", ffCause(r.stderr));
+    return `Finition (${rescale ? `${edge}p` : ""}${rescale && aiMask ? " + " : ""}${aiMask ? "anti-détection IA" : ""}) échouée : montage livré sans.`;
+  }
+  await fs.rename(tmpOut, outPath).catch(async () => { await fs.copyFile(tmpOut, outPath); });
+  console.log(`[ai-editor/render] finition ${tw}×${th}${aiMask ? " + anti-IA" : ""} en ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  return null;
 }
 
 /* ── COULEUR DE LA SOURCE (HDR iPhone) ───────────────────────────────────────
