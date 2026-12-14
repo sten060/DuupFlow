@@ -241,7 +241,6 @@ function PricingCards({ yearly }: { yearly: boolean }) {
   const soloFeatures = [
     t("tarifs.soloFeature1"),
     t("tarifs.soloFeature2"),
-    t("tarifs.soloFeature3"),
     t("tarifs.tokensSolo"),
     t("tarifs.soloFeature4"),
     t("tarifs.soloFeature8"),
@@ -255,7 +254,6 @@ function PricingCards({ yearly }: { yearly: boolean }) {
     t("tarifs.proIncludesSolo"),
     t("tarifs.proFeature1"),
     t("tarifs.proFeature2"),
-    t("tarifs.proFeature3"),
     t("tarifs.featTexts"),
     t("tarifs.featFastEdit"),
     t("tarifs.tokensPro"),
@@ -422,7 +420,6 @@ function PlansComparison({ yearly }: { yearly: boolean }) {
       label: t("tarifs.cmpGroupUnicite"),
       rows: [
         { label: t("tarifs.cmpRowMetadata"), values: [true, true, true] },
-        { label: t("tarifs.cmpRowSignatureIA"), values: ["200", U, U] },
         { label: t("tarifs.cmpRowVariationIA"), values: [true, true, true] },
       ],
     },

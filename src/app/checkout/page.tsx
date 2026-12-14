@@ -115,7 +115,6 @@ function CheckoutContent() {
   const SOLO_FEATURES = [
     t("tarifs.soloFeature1"),
     t("tarifs.soloFeature2"),
-    t("tarifs.soloFeature3"),
     t("tarifs.tokensSolo"),
     t("tarifs.soloFeature4"),
     t("tarifs.soloFeature6"),
@@ -126,7 +125,6 @@ function CheckoutContent() {
     t("tarifs.proIncludesSolo"),
     t("tarifs.proFeature1"),
     t("tarifs.proFeature2"),
-    t("tarifs.proFeature3"),
     t("tarifs.featTexts"),
     t("tarifs.featFastEdit"),
     t("tarifs.tokensPro"),

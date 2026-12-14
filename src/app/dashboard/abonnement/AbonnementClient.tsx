@@ -423,7 +423,7 @@ export default function AbonnementClient({
             <p className="text-xs font-semibold tracking-[0.12em] uppercase text-ink-muted mb-4">
               {isUnlimited ? t("dashboard.subscription.usageUnlimited") : t("dashboard.subscription.usageThisMonth")}
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <UsageStatCard
                 label={t("dashboard.subscription.imagesDuplication")}
                 icon={
@@ -450,18 +450,6 @@ export default function AbonnementClient({
                 limit={quotaLimits.videos}
                 unlimited={isUnlimited}
                 tone="primary"
-              />
-              <UsageStatCard
-                label={t("dashboard.subscription.aiSignatures")}
-                icon={
-                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                  </svg>
-                }
-                current={usage?.ai_signatures ?? 0}
-                limit={quotaLimits.ai_signatures}
-                unlimited={isUnlimited}
-                tone="success"
               />
             </div>
             {/* ⚠️ Cette carte montrait ce qui RESTE (« 5 / 5 »), dans un gabarit
@@ -732,7 +720,6 @@ export default function AbonnementClient({
                   : t("dashboard.subscription.keepQuotas", {
                       images: getPlanLimits(planInferieur).images,
                       videos: getPlanLimits(planInferieur).videos,
-                      signatures: getPlanLimits(planInferieur).ai_signatures,
                     })}
               </p>
             </Card>

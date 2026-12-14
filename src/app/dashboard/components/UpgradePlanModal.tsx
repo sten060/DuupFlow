@@ -153,7 +153,6 @@ export default function UpgradePlanModal({
       features: [
         t("tarifs.starterFeature1"),
         t("tarifs.starterFeature2"),
-        t("tarifs.starterFeature3"),
         t("tarifs.soloFeature8"),
         t("tarifs.featExport1080"),
       ],
@@ -167,7 +166,6 @@ export default function UpgradePlanModal({
       features: [
         t("tarifs.soloFeature1"),
         t("tarifs.soloFeature2"),
-        t("tarifs.soloFeature3"),
         t("tarifs.tokensSolo"),
         t("tarifs.soloFeature4"),
         t("tarifs.soloFeature8"),
@@ -186,7 +184,6 @@ export default function UpgradePlanModal({
         t("tarifs.proIncludesSolo"),
         t("tarifs.proFeature1"),
         t("tarifs.proFeature2"),
-        t("tarifs.proFeature3"),
         t("tarifs.featTexts"),
         t("tarifs.featFastEdit"),
         t("tarifs.tokensPro"),
