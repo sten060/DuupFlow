@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useLoopInView } from "@/components/landing/videoShowcase";
 
 /* ══════════════════════════════════════════════════════════════
  * MOCKUPS ANIMÉS — ce que fait le produit, montré plutôt que décrit.
@@ -45,10 +44,10 @@ export const CLAUDE_WORDMARK = "/Claude_AI_logo.svg.webp";
 /* Dérivées optimisées des fichiers de /public (5,4 Mo → 76 Ko ; 55 Mo → 366 Ko). */
 /* Éditeur IA : la réf, le rush brut (vidéo générée, sans montage) et le résultat
    « monté » = le même rush avec ses captions incrustées (360p, muet, ~180 Ko). */
-const REF_VIDEO = "/ae-ref.jpg";
-const FILE_RUSH = "/ae-raw.jpg";
-const OUTPUT_VIDEO = "/ae-output.mp4";
-const OUTPUT_POSTER = "/ae-output-poster.jpg";
+/* Visuels neutres (bureau, écran) : la home s'adresse à tous les créateurs. */
+const REF_VIDEO = "/mock-reference.jpg";
+const FILE_RUSH = "/mock-rush.jpg";
+const OUTPUT_POSTER = "/mock-output-poster.jpg";
 
 /* Bulle de conversation. `mine` = message du user, aligné à droite. */
 function Bubble({ mine, children, className }: { mine?: boolean; children: React.ReactNode; className?: string }) {
@@ -85,7 +84,6 @@ function ClaudeSays({ children }: { children: React.ReactNode }) {
 
 export function AiEditorMockup({ locale, reduced }: { locale: "fr" | "en"; reduced: boolean }) {
   const fr = locale === "fr";
-  const { ref } = useLoopInView(reduced, 0.2);
   const ask1 = fr ? "Reproduis ma réf avec mes rushes" : "Recreate my ref with my footage";
   const ask2 = fr ? "Fais-en 3 variantes" : "Make 3 variants";
   const attachments = [
@@ -193,16 +191,9 @@ export function AiEditorMockup({ locale, reduced }: { locale: "fr" | "en"; reduc
             <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[9.5px] font-semibold text-ink-muted">{fr ? "Montage…" : "Editing…"}</span>
           </div>
           <div className="duup-ae-pv2 duup-ae absolute inset-0">
-            <video
-              ref={ref}
-              src={OUTPUT_VIDEO}
-              poster={OUTPUT_POSTER}
-              preload="none"
-              muted
-              loop
-              playsInline
-              disablePictureInPicture
-              aria-label={fr ? "Vidéo montée par l'éditeur IA" : "Video edited by the AI editor"}
+            <img
+              src={OUTPUT_POSTER}
+              alt={fr ? "Vidéo montée par l'éditeur IA" : "Video edited by the AI editor"}
               className="h-full w-full object-cover"
             />
             <span className="duup-ae-x3 duup-ae absolute right-1.5 top-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[9px] font-bold shadow-sm" style={{ color: "var(--ds-primary)" }}>×3</span>
@@ -235,13 +226,9 @@ const copyFilter = (i: number) => `saturate(${100 + (i % 4) * 3}%) brightness(${
 /* Vidéo de démo de la section Duplication (allégée : 360p, muette, ~260 Ko).
    Les grandes vignettes la jouent ; les petites (copies, comptes) affichent
    son image d'aperçu, pour ne pas décoder une dizaine de vidéos à la fois. */
-const DUP_VIDEO = "/dup-demo.mp4";
-const DUP_POSTER = "/dup-demo-poster.jpg";
+const DUP_POSTER = "/mock-rush.jpg";
 function DupVideo({ style }: { style?: React.CSSProperties }) {
-  return (
-    <video src={DUP_VIDEO} poster={DUP_POSTER} autoPlay muted loop playsInline disablePictureInPicture aria-hidden
-      className="h-full w-full object-cover" style={style} />
-  );
+  return <img src={DUP_POSTER} alt="" aria-hidden className="h-full w-full object-cover" style={style} />;
 }
 
 /* Captions de la grille des copies : de vraies phrases en anglais (le format
@@ -431,6 +418,165 @@ export function DuplicationMockup({ locale }: { locale: "fr" | "en" }) {
               </span>
             </div>
           ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+/* ─── FAST EDIT ───
+   Ce que fait vraiment Fast Edit : TES VIDÉOS + UN STYLE DE TEXTE (hook,
+   caption, sous-titres auto, logo) → CHAQUE vidéo montée, en plusieurs
+   versions (une par compte). Le visuel se lit en 3 temps, comme l'app :
+     ① les vidéos arrivent (brutes, sans texte)
+     ② le style est choisi (un clic sur « Tout monter »)
+     ③ les vidéos sortent montées : 1 colonne = 1 vidéo, 1 ligne = 1 version.
+   Boucle de 10 s, étape active surlignée en haut. Image neutre (bureau) avec
+   des recadrages pour figurer des vidéos différentes. transform / opacity
+   uniquement ; figé (état final) en prefers-reduced-motion ; en pause hors
+   écran via la classe anim-paused de la section. */
+const FE_LOOP = 7;
+const FE_CLIPS: React.CSSProperties[] = [
+  { transform: "scale(1.15)", transformOrigin: "50% 50%" },
+  { transform: "scale(1.8)", transformOrigin: "45% 22%" },
+  { transform: "scale(1.6) scaleX(-1)", transformOrigin: "55% 65%" },
+  { transform: "scale(2)", transformOrigin: "14% 45%" },
+];
+/* 2 versions = même texte, autre habillage (comme les variantes réelles). */
+const FE_VERSIONS = [
+  { hook: { background: "#fff", color: "#111" }, sub: "#FFD60A" },
+  { hook: { background: "#111", color: "#fff" }, sub: "#FF4FA3" },
+];
+const feIn = (k: number) => 2 + k * 3;                       // vidéo k arrive
+const feOut = (v: number, k: number) => 40 + (v * 4 + k) * 3.2; // version v de la vidéo k sort
+const FE_PICK = 21;   // clic sur le style
+const FE_PRESS = 33;  // clic sur « Tout monter »
+/* Curseur posé SUR l'élément cliqué : il arrive en glissant, clique, repart. */
+const cursorKf = (name: string, at: number) =>
+  `@keyframes ${name} { 0%, ${at - 8}% { opacity: 0; transform: translate(38px, 34px) } ${at - 6}% { opacity: 1 } ${at}% { transform: translate(0, 0) scale(1) } ${at + 1.2}% { transform: translate(0, 0) scale(.78) } ${at + 2.6}% { opacity: 1; transform: translate(0, 0) scale(1) } ${at + 6}%, 100% { opacity: 0; transform: translate(10px, 8px) } }`;
+const FE_CSS = `
+${FE_CLIPS.map((_, k) => { const p = feIn(k); return `@keyframes fe-clip${k} { 0%, ${p}% { opacity: 0; transform: translateY(-18px) scale(.9) } ${p + 3}% { opacity: 1; transform: translateY(2px) scale(1.03) } ${p + 4.5}%, 94% { opacity: 1; transform: none } 98%, 100% { opacity: 0 } }`; }).join("\n")}
+${[0, 1].map((v) => FE_CLIPS.map((_, k) => {
+  const p = feOut(v, k);
+  return `@keyframes fe-o${v}${k} { 0%, ${p}% { opacity: 0; transform: scale(.55) rotate(-4deg) } ${p + 2.4}% { opacity: 1; transform: scale(1.08) rotate(1deg) } ${p + 4}%, 94% { opacity: 1; transform: none } 98%, 100% { opacity: 0; transform: scale(.96) } }
+@keyframes fe-f${v}${k} { 0%, ${p + 1}% { opacity: 0 } ${p + 2}% { opacity: .75 } ${p + 6}%, 100% { opacity: 0 } }`;
+}).join("\n")).join("\n")}
+@keyframes fe-s1 { 0%, 1% { opacity: .4 } 3%, 18% { opacity: 1 } 20%, 100% { opacity: .4 } }
+@keyframes fe-s2 { 0%, 18% { opacity: .4 } 20%, 37% { opacity: 1 } 39%, 100% { opacity: .4 } }
+@keyframes fe-s3 { 0%, 37% { opacity: .4 } 39%, 95% { opacity: 1 } 98%, 100% { opacity: .4 } }
+@keyframes fe-pick { 0%, ${FE_PICK}% { transform: none; box-shadow: 0 0 0 0 rgb(var(--ds-primary-rgb) / 0) } ${FE_PICK + 1.5}% { transform: scale(1.08) } ${FE_PICK + 3.5}%, 94% { transform: none; box-shadow: 0 0 0 2px var(--ds-primary) } 98%, 100% { box-shadow: 0 0 0 0 rgb(var(--ds-primary-rgb) / 0) } }
+@keyframes fe-press { 0%, ${FE_PRESS}% { transform: none; box-shadow: 0 0 0 0 rgb(var(--ds-primary-rgb) / 0) } ${FE_PRESS + 1.2}% { transform: scale(.88) } ${FE_PRESS + 3}% { transform: scale(1.04); box-shadow: 0 0 0 6px rgb(var(--ds-primary-rgb) / .25) } ${FE_PRESS + 7}%, 100% { transform: none; box-shadow: 0 0 0 0 rgb(var(--ds-primary-rgb) / 0) } }
+${cursorKf("fe-curA", FE_PICK)}
+${cursorKf("fe-curB", FE_PRESS)}
+@keyframes fe-flow { 0%, ${FE_PRESS + 2}% { opacity: 0; transform: scaleX(0) } ${FE_PRESS + 6}%, 92% { opacity: 1; transform: none } 96%, 100% { opacity: 0 } }
+@keyframes fe-dash { to { stroke-dashoffset: -16 } }
+@keyframes fe-done { 0%, 70% { opacity: 0; transform: translateY(8px) scale(.8) } 73% { opacity: 1; transform: scale(1.08) } 75%, 94% { opacity: 1; transform: none } 98%, 100% { opacity: 0 } }
+.fe-a { animation-duration: ${FE_LOOP}s; animation-iteration-count: infinite; animation-fill-mode: both; animation-timing-function: cubic-bezier(.3,.7,.2,1) }
+.fe-dash { animation: fe-dash .5s linear infinite }
+@media (prefers-reduced-motion: reduce) {
+  .fe-a, .fe-dash { animation: none !important }
+  .fe-cur, .fe-flash { display: none }
+}
+`;
+
+/* Le curseur, posé sur ce qu'il clique. */
+const FeCursor = ({ name }: { name: string }) => (
+  <svg viewBox="0 0 24 24" className="fe-a fe-cur pointer-events-none absolute left-1/2 top-1/2 z-10 h-6 w-6 drop-shadow-md sm:h-7 sm:w-7" style={{ animationName: name }} aria-hidden>
+    <path d="M4 2.5 19.5 11 13 13l-3 7z" fill="var(--ds-ink)" stroke="white" strokeWidth="1.6" strokeLinejoin="round" />
+  </svg>
+);
+
+/* Une vidéo 9:16 (image recadrée), avec ou sans le texte posé par-dessus. */
+function FeClip({ k, version, fr }: { k: number; version?: number; fr: boolean }) {
+  const v = version === undefined ? null : FE_VERSIONS[version];
+  return (
+    <div className="relative h-full w-full overflow-hidden rounded-[6px] bg-ink shadow-1 ring-1 ring-line">
+      <img src={DUP_POSTER} alt="" className="h-full w-full object-cover" style={FE_CLIPS[k]} />
+      {v && (
+        <>
+          <span className="absolute left-1/2 top-[13%] w-max max-w-[92%] -translate-x-1/2 rounded-[2px] px-[2px] py-[1px] text-center text-[4.5px] font-bold leading-[1.15] sm:text-[6.5px]" style={v.hook}>
+            <span className="sm:hidden">{fr ? "Personne ne le dit" : "Nobody says it"}</span>
+            <span className="hidden sm:inline">{fr ? "Personne ne m'avait dit ça 😳" : "Nobody ever told me this 😳"}</span>
+          </span>
+          <span className="absolute bottom-[16%] left-1/2 hidden -translate-x-1/2 whitespace-nowrap text-[6px] font-black uppercase text-white sm:block sm:text-[7px]" style={{ WebkitTextStroke: "1.4px black", paintOrder: "stroke fill" }}>
+            {fr ? "regarde " : "watch "}<span style={{ color: v.sub }}>{fr ? "ça" : "this"}</span>
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function FastEditMockup({ locale }: { locale: "fr" | "en" }) {
+  const fr = locale === "fr";
+  const a = (name: string): React.CSSProperties => ({ animationName: name });
+  const steps = fr ? ["Tes vidéos", "Ton style de texte", "Monté, en 2 versions"] : ["Your videos", "Your text style", "Edited, in 2 versions"];
+  const short = fr ? ["Vidéos", "Style", "Monté"] : ["Videos", "Style", "Edited"];
+  return (
+    <div className="flex h-full w-full flex-col overflow-hidden rounded-card bg-surface shadow-2">
+      <style>{FE_CSS}</style>
+      <Chrome title="Fast Edit" />
+
+      {/* Les 3 étapes, surlignées tour à tour */}
+      <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line px-3 py-2 sm:gap-3">
+        {steps.map((s, i) => (
+          <span key={s} className="fe-a flex items-center gap-1.5 text-[9px] font-semibold text-ink sm:text-[10px]" style={a(`fe-s${i + 1}`)}>
+            <span className="grid h-4 w-4 place-items-center rounded-full bg-primary text-[8px] font-bold text-white">{i + 1}</span>
+            <span className="whitespace-nowrap sm:hidden">{short[i]}</span>
+            <span className="hidden whitespace-nowrap sm:inline">{s}</span>
+            {i < 2 && <span className="ml-1 text-ink-muted sm:ml-2">→</span>}
+          </span>
+        ))}
+      </div>
+
+      <div className="grid min-h-0 flex-1 grid-cols-[40px_56px_minmax(0,1fr)] items-stretch gap-2.5 p-3 sm:grid-cols-[64px_84px_minmax(0,1fr)] sm:gap-4 sm:p-4">
+        {/* ① Les vidéos, brutes */}
+        <div className="flex min-h-0 flex-col justify-center gap-1.5">
+          {FE_CLIPS.map((_, k) => (
+            <div key={k} className={`fe-a min-h-0 flex-1 justify-center ${k >= 2 ? "hidden sm:flex" : "flex"}`} style={{ ...a(`fe-clip${k}`), maxHeight: 72 }}>
+              <div className="aspect-[9/16] h-full"><FeClip k={k} fr={fr} /></div>
+            </div>
+          ))}
+          <p className="shrink-0 text-center text-[8px] font-medium text-ink-muted">{fr ? "sans texte" : "no text"}</p>
+        </div>
+
+        {/* ② Le style de texte, choisi d'un clic */}
+        <div className="relative flex flex-col items-center justify-center">
+          <div className="fe-a relative w-full rounded-control bg-subtle p-1.5 ring-1 ring-line" style={a("fe-pick")}>
+            <FeCursor name="fe-curA" />
+            <div className="relative mx-auto aspect-[9/16] w-full max-w-[64px] overflow-hidden rounded-[6px] bg-ink/90">
+              <span className="absolute left-1/2 top-[13%] w-[80%] -translate-x-1/2 rounded-[2px] bg-white py-[2px] text-center text-[5.5px] font-bold leading-tight text-ink sm:text-[6.5px]">{fr ? "Ton hook" : "Your hook"}</span>
+              <span className="absolute bottom-[16%] left-1/2 -translate-x-1/2 whitespace-nowrap text-[6px] font-black uppercase text-white sm:text-[7px]">{fr ? "sous-titres" : "subtitles"}</span>
+              <span className="absolute bottom-1 right-1 grid h-3 w-3 place-items-center rounded-full bg-brand-gradient text-[5px] font-bold text-white">L</span>
+            </div>
+            <p className="mt-1 truncate text-center text-[8px] font-semibold text-ink">{fr ? "Mon style" : "My style"}</p>
+          </div>
+          <span className="fe-a relative mt-2 w-full rounded-pill bg-primary py-1 text-center text-[8px] font-semibold text-white shadow-1 sm:text-[9px]" style={a("fe-press")}>
+            {fr ? "Tout monter" : "Edit all"}
+            <FeCursor name="fe-curB" />
+          </span>
+          {/* Flux vers les vidéos montées */}
+          <svg viewBox="0 0 40 8" className="fe-a absolute -right-5 top-1/2 hidden w-7 origin-left sm:block" style={{ ...a("fe-flow"), marginTop: -4 }} aria-hidden>
+            <path d="M0 4h34" stroke="var(--ds-primary)" strokeWidth="2" strokeDasharray="4 4" className="fe-dash" fill="none" />
+            <path d="M32 0l7 4-7 4z" fill="var(--ds-primary)" />
+          </svg>
+        </div>
+
+        {/* ③ Chaque vidéo, montée, en 2 versions (colonne = vidéo, ligne = version) */}
+        <div className="flex min-h-0 min-w-0 flex-col">
+          <div className="grid min-h-0 flex-1 grid-cols-[repeat(2,auto)] grid-rows-2 justify-center gap-1.5 sm:grid-cols-[repeat(4,auto)] sm:gap-2">
+            {[0, 1].map((v) => FE_CLIPS.map((_, k) => (
+              <div key={`${v}${k}`} className={`fe-a relative aspect-[9/16] h-full min-h-0 ${k >= 2 ? "hidden sm:block" : ""}`} style={a(`fe-o${v}${k}`)}>
+                <FeClip k={k} version={v} fr={fr} />
+                <span className="fe-a fe-flash pointer-events-none absolute inset-0 rounded-[6px] bg-white" style={a(`fe-f${v}${k}`)} />
+              </div>
+            )))}
+          </div>
+          <span className="fe-a mt-2 shrink-0 self-center whitespace-nowrap rounded-full bg-success/10 px-2.5 py-1 text-[9px] font-semibold text-success ring-1 ring-success/20" style={a("fe-done")}>
+            <span className="sm:hidden">{fr ? "✓ 2 × 2 = 4 prêtes" : "✓ 2 × 2 = 4 ready"}</span>
+            <span className="hidden sm:inline">{fr ? "✓ 4 vidéos × 2 versions = 8 prêtes à poster" : "✓ 4 videos × 2 versions = 8 ready to post"}</span>
+          </span>
         </div>
       </div>
     </div>

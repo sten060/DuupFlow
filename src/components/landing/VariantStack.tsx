@@ -62,11 +62,11 @@ const SCENES = [
 ];
 
 /* Vidéo verticale factice : une silhouette sur un fond de scène. */
-function Clip({ w, scene = 0, className = "", children, style }: { w: number | string; scene?: number; className?: string; children?: React.ReactNode; style?: React.CSSProperties }) {
+function Clip({ w, scene = 0, className = "", children, style, bare = false }: { w: number | string; scene?: number; className?: string; children?: React.ReactNode; style?: React.CSSProperties; bare?: boolean }) {
   return (
     <div className={`relative shrink-0 overflow-hidden ${className}`} style={{ width: w, aspectRatio: "9 / 16", background: SCENES[scene % SCENES.length], ...style }}>
-      <div className="absolute left-1/2 top-[33%] h-[15%] w-[26%] -translate-x-1/2 rounded-full bg-white/35" />
-      <div className="absolute bottom-0 left-1/2 h-[37%] w-[66%] -translate-x-1/2 rounded-t-[999px] bg-white/25" />
+      {!bare && <div className="absolute left-1/2 top-[33%] h-[15%] w-[26%] -translate-x-1/2 rounded-full bg-white/35" />}
+      {!bare && <div className="absolute bottom-0 left-1/2 h-[37%] w-[66%] -translate-x-1/2 rounded-t-[999px] bg-white/25" />}
       {children}
     </div>
   );
@@ -259,6 +259,124 @@ function DemoAiDup({ l }: { l: L }) {
         ))}
       </div>
     </AppFrame>
+  );
+}
+
+/* Mockup de la home, section « Reposter · Variantes » : l'écran de la
+   Duplication IA en 1 clic. On dépose une vidéo, on choisit le nombre de copies,
+   l'IA règle tout et sort des copies visiblement différentes (légende réécrite,
+   style de caption, recadrage, couleurs). Visuels neutres : aucune personne. */
+/* ─── Duplication IA en 1 clic : la scène ───
+   Boucle de 8 s, au centre de la carte :
+     ① la souris attrape ta vidéo (déjà montée) et la glisse au centre
+     ② l'IA l'absorbe : anneau lumineux qui tourne, orbe qui pulse
+     ③ l'orbe éclate et 6 vidéos en jaillissent : MÊME vidéo, caption
+        réécrite, style de montage légèrement changé
+     ④ « 6 copies prêtes · caption réécrite ».
+   Positions en % de la scène (left/top) ; le reste en transform / opacity.
+   Figé (état final) en prefers-reduced-motion ; en pause hors écran. */
+const AD_LOOP = 8;
+const AD_IMG = "/mock-rush.jpg";
+const AD_X = [9, 25.4, 41.8, 58.2, 74.6, 91]; // centres des 6 vidéos (%)
+const adOut = (i: number) => 46 + i * 2.6;
+const AD_CSS = `
+@keyframes ad-src { 0%, 5% { left: 13%; transform: translate(-50%, -50%) rotate(-6deg) scale(1) } 8% { left: 13%; transform: translate(-50%, -50%) rotate(-3deg) scale(1.06) } 20% { left: 50%; transform: translate(-50%, -50%) rotate(0) scale(1.06) } 23% { left: 50%; transform: translate(-50%, -50%) scale(1) } 29% { left: 50%; transform: translate(-50%, -50%) scale(1); opacity: 1; filter: none } 38% { left: 50%; transform: translate(-50%, -50%) scale(.25) rotate(18deg); opacity: 0; filter: blur(2px) brightness(1.6) } 95% { left: 50%; transform: translate(-50%, -50%) scale(.25); opacity: 0 } 96% { left: 13%; transform: translate(-50%, -50%) rotate(-6deg) scale(.9); opacity: 0 } 100% { left: 13%; transform: translate(-50%, -50%) rotate(-6deg) scale(1); opacity: 1; filter: none } }
+@keyframes ad-cur { 0% { opacity: 0; transform: translate(46px, 40px) } 4% { opacity: 1; transform: translate(0, 0) scale(1) } 7% { transform: scale(.8) } 20% { opacity: 1; transform: scale(.8) } 22% { transform: scale(1) } 26%, 100% { opacity: 0; transform: translate(14px, 12px) } }
+@keyframes ad-zone { 0%, 14% { opacity: 1; transform: translate(-50%, -50%) scale(1) } 19% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); border-color: var(--ds-primary) } 23%, 94% { opacity: 0; transform: translate(-50%, -50%) scale(1.1) } 98%, 100% { opacity: 1; transform: translate(-50%, -50%) scale(1) } }
+@keyframes ad-orb { 0%, 25% { opacity: 0; transform: translate(-50%, -50%) scale(.2) } 31% { opacity: 1; transform: translate(-50%, -50%) scale(1.1) } 34%, 42% { opacity: 1; transform: translate(-50%, -50%) scale(1) } 45% { opacity: 1; transform: translate(-50%, -50%) scale(1.45) } 50%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(.3) } }
+@keyframes ad-wave { 0%, 44% { opacity: 0; transform: translate(-50%, -50%) scale(.3) } 45% { opacity: .9 } 56%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(4) } }
+@keyframes ad-spin { to { transform: rotate(360deg) } }
+@keyframes ad-hint { 0%, 2% { opacity: 0 } 5%, 17% { opacity: 1 } 21%, 100% { opacity: 0 } }
+@keyframes ad-think { 0%, 26% { opacity: 0 } 30%, 43% { opacity: 1 } 47%, 100% { opacity: 0 } }
+${AD_X.map((x, i) => { const p = adOut(i); return `@keyframes ad-o${i} { 0%, ${p}% { left: 50%; top: 50%; opacity: 0; transform: translate(-50%, -50%) scale(.2) rotate(${i % 2 ? 14 : -14}deg) } ${p + 6}% { left: ${x}%; top: 46%; opacity: 1; transform: translate(-50%, -50%) scale(1.07) rotate(${i % 2 ? -2 : 2}deg) } ${p + 9}%, 93% { left: ${x}%; top: 46%; opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0) } 97%, 100% { left: ${x}%; top: 46%; opacity: 0; transform: translate(-50%, -50%) scale(.9) } }`; }).join("\n")}
+@keyframes ad-done { 0%, 66% { opacity: 0; transform: translate(-50%, 8px) scale(.85) } 69% { opacity: 1; transform: translate(-50%, 0) scale(1.06) } 71%, 93% { opacity: 1; transform: translate(-50%, 0) } 97%, 100% { opacity: 0; transform: translate(-50%, 0) } }
+.ad-a { animation-duration: ${AD_LOOP}s; animation-iteration-count: infinite; animation-fill-mode: both; animation-timing-function: cubic-bezier(.3,.7,.2,1) }
+.ad-spin { animation: ad-spin 1.6s linear infinite }
+@media (prefers-reduced-motion: reduce) {
+  .ad-a, .ad-spin { animation: none !important }
+  .ad-hide-rm { display: none }
+}
+`;
+const adA = (name: string): React.CSSProperties => ({ animationName: name });
+
+/* La vidéo 9:16 : image recadrée + caption (en haut) + sous-titres (en bas). */
+function AdVideo({ look, cap, capStyle, hi, sub }: { look: React.CSSProperties; cap: string; capStyle: React.CSSProperties; hi: string; sub: [string, string] }) {
+  return (
+    <div className="relative aspect-[9/16] w-full overflow-hidden rounded-field bg-ink shadow-2 ring-1 ring-black/10 sm:rounded-control">
+      <img src={AD_IMG} alt="" className="h-full w-full object-cover" style={look} />
+      <span className="absolute left-1/2 top-[11%] w-max max-w-[88%] -translate-x-1/2 rounded-[2px] px-1 py-[1px] text-center text-[4.5px] font-bold leading-tight sm:px-1.5 sm:text-[7.5px]" style={capStyle}>
+        {cap}
+      </span>
+      <span className="absolute bottom-[13%] left-1/2 -translate-x-1/2 whitespace-nowrap text-[5px] font-black uppercase text-white sm:text-[8.5px]" style={{ WebkitTextStroke: "1.2px black", paintOrder: "stroke fill" }}>
+        {sub[0]} <span style={{ color: hi }}>{sub[1]}</span>
+      </span>
+    </div>
+  );
+}
+
+export function AiDupMockup({ locale }: { locale: L }) {
+  const fr = locale === "fr";
+  const sub: [string, string] = fr ? ["regarde", "ça"] : ["watch", "this"];
+  const W = "#fff", K = "#111";
+  const outs = [
+    { cap: fr ? "Personne n'en parle 🤫" : "Nobody talks about this 🤫", st: { background: K, color: W }, hi: "#FF4FA3", look: { transform: "scale(1.15)", transformOrigin: "40% 40%", filter: "saturate(1.25) sepia(.12)" } },
+    { cap: fr ? "Attends la fin…" : "Wait for the end…", st: { background: "rgba(30,30,30,.75)", color: W, borderRadius: 999 }, hi: "#22D3EE", look: { transform: "scale(1.08) scaleX(-1)", transformOrigin: "50% 50%", filter: "contrast(1.08) hue-rotate(-6deg)" } },
+    { cap: fr ? "J'aurais dû le savoir avant" : "I wish I knew this sooner", st: { background: "var(--ds-primary)", color: W }, hi: "#FFD60A", look: { transform: "scale(1.2)", transformOrigin: "60% 65%", filter: "brightness(1.05)" } },
+    { cap: fr ? "Le secret de ce format" : "The secret of this format", st: { background: W, color: K }, hi: "#22C55E", look: { transform: "scale(1.3) scaleX(-1)", transformOrigin: "30% 30%", filter: "saturate(1.4)" } },
+    { cap: fr ? "Tu fais encore ça ?" : "Still doing this?", st: { background: "#FFD60A", color: K }, hi: "#FF8A00", look: { transform: "scale(1.12)", transformOrigin: "70% 20%", filter: "contrast(1.12) brightness(.96)" } },
+    { cap: fr ? "Regarde jusqu'au bout" : "Watch till the end", st: { background: "var(--ds-accent)", color: W }, hi: "#FFF4D6", look: { transform: "scale(1.25)", transformOrigin: "20% 70%", filter: "sepia(.2) saturate(1.2)" } },
+  ];
+  return (
+    <div className="h-full w-full overflow-hidden rounded-card bg-surface shadow-2">
+      <style>{AD_CSS}</style>
+      <AppFrame
+        title={fr ? "Duplication IA en 1 clic" : "1-click AI duplication"}
+        right={<span className="rounded-full bg-accent/10 px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-wider text-accent">Beta</span>}
+      >
+        {/* La scène */}
+        <div className="absolute inset-0 overflow-hidden" style={{ background: "radial-gradient(60% 70% at 50% 48%, rgb(var(--ds-primary-rgb) / .10), transparent 70%), radial-gradient(40% 50% at 50% 50%, rgb(var(--ds-accent-rgb) / .08), transparent 70%)" }}>
+          {/* Zone de dépôt */}
+          <div className="ad-a ad-hide-rm absolute left-1/2 top-1/2 grid aspect-[9/16] w-[16%] place-items-center rounded-control border-2 border-dashed border-line bg-surface/60" style={adA("ad-zone")}>
+            <span className="px-1 text-center text-[6px] font-semibold text-ink-muted sm:text-[8px]">{fr ? "Dépose ta vidéo" : "Drop your video"}</span>
+          </div>
+
+          {/* L'IA : orbe + anneau qui tourne + onde de choc */}
+          <div className="ad-a ad-hide-rm absolute left-1/2 top-1/2 h-16 w-16 sm:h-24 sm:w-24" style={adA("ad-orb")}>
+            <span className="absolute -inset-4 rounded-full blur-xl" style={{ background: "radial-gradient(closest-side, rgb(var(--ds-accent-rgb) / .55), transparent)" }} />
+            <span className="absolute inset-0 overflow-hidden rounded-full">
+              <span className="ad-spin absolute -inset-1/2" style={{ background: "conic-gradient(from 0deg, var(--ds-primary), var(--ds-accent), transparent 45%, var(--ds-primary))" }} />
+            </span>
+            <span className="absolute inset-[3px] grid place-items-center rounded-full bg-ink">
+              <span className="text-lg font-bold text-white sm:text-2xl">✦</span>
+            </span>
+          </div>
+          <span className="ad-a ad-hide-rm absolute left-1/2 top-1/2 h-16 w-16 rounded-full border-2 border-accent sm:h-24 sm:w-24" style={adA("ad-wave")} />
+
+          {/* Ta vidéo, glissée au centre par la souris, puis absorbée */}
+          <div className="ad-a ad-hide-rm absolute top-1/2 z-10 w-[16%]" style={adA("ad-src")}>
+            <AdVideo look={{}} cap={fr ? "Le hack que personne ne connaît" : "The hack nobody knows"} capStyle={{ background: W, color: K }} hi="#FFD60A" sub={sub} />
+            <svg viewBox="0 0 24 24" className="ad-a absolute left-1/2 top-[58%] h-6 w-6 drop-shadow-md sm:h-8 sm:w-8" style={adA("ad-cur")} aria-hidden>
+              <path d="M4 2.5 19.5 11 13 13l-3 7z" fill="var(--ds-ink)" stroke="white" strokeWidth="1.6" strokeLinejoin="round" />
+            </svg>
+          </div>
+
+          {/* Légendes de la scène */}
+          <p className="ad-a ad-hide-rm absolute inset-x-0 bottom-[7%] text-center text-[8px] font-semibold text-ink-muted sm:text-[10px]" style={adA("ad-hint")}>{fr ? "Glisse ta vidéo déjà montée" : "Drag in your finished video"}</p>
+          <p className="ad-a ad-hide-rm absolute inset-x-0 bottom-[7%] text-center text-[8px] font-semibold text-accent sm:text-[10px]" style={adA("ad-think")}>{fr ? "✦ L'IA réécrit la caption et varie le montage…" : "✦ AI rewrites the caption and varies the edit…"}</p>
+
+          {/* Les 6 vidéos qui jaillissent */}
+          {outs.map((o, i) => (
+            <div key={i} className="ad-a absolute w-[14.5%]" style={{ ...adA(`ad-o${i}`), left: `${AD_X[i]}%`, top: "46%", transform: "translate(-50%, -50%)" }}>
+              <AdVideo look={o.look} cap={o.cap} capStyle={o.st} hi={o.hi} sub={sub} />
+            </div>
+          ))}
+
+          <span className="ad-a absolute bottom-[6%] left-1/2 whitespace-nowrap rounded-full bg-success/10 px-3 py-1 text-[8px] font-semibold text-success ring-1 ring-success/20 sm:text-[10px]" style={{ ...adA("ad-done"), transform: "translateX(-50%)" }}>
+            {fr ? "✓ 6 vidéos différentes · caption réécrite sur chacune" : "✓ 6 different videos · caption rewritten on each"}
+          </span>
+        </div>
+      </AppFrame>
+    </div>
   );
 }
 

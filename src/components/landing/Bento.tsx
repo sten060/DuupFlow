@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useInView } from "@/components/landing/useInView";
 import { ClaudeScene, DriveScene, RolesScene, SpacesScene } from "@/components/landing/AgencyScenes";
+import { ApiScene } from "@/components/landing/AgencyExtraScenes";
 import { GradText, Label, SECTION_LEAD, SECTION_TITLE, SECTION_TITLE_STYLE } from "@/components/landing/shell";
 
 /* ══════════════════════════════════════════════════════════════
@@ -59,6 +60,7 @@ const icons = {
   comparator: <svg className={ICON} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" /></svg>,
   compressor: <svg className={ICON} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10h6V4M20 14h-6v6M10 10 3 3M14 14l7 7" /></svg>,
   variation: <svg className={ICON} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 2.3 6.2L20.5 11l-6.2 2.3L12 19l-2.3-5.7L3.5 11l6.2-1.8Z" /></svg>,
+  api: <svg className={ICON} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="15" r="4" /><path d="m10.8 12.2 8.7-8.7M17 6l2.5 2.5M14.5 8.5 16 10" /></svg>,
   shield: <svg className={ICON} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l7 3v5c0 4.4-3 8-7 10-4-2-7-5.6-7-10V6z" /><path d="M9 12l2 2 4-4" /></svg>,
 };
 
@@ -153,14 +155,29 @@ export function AgencyBento({ locale: l }: { locale: L }) {
             visual={<SpacesScene l={l} />}
           />
 
-          {/* Claude + API */}
+          {/* Claude */}
           <Card
-            wide icon={icons.claude} brand={CLAUDE_MARK} brandTile
+            icon={icons.claude} brand={CLAUDE_MARK} brandTile
             title={T(l, "Claude le fait à ta place", "Claude does it for you")}
-            desc={T(l, "Lance tes duplications depuis Claude, ou automatise-les via l'API (Make, n8n…).", "Run your duplications from Claude, or automate them through the API (Make, n8n…).")}
+            desc={T(l, "Demande-lui en une phrase : il lance tes duplications.", "Ask in one sentence: it runs your duplications.")}
             visual={<ClaudeScene key={cycle} l={l} />}
           />
+
+          {/* Clé API : tout en automatique (Pro et Agence) */}
+          <Card
+            icon={icons.api}
+            title={T(l, "Ta clé API, tout en auto", "Your API key, fully automatic")}
+            desc={T(l, "Make, n8n ou ton code lancent les duplications. Un webhook te prévient quand c'est prêt.", "Make, n8n or your code runs the duplications. A webhook pings you when they're ready.")}
+            visual={<ApiScene key={cycle} l={l} />}
+          />
         </div>
+
+        {/* Clôture : l'avantage équipe / agence en une phrase */}
+        <p className={`mx-auto mt-12 max-w-2xl text-center ${SECTION_LEAD}`}>
+          {T(l,
+            "Toute ton équipe sur un seul compte : chacun son rôle, chaque créatrice son espace, tout le contenu au même endroit.",
+            "Your whole team on one account: everyone has their role, every creator has their space, all the content in one place.")}
+        </p>
       </div>
     </section>
   );
