@@ -11,9 +11,12 @@ import { publicPath } from "@/lib/i18n/routes";
 import Link from "@/components/LocaleLink";
 import { Button } from "@/components/ui";
 import ArticleTOC, { type TocSection } from "../_components/ArticleTOC";
+import AnswerBox from "@/components/marketing/AnswerBox";
 
 const SLUG = "instagram-contenus-non-originaux";
 const PUBLISHED_AT = "2026-05-23";
+/** Dernière mise à jour du contenu (JSON-LD dateModified + sitemap). */
+const UPDATED_AT = "2026-12-22";
 // Adresse EN traduite (routes.ts) : /blog/<slug-en> ; FR : /fr/blog/<slug-fr>.
 const CANONICAL_FR = publicPath("fr", `/blog/${SLUG}`);
 const CANONICAL_EN = publicPath("en", `/blog/${SLUG}`);
@@ -49,8 +52,8 @@ const META = {
     h1: "Instagram et les contenus non originaux : ce qui change pour vos comptes en 2026",
   },
   en: {
-    title: "Instagram unoriginal content rule: what changes in 2026",
-    description: "Instagram limits the reach of accounts that repost unoriginal content. What changes in 2026 and how to stay compliant.",
+    title: "Instagram Unoriginal Content Rule: Why Reposts Get 0 Views (2026)",
+    description: "Instagram now limits reach on reposted and duplicated videos. Here's how the unoriginal content rule works and how to repost your best content without losing reach.",
     h1: "Instagram and unoriginal content: what changes for your accounts in 2026",
   },
 };
@@ -74,6 +77,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       images: [ogImageFor(isFr ? "fr" : "en")],
       locale: isFr ? "fr_FR" : "en_US",
       publishedTime: PUBLISHED_AT,
+      modifiedTime: UPDATED_AT,
     },
   };
 }
@@ -82,13 +86,13 @@ const FAQ = {
   fr: [
     { q: "Qu'est-ce qu'un contenu non original pour Instagram en 2026 ?", a: "Instagram considère comme non original tout contenu republié sans transformation significative : reposts simples, vidéos avec filigrane ajouté, compilations issues d'autres plateformes. Le critère est la perception : un utilisateur doit pouvoir reconnaître une intention de création propre au compte." },
     { q: "Est-ce que poster le même contenu sur plusieurs de mes comptes est interdit ?", a: "Ce n'est pas interdit, mais c'est désormais pénalisé en visibilité. Si vos comptes diffusent la même vidéo sans variation, ils sont traités comme un doublon algorithmique. Pour éviter la perte de portée, chaque compte devrait recevoir une déclinaison distincte." },
-    { q: "Modifier les métadonnées d'une vidéo suffit-il à rester conforme ?", a: "Non. Instagram analyse le contenu perçu (image, vidéo, audio), pas les métadonnées. Changer un bitrate ou les EXIF ne crée aucune différence à l'œil et n'a aucun effet sur le score d'originalité du compte." },
+    { q: "Modifier les métadonnées d'une vidéo suffit-il à rester conforme ?", a: "Pas à lui seul. Un nouveau fichier (nouvelles métadonnées, nouvel encodage) évite la correspondance exacte, mais Instagram regarde aussi ce qu'on voit : l'image, la vidéo et le son. Changer un bitrate ou les EXIF ne crée aucune différence à l'œil : chaque version doit aussi se voir différente (légende, sous-titres, cadrage)." },
     { q: "Comment savoir si mon compte est impacté ?", a: "Si la portée moyenne de vos publications a chuté ces dernières semaines sans changement éditorial, vérifiez la part de contenu reposté par rapport à du contenu transformé sur les 30 derniers jours. Les statistiques Instagram affichent aussi une mention lorsqu'un compte est exclu des recommandations." },
   ],
   en: [
     { q: "What counts as unoriginal content for Instagram in 2026?", a: "Instagram treats as unoriginal any content reposted without meaningful transformation: simple reposts, videos with an added watermark, compilations pulled from other platforms. The criterion is perception: a user should be able to recognize a creative intent that belongs to the account." },
     { q: "Is posting the same content across several of my accounts forbidden?", a: "It isn't forbidden, but it's now penalized in reach. If your accounts push the same video without variation, they're treated as an algorithmic duplicate. To avoid losing reach, each account should get a distinct version." },
-    { q: "Is changing a video's metadata enough to stay compliant?", a: "No. Instagram analyzes the perceived content (image, video, audio), not the metadata. Changing a bitrate or the EXIF creates no visible difference and has no effect on the account's originality score." },
+    { q: "Is changing a video's metadata enough to stay compliant?", a: "Not on its own. A new file (new metadata, new encoding) avoids an exact-duplicate match, but Instagram also looks at what people see: the image, the video and the audio. Changing a bitrate or the EXIF creates no visible difference, so each version should also look different (caption, subtitles, framing)." },
     { q: "How do I know if my account is affected?", a: "If the average reach of your posts has dropped in recent weeks with no editorial change, check the share of reposted vs. transformed content over the last 30 days. Instagram's stats also show a notice when an account is excluded from recommendations." },
   ],
 };
@@ -131,7 +135,7 @@ const BODY: Record<"fr" | "en", Block[]> = {
     { t: "p", html: "L'objectif n'est pas de tromper l'algorithme mais de <strong>produire réellement</strong> plusieurs versions adaptées à chaque audience. À l'échelle, on ne peut pas refaire manuellement cinq variantes par publication et par compte." },
     { t: "h2", id: "duupflow", html: "DuupFlow : industrialiser la variation sans sacrifier la conformité" },
     { t: "p", html: "C'est exactement le besoin que <a href=\"/\" class=\"text-primary hover:underline underline-offset-2\">DuupFlow</a> adresse avec son module Variation IA. À partir d'un fichier source, l'outil génère plusieurs déclinaisons uniques, conçues pour qu'une audience perçoive chacune comme distincte. Chaque copie reste cohérente avec l'intention d'origine mais constitue bien un contenu transformé au sens de la politique Instagram." },
-    { t: "p", html: "L'outil est testable gratuitement via le <a href=\"/pricing\" class=\"text-primary hover:underline underline-offset-2\">plan Free</a> (20 duplications d'images et 10 vidéos par mois), suffisant pour valider qu'il s'intègre à votre workflow." },
+    { t: "p", html: "Un compte gratuit permet d'explorer tous les modules avant de choisir une <a href=\"/pricing\" class=\"text-primary hover:underline underline-offset-2\">formule</a> (à partir de 39 €/mois) ; la production de copies demande un plan payant." },
     { t: "h2", id: "conclusion", html: "Conclusion" },
     { t: "p", html: "Le durcissement d'Instagram n'est pas un retour en arrière contre le multi-comptes — c'est un signal pour passer d'une approche « duplication » à une approche « déclinaison ». Les opérateurs qui adapteront leur production y gagneront : qualité perçue en hausse, portée organique stabilisée, comptes qui ne sont plus pénalisés." },
     { t: "cta", href: "/pricing", html: "Essayer DuupFlow gratuitement" },
@@ -162,12 +166,14 @@ const BODY: Record<"fr" | "en", Block[]> = {
     { t: "p", html: "Concrete levers:" },
     { t: "ul", items: ["<strong>Reframing and reformatting</strong> — adapt the ratio, crop, and framing to each account's tone;", "<strong>Visual variations</strong> — brightness, contrast, color mood that change the overall impression;", "<strong>Motion changes</strong> — speed, subtle zooms, distinct transitions;", "<strong>Editorial adaptations</strong> — caption, voice intro, or subtitles tailored to the account's audience."] },
     { t: "p", html: "The goal isn't to fool the algorithm but to <strong>actually produce</strong> several versions tailored to each audience. At scale, you can't manually redo five variants per post per account." },
+    { t: "p", html: "How does Instagram actually spot a copy? We break down the file fingerprint, metadata and visual similarity checks in <a href=\"/blog/instagram-duplicate-content\" class=\"text-primary hover:underline underline-offset-2\">Instagram duplicate content: how detection works</a>. To do it in volume, an <a href=\"/instagram-spoofer\" class=\"text-primary hover:underline underline-offset-2\">Instagram spoofer</a> like DuupFlow makes each copy a new file and lets you vary what people see." },
     { t: "h2", id: "duupflow", html: "DuupFlow: industrialize variation without sacrificing compliance" },
     { t: "p", html: "That's exactly the need <a href=\"/\" class=\"text-primary hover:underline underline-offset-2\">DuupFlow</a> addresses with its AI Variation module. From a source file, the tool generates several unique versions, designed so an audience perceives each as distinct. Each copy stays consistent with the original intent yet counts as transformed content under Instagram's policy." },
-    { t: "p", html: "The tool is free to try on the <a href=\"/pricing\" class=\"text-primary hover:underline underline-offset-2\">Free plan</a> (20 image duplications and 10 videos per month), enough to check it fits your workflow." },
+    { t: "p", html: "Want the details for Instagram? The <a href=\"/instagram-spoofer\" class=\"text-primary hover:underline underline-offset-2\">Instagram spoofer</a> page shows exactly what changes in each copy. You can create a free account to explore every module before picking a <a href=\"/pricing\" class=\"text-primary hover:underline underline-offset-2\">plan</a> (from €39/month); making copies requires a paid plan." },
     { t: "h2", id: "conclusion", html: "Conclusion" },
     { t: "p", html: "Instagram's crackdown isn't a step back against multi-account strategies — it's a signal to move from a “duplication” approach to a “variation” approach. Operators who adapt their production will gain: higher perceived quality, stabilized organic reach, accounts that are no longer penalized." },
-    { t: "cta", href: "/pricing", html: "Try DuupFlow for free" },
+    { t: "p", html: "Related: <a href=\"/blog/tiktok-ineligible-for-recommendation\" class=\"text-primary hover:underline underline-offset-2\">TikTok “ineligible for recommendation”</a> · <a href=\"/tiktok-spoofer\" class=\"text-primary hover:underline underline-offset-2\">TikTok spoofer</a> · <a href=\"/best-video-spoofer\" class=\"text-primary hover:underline underline-offset-2\">Best video spoofer</a>." },
+    { t: "cta", href: "/register", html: "Create your account" },
   ],
 };
 
@@ -207,7 +213,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
   };
   const articleJsonLd = {
     "@context": "https://schema.org", "@type": "Article",
-    headline: META[lang].h1, datePublished: PUBLISHED_AT, dateModified: PUBLISHED_AT,
+    headline: META[lang].h1, datePublished: PUBLISHED_AT, dateModified: UPDATED_AT,
     inLanguage: isFr ? "fr-FR" : "en-US",
     author: { "@type": "Organization", name: "DuupFlow" },
     publisher: { "@type": "Organization", name: "DuupFlow", logo: { "@type": "ImageObject", url: "https://www.duupflow.com/logo-mark.png" } },
@@ -245,6 +251,14 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
                 <span>{tag}</span>
               </div>
             </header>
+
+            {!isFr && (
+              <AnswerBox
+                className="mb-10"
+                q="What is Instagram's unoriginal content rule?"
+                html="Instagram limits the reach of videos it sees as reposted without meaningful changes: identical copies, other creators' videos reposted as-is, or the same clip pushed by several accounts. These posts are shown less in feeds, Explore and recommendations. To repost without losing reach, each version needs to be a new file that also <strong>looks</strong> different."
+              />
+            )}
 
             <div className="space-y-6 text-base md:text-base leading-relaxed text-ink">
               {BODY[lang].map(renderBlock)}

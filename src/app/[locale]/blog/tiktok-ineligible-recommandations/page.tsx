@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "article",
       locale: "fr_FR",
       publishedTime: PUBLISHED_AT,
-      modifiedTime: UPDATED_AT,
+      modifiedTime: UPDATED_AT.fr,
       images: [OG_IMG],
     },
     twitter: {

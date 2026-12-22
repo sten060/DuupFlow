@@ -12,14 +12,15 @@ import Link from "@/components/LocaleLink";
 import CtaCallout from "@/components/marketing/CtaCallout";
 import ArticleTOC, { type TocSection } from "./ArticleTOC";
 import YouTubeLazy from "./YouTubeLazy";
+import AnswerBox from "@/components/marketing/AnswerBox";
 
 export type Lang = "fr" | "en";
 
 export const SLUG_FR = "tiktok-ineligible-recommandations";
 export const SLUG_EN = "tiktok-ineligible-for-recommendation";
 export const PUBLISHED_AT = "2026-06-21";
-/** Date de la dernière mise à jour du contenu (données structurées + sitemap). */
-export const UPDATED_AT = "2026-11-24";
+/** Date de la dernière mise à jour du contenu, par langue (données structurées + sitemap). */
+export const UPDATED_AT: Record<Lang, string> = { en: "2026-12-22", fr: "2026-11-24" };
 export const READING_MIN = 7;
 
 export const CANONICAL: Record<Lang, string> = {
@@ -29,9 +30,9 @@ export const CANONICAL: Record<Lang, string> = {
 
 export const META: Record<Lang, { title: string; description: string }> = {
   en: {
-    title: "TikTok “Ineligible for Recommendation”: What It Means and How to Fix It (2026)",
+    title: "TikTok \"Ineligible for Recommendation\": What It Means & How to Fix It",
     description:
-      "What “ineligible for recommendation” means on TikTok, the 3 reasons it happens, how long it lasts, and a step-by-step fix — including how to repost content without getting flagged again.",
+      "Your TikTok says \"ineligible for recommendation\"? Here's what it means, the 5 most common causes, and how to fix it fast — without deleting your video.",
   },
   fr: {
     title: "TikTok « inéligible aux recommandations » : ce que ça veut dire et comment régler le problème (2026)",
@@ -63,6 +64,8 @@ type Copy = {
   breadcrumb: string;
   h1: string;
   updated: string;
+  /** Encadré « réponse directe » sous le H1. */
+  answer?: { q: string; html: string };
   metaTag: string;
   readLabel: string;
   videoIntro: string;
@@ -82,7 +85,11 @@ const C: Record<Lang, Copy> = {
   en: {
     breadcrumb: "TikTok: ineligible for recommendation",
     h1: "TikTok “Ineligible for Recommendation”: What It Means and How to Fix It",
-    updated: "Last updated: November 2026",
+    updated: "Last updated: December 2026",
+    answer: {
+      q: "What does “ineligible for recommendation” mean on TikTok?",
+      html: "It means TikTok won't show your video on the For You page, so it only reaches people who already follow you. It usually comes from a guideline flag, unoriginal or duplicated content, or a low-quality upload — and most cases can be fixed.",
+    },
     metaTag: "TikTok algorithm",
     readLabel: "min read",
     videoIntro: "Prefer the video version? We break it all down here 👇",
@@ -95,7 +102,7 @@ const C: Record<Lang, Copy> = {
     body: [
       {
         t: "p",
-        html: "<strong>Short answer:</strong> “Ineligible for recommendation” means TikTok has removed your video from the For You feed. The video is not deleted and your followers can still see it, but TikTok stops pushing it to new viewers, which is why views drop to almost nothing. It usually happens for one of three reasons: the content is seen as <strong>unoriginal</strong> (reposted or already published elsewhere), it is <strong>low quality</strong>, or it contains a <strong>watermark or QR code</strong>. The fix depends on the cause, and for reposted content, it means making each version genuinely different, not just a new file.",
+        html: "The video is <strong>not deleted</strong> and it is not a ban: TikTok simply stops pushing it to new viewers, which is why views drop to almost nothing. Below are the 5 most common causes and how to fix each one. For reposted content, the fix means making each version genuinely different, not just a new file.",
       },
       { t: "video" },
 
@@ -112,11 +119,11 @@ const C: Record<Lang, Copy> = {
       { t: "p", html: "In practice, it is a reach limit on that one video. But if it keeps happening, the whole account can slow down." },
       { t: "img" },
 
-      { t: "h2", id: "reasons", text: "Why your TikTok says “ineligible for recommendation”: the 3 reasons" },
-      { t: "h3", text: "1. Unoriginal content" },
+      { t: "h2", id: "reasons", text: "Why your TikTok says “ineligible for recommendation”: the 5 most common causes" },
+      { t: "h3", text: "1. Unoriginal or duplicated content" },
       {
         t: "p",
-        html: "This is the most common reason, especially for creators and agencies that post on several accounts. TikTok flags content it recognizes as already published, on your account or anywhere else: reposts, the same clip on several accounts, or videos taken from other creators without real changes.",
+        html: "This is the most common reason, especially for creators and agencies that post on several accounts. TikTok flags content it recognizes as already published, on your account or anywhere else: reposts, the same clip on several accounts, or videos taken from other creators without real changes. If you need to post the same video more than once, each copy has to be a new file that also looks different: that's how you <a href=\"/tiktok-spoofer\" class=\"font-medium text-primary underline-offset-2 hover:underline\">repost without being flagged as duplicate</a>.",
       },
       {
         t: "cta",
@@ -132,6 +139,16 @@ const C: Record<Lang, Copy> = {
       {
         t: "p",
         html: "A visible logo from another app (another editing tool or another platform) or a QR code on screen is a classic trigger. TikTok reads it as content made for, or taken from, somewhere else.",
+      },
+      { t: "h3", text: "4. A Community Guidelines flag" },
+      {
+        t: "p",
+        html: "TikTok's Community Guidelines mark some content as “For You feed ineligible”: it can stay on the platform, but TikTok won't recommend it. This covers certain topics TikTok treats as sensitive, even when nothing in the video is removed. If the notice points to a guideline rather than to originality or quality, editing the file won't help: the content itself has to change.",
+      },
+      { t: "h3", text: "5. Misleading content or fake engagement" },
+      {
+        t: "p",
+        html: "TikTok's guidelines don't allow content or accounts that try to trick the recommendation system, for example with bought views, likes or followers. Posts tied to that kind of behaviour can lose reach, and so can the account. Stick to organic growth.",
       },
 
       { t: "h2", id: "metadata", text: "Why changing the metadata alone isn’t enough anymore" },
@@ -162,7 +179,7 @@ const C: Record<Lang, Copy> = {
       {
         t: "ol",
         items: [
-          "<strong>Identify the reason.</strong> Open the notice on the affected video and check which of the three causes applies.",
+          "<strong>Identify the reason.</strong> Open the notice on the affected video, or your analytics (TikTok says you can see there whether a video was made ineligible), and check which of the five causes applies. Low views alone don't always mean a rule was broken.",
           "<strong>Remove watermarks and QR codes.</strong> Re-export the video from the original file, without logos from other apps.",
           "<strong>Fix quality issues.</strong> Upload the best version you have, at full resolution, without compressing it again.",
           "<strong>For unoriginal content: don’t repost the same video.</strong> Create a version that is really different: new caption or hook, different text style and subtitles, slightly different framing. Ideally, start from your raw footage.",
@@ -201,41 +218,33 @@ const C: Record<Lang, Copy> = {
       {
         t: "links",
         items: [
-          { href: "/blog/instagram-contenus-non-originaux", text: "Instagram’s unoriginal content rule: what changes in 2026" },
+          { href: "/blog/repost-tiktok-without-zero-views", text: "How to repost a TikTok without getting 0 views" },
+          { href: "/tiktok-spoofer", text: "TikTok spoofer: post the same video on every account" },
+          { href: "/instagram-spoofer", text: "Instagram spoofer: repost your Reels on every account" },
+          { href: "/blog/instagram-contenus-non-originaux", text: "Instagram’s unoriginal content rule: why reposts get 0 views" },
           { href: "/blog/reposter-meme-video-plusieurs-comptes-tiktok-instagram", text: "How to repost the same video across multiple TikTok and Instagram accounts" },
           { href: "/blog/agence-onlyfans-reels-instagram-plusieurs-comptes", text: "How OnlyFans agencies scale reels across multiple accounts" },
+          { href: "/", text: "DuupFlow: make every repost unique" },
         ],
       },
     ],
     faqTitle: "FAQ",
     faq: [
       {
-        q: "What does “ineligible for recommendation” mean on TikTok?",
-        a: "It means the video has been removed from the For You feed. It stays on your profile and your followers can still see it, but TikTok no longer shows it to new viewers.",
+        q: "Is “ineligible for recommendation” permanent?",
+        a: "Not necessarily, and it is not a ban. It applies to one video, not to your whole account, and the video stays on your profile. A flagged video usually stays out of the For You feed unless an appeal is accepted, but your next videos are judged on their own. Fixing the cause and posting a new, different version is the most reliable way forward.",
       },
       {
-        q: "Why does my TikTok say “ineligible for recommendation”?",
-        a: "Usually because the video is seen as unoriginal (already published or reposted), low quality, or because it contains a watermark or a QR code.",
+        q: "Can I appeal?",
+        a: "In most cases, yes: the notice on the video offers an option to appeal (the exact path can change between app versions). If TikTok accepts it, the video can be recommended again. An appeal fixes one video, not the cause, so it is mainly worth it when you are sure the video is original.",
       },
       {
-        q: "How do I know if my video is ineligible?",
-        a: "TikTok shows a notice on the affected video. A sudden drop to almost no views on one video is also a strong sign.",
+        q: "Does reposting cause it?",
+        a: "It can. Reposting the exact same video, on your account or across several accounts, is one of the most common triggers, because TikTok can recognize content that was already published. Each repost should be a new file and look different (caption, text style, subtitles, framing). No method can guarantee that a video will never be flagged.",
       },
       {
-        q: "How long does “ineligible for recommendation” last?",
-        a: "It applies to that specific video. In most cases, the video stays limited unless an appeal succeeds. The best move is to fix the cause and post a new, different version.",
-      },
-      {
-        q: "Does “ineligible for recommendation” go away?",
-        a: "Sometimes, if you appeal and TikTok agrees. But it won’t stop new flags if the same type of content keeps being posted.",
-      },
-      {
-        q: "Why did my TikTok views suddenly drop to almost zero?",
-        a: "If one video is affected, it has probably been marked ineligible for the For You feed. If all your videos drop, the account itself may be limited, often after several flagged videos in a row.",
-      },
-      {
-        q: "Does reposting content get flagged on TikTok?",
-        a: "Reposting the exact same video often does. Each repost needs to be a new file and, ideally, visibly different (caption, text style, subtitles, framing).",
+        q: "How long does it last?",
+        a: "TikTok does not publish a set duration. The label stays on the video it was applied to, usually until an appeal succeeds. If several videos in a row get flagged, the whole account can see lower reach for a while: post content you know is original for a few days.",
       },
     ],
     finalCta: { text: "Stop losing reach on your best videos.", button: "Try DuupFlow" },
@@ -416,7 +425,7 @@ function jsonLd(lang: Lang) {
     headline: c.h1,
     description: META[lang].description,
     datePublished: PUBLISHED_AT,
-    dateModified: UPDATED_AT,
+    dateModified: UPDATED_AT[lang],
     inLanguage: lang === "fr" ? "fr-FR" : "en-US",
     image: `https://www.duupflow.com${IMG_SRC}`,
     author: { "@type": "Organization", name: "DuupFlow" },
@@ -547,7 +556,7 @@ export default function TikTokArticle({ lang }: { lang: Lang }) {
             <header className="mb-10">
               <h1 className="text-3xl md:text-4xl font-bold tracking-tight leading-tight">{c.h1}</h1>
               <p className="mt-5 text-sm font-medium text-ink-muted">
-                <time dateTime={UPDATED_AT}>{c.updated}</time>
+                <time dateTime={UPDATED_AT[lang]}>{c.updated}</time>
               </p>
               <div className="mt-2 flex items-center gap-3 text-xs uppercase tracking-wider text-ink-muted">
                 <span>{READING_MIN} {c.readLabel}</span>
@@ -555,6 +564,8 @@ export default function TikTokArticle({ lang }: { lang: Lang }) {
                 <span>{c.metaTag}</span>
               </div>
             </header>
+
+            {c.answer && <AnswerBox className="mb-10" q={c.answer.q} html={c.answer.html} />}
 
             <div className="space-y-6 text-base md:text-base leading-relaxed text-ink [&>p:first-child]:text-lg [&>p:first-child]:md:text-xl">
               {c.body.map(renderBlock)}

@@ -39,6 +39,26 @@ export const SHORT_ANSWER =
 
 const FAQ = [
   {
+    q: "What is a video spoofer?",
+    a: "A video spoofer is a tool that turns one video into several unique files. It rewrites the metadata (device, date, encoder), re-encodes the video and adds small changes the eye doesn't notice, so each copy no longer matches the original file. People use it to post the same content on several accounts or to repost a video that already worked.",
+  },
+  {
+    q: "Does it reduce quality?",
+    a: "It shouldn't, but it depends on the tool. DuupFlow keeps the original resolution and bitrate, up to 4K, and a copy is never heavier than the original. The invisible changes are kept below what the eye can see. Visible changes, like a new caption or subtitles, only happen if you turn them on.",
+  },
+  {
+    q: "Which platforms does a video spoofer work for?",
+    a: "The output is a normal video file (MP4 or MOV), so you can post it anywhere: Instagram Reels, TikTok, YouTube Shorts, Facebook, Snapchat or X. Each platform has its own rules on original content, so check the Instagram and TikTok guides linked on this page.",
+  },
+  {
+    q: "Is it safe for my accounts?",
+    a: "No tool can guarantee that an account will never be restricted. Spoofing only changes the file. Instagram and TikTok also judge whether content looks original, so the safest approach is to make each copy visibly different (caption, hook, subtitles), post at a normal pace, use healthy accounts and follow each platform's rules.",
+  },
+  {
+    q: "How many copies can I make?",
+    a: "It depends on the tool and the plan. With DuupFlow, you choose the number of copies per video; your monthly quota counts videos × copies: 300 a month on Solo (€39), unlimited on Pro (€99) and Agency (€199). AI Variations can create up to 50 visibly different versions of one video. Other tools' limits are in the table above.",
+  },
+  {
     q: "What is the cheapest video spoofer with unlimited variations?",
     a: "Among the tools compared here, Duplyfi has the lowest price with no copy limit: $49.99/month for up to 999 copies per video and unlimited runs, on a desktop app. Reeep is cheaper (€23.99/month) but capped at 300 variants a month. DuupFlow is unlimited on its Pro plan (€99/month); its Solo plan (€39/month) includes 300 video copies a month. MetaGhost includes unlimited basic spoofing from $99/month.",
   },
@@ -49,10 +69,6 @@ const FAQ = [
   {
     q: "What's the best app to make a video unique before reposting it on another account?",
     a: "For one account at a time, any of the tools above will do. If you repost on many accounts, pick a tool that changes more than the file: DuupFlow can also give each copy its own caption and subtitles, so every account gets a version that looks different, not only a file that is technically different.",
-  },
-  {
-    q: "Is video spoofing safe for Instagram accounts?",
-    a: "No tool can guarantee that an account will never be restricted. Spoofing only changes the file. Instagram also judges whether content is original, so the safest approach is to make each copy visibly different (caption, hook, subtitles), post at a normal pace and use healthy accounts. Always follow each platform's rules.",
   },
   {
     q: "Does Instagram detect reposted videos?",
@@ -273,6 +289,27 @@ export default function BestVideoSpooferPage() {
           </p>
         </Section>
 
+        {/* ── Platform guides (internal linking) ── */}
+        <Section narrow>
+          <SectionHead
+            title="Platform guides"
+            lead="Why reposts lose reach on each platform, and how to spoof videos for it."
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[
+              { href: "/instagram-spoofer", h: "Instagram spoofer", p: "Repost your Reels on every account without the duplicate flag." },
+              { href: "/tiktok-spoofer", h: "TikTok spoofer", p: "Post the same video on every TikTok account, each copy unique." },
+              { href: "/blog/instagram-unoriginal-content-rule", h: "Instagram's unoriginal content rule", p: "Why reposts get 0 views on Instagram, and what counts as original." },
+              { href: "/blog/tiktok-ineligible-for-recommendation", h: "TikTok “ineligible for recommendation”", p: "What it means, the 5 most common causes and how to fix it." },
+            ].map((l) => (
+              <Link key={l.href} href={l.href} className="group block rounded-card border border-line bg-surface p-5 shadow-1 transition hover:border-line-strong hover:shadow-2">
+                <span className="text-base font-semibold text-ink group-hover:text-primary">{l.h} →</span>
+                <span className="mt-1 block text-sm leading-relaxed text-ink-muted">{l.p}</span>
+              </Link>
+            ))}
+          </div>
+        </Section>
+
         <Faq items={FAQ} />
 
         {/* ── Final CTA ── */}
@@ -281,6 +318,8 @@ export default function BestVideoSpooferPage() {
             <CtaCallout title="Make your next repost unique." text="Plans start at €39/month." button="Create your account" />
             <SeeAlso
               links={[
+                { href: "/instagram-spoofer", text: "Instagram spoofer" },
+                { href: "/tiktok-spoofer", text: "TikTok spoofer" },
                 { href: "/onlyfans-agency-tools", text: "Best tools for OnlyFans agencies" },
                 { href: "/metaghost-alternative", text: "MetaGhost alternative" },
                 { href: "/reeep-alternative", text: "Reeep alternative" },

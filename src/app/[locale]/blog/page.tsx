@@ -27,9 +27,31 @@ type Article = {
   excerptEn?: string;
   publishedAt: string;   // ISO date
   readingMinutes: number;
+  /** Article anglais uniquement : absent de l'index français. */
+  enOnly?: boolean;
 };
 
 const ARTICLES: Article[] = [
+  {
+    slug: "repost-tiktok-without-zero-views",
+    locale: "en",
+    enOnly: true,
+    title: "How to repost a TikTok without getting 0 views",
+    excerpt:
+      "Why reposted TikToks drop to 0 views, the mistakes to avoid, and a clean method to repost a video or post it on several accounts.",
+    publishedAt: "2026-12-22",
+    readingMinutes: 7,
+  },
+  {
+    slug: "instagram-duplicate-content",
+    locale: "en",
+    enOnly: true,
+    title: "Instagram duplicate content: how detection works and how to repost",
+    excerpt:
+      "How Instagram spots a duplicate video (file, metadata, what's on screen), what happens to it, and how to repost on several accounts.",
+    publishedAt: "2026-12-22",
+    readingMinutes: 7,
+  },
   {
     slug: "desirely-x-duupflow",
     locale: "fr",
@@ -183,7 +205,7 @@ const ARTICLES: Article[] = [
     slug: "instagram-contenus-non-originaux",
     locale: "fr",
     title: "Instagram et les contenus non originaux : ce qui change pour vos comptes en 2026",
-    titleEn: "Instagram and unoriginal content: what changes for your accounts in 2026",
+    titleEn: "Instagram unoriginal content rule: why reposts get 0 views",
     excerpt:
       "Instagram limite la portée des comptes qui republient du contenu sans transformation. Décryptage de la mise à jour, des comptes impactés, et de la stratégie multi-comptes à adopter.",
     excerptEn:
@@ -235,7 +257,7 @@ export default async function BlogIndex({
     excerpt: isFr ? a.excerpt : a.excerptEn ?? a.excerpt,
   });
 
-  const [featured, ...rest] = ARTICLES;
+  const [featured, ...rest] = ARTICLES.filter((a) => !(isFr && a.enOnly));
   const f = pick(featured);
 
   return (

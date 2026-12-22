@@ -50,7 +50,12 @@ const LOCALIZED_PATHS: Array<{ path: string; changeFrequency: "weekly" | "monthl
 // the root English URL, so only that one is listed here. (Vide : Submagic a
 // maintenant sa version française.)
 const EN_ONLY_PATHS: Array<{ path: string; changeFrequency: "weekly" | "monthly" | "yearly"; priority: number; lastModified: string }> = [
-  { path: "/best-video-spoofer", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-08" },
+  { path: "/best-video-spoofer", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-22" },
+  { path: "/instagram-spoofer", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-22" },
+  { path: "/tiktok-spoofer", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-22" },
+  // Articles de blog EN uniquement (pas de version FR, pas de hreflang).
+  { path: "/blog/instagram-duplicate-content", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-12-22" },
+  { path: "/blog/repost-tiktok-without-zero-views", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-12-22" },
   { path: "/onlyfans-agency-tools", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-08" },
 ];
 
@@ -61,7 +66,8 @@ const FR_ARTICLES: Array<{ slug: string; lastModified: string }> = [];
 // Fully bilingual articles — both FR and EN indexed (each self-canonical, linked
 // via hreflang). Slugs are the folder names; absoluteUrl() swaps in the
 // translated English address (routes.ts).
-const BILINGUAL_ARTICLES: Array<{ frSlug: string; enSlug: string; lastModified: string }> = [
+// enLastModified : quand seule la version anglaise a changé.
+const BILINGUAL_ARTICLES: Array<{ frSlug: string; enSlug: string; lastModified: string; enLastModified?: string }> = [
   {
     frSlug: "desirely-x-duupflow",
     enSlug: "desirely-x-duupflow",
@@ -116,11 +122,12 @@ const BILINGUAL_ARTICLES: Array<{ frSlug: string; enSlug: string; lastModified: 
     frSlug: "tiktok-ineligible-recommandations",
     enSlug: "tiktok-ineligible-for-recommendation",
     lastModified: "2026-11-24",
+    enLastModified: "2026-12-22",
   },
   {
     frSlug: "instagram-contenus-non-originaux",
     enSlug: "instagram-contenus-non-originaux",
-    lastModified: "2026-05-23",
+    lastModified: "2026-12-22",
   },
   {
     frSlug: "automatiser-production-contenu-api-duupflow",
@@ -165,7 +172,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: absoluteUrl("en", `/blog/${a.enSlug}`),
-      lastModified: new Date(a.lastModified),
+      lastModified: new Date(a.enLastModified ?? a.lastModified),
       changeFrequency: "monthly" as const,
       priority: 0.6,
     },

@@ -9,6 +9,9 @@ import type { Metadata } from "next";
 import Link from "@/components/LocaleLink";
 import CtaCallout from "@/components/marketing/CtaCallout";
 import { ogImageFor } from "@/lib/i18n/seo";
+import AnswerBox from "@/components/marketing/AnswerBox";
+import SpooferMockup from "@/components/marketing/SpooferMockup";
+import { FileDiff, ReachVisual, VariantFan } from "@/components/marketing/SpooferVisuals";
 import ArticleTOC, { type TocSection } from "./ArticleTOC";
 
 export type Lang = "fr" | "en";
@@ -21,7 +24,16 @@ export type GuideBlock =
   | { t: "ul"; items: string[] }
   | { t: "ol"; items: string[] }
   | { t: "table"; head: string[]; rows: string[][]; highlight?: number; note?: string }
-  | { t: "callout"; n: 0 | 1 };
+  | { t: "callout"; n: 0 | 1 }
+  /** Encadré « réponse directe » (à mettre en 1er bloc, juste sous le H1). */
+  | { t: "answer"; q: string; html: string }
+  /** Illustration statique de l'outil de duplication. */
+  | { t: "mockup"; platform?: "instagram" | "tiktok" | "generic" }
+  /** Visuels des pages spoofer : inspecteur de fichier, portée, variantes. */
+  | { t: "visual"; kind: "diff" | "reach" | "variants"; platform: "instagram" | "tiktok" };
+
+/** Adresses canoniques. Sans `fr` : article EN uniquement (pas de hreflang). */
+export type GuideCanonical = { en: string; fr?: string };
 
 export type GuideCopy = {
   title: string;
@@ -45,24 +57,26 @@ export const a = (href: string, text: string, external = false) =>
 export function guideMetadata(
   lang: Lang,
   copy: GuideCopy,
-  canonical: Record<Lang, string>,
+  canonical: GuideCanonical,
   publishedAt: string,
+  updatedAt?: string,
 ): Metadata {
+  const self = canonical[lang] ?? canonical.en;
   return {
     title: copy.title,
     description: copy.description,
-    alternates: {
-      canonical: canonical[lang],
-      languages: { "en-US": canonical.en, "fr-FR": canonical.fr, "x-default": canonical.en },
-    },
+    alternates: canonical.fr
+      ? { canonical: self, languages: { "en-US": canonical.en, "fr-FR": canonical.fr, "x-default": canonical.en } }
+      : { canonical: self },
     openGraph: {
       title: copy.title,
       description: copy.description,
-      url: `https://www.duupflow.com${canonical[lang]}`,
+      url: `https://www.duupflow.com${self}`,
       type: "article",
       images: [ogImageFor(lang)],
       locale: lang === "fr" ? "fr_FR" : "en_US",
       publishedTime: publishedAt,
+      ...(updatedAt ? { modifiedTime: updatedAt } : {}),
     },
   };
 }
@@ -111,6 +125,16 @@ function renderBlock(b: GuideBlock, i: number, copy: GuideCopy, ctaHref: string)
           {b.note && <figcaption className="mt-3 text-xs text-ink-muted">{b.note}</figcaption>}
         </figure>
       );
+    case "answer":
+      return <AnswerBox key={i} q={b.q} html={b.html} />;
+    case "mockup":
+      return <SpooferMockup key={i} platform={b.platform} className="my-4" />;
+    case "visual":
+      return (
+        <div key={i} className="my-4">
+          {b.kind === "diff" ? <FileDiff /> : b.kind === "reach" ? <ReachVisual platform={b.platform} /> : <VariantFan platform={b.platform} />}
+        </div>
+      );
     case "callout": {
       const c = copy.cta[b.n];
       return <CtaCallout key={i} className="my-4" title={c.title} text={c.text} button={c.button} href={ctaHref} />;
@@ -123,16 +147,18 @@ export default function GuideArticle({
   copy,
   canonical,
   publishedAt,
+  updatedAt,
   ctaHref,
 }: {
   lang: Lang;
   copy: GuideCopy;
-  canonical: Record<Lang, string>;
+  canonical: GuideCanonical;
   publishedAt: string;
+  updatedAt?: string;
   ctaHref: string;
 }) {
   const isFr = lang === "fr";
-  const url = `https://www.duupflow.com${canonical[lang]}`;
+  const url = `https://www.duupflow.com${canonical[lang] ?? canonical.en}`;
 
   const faqJsonLd = {
     "@context": "https://schema.org", "@type": "FAQPage",
@@ -141,7 +167,7 @@ export default function GuideArticle({
   const articleJsonLd = {
     "@context": "https://schema.org", "@type": "Article",
     headline: copy.h1, description: copy.description,
-    datePublished: publishedAt, dateModified: publishedAt,
+    datePublished: publishedAt, dateModified: updatedAt ?? publishedAt,
     inLanguage: isFr ? "fr-FR" : "en-US",
     image: ogImageFor(lang).url,
     author: { "@type": "Person", name: "Sten" },

@@ -591,3 +591,41 @@ html.duup-hide-floating .duup-floating { display: none !important; }
 /* Bulles du guide masquées pendant une fenêtre « plan requis » / plans
    (attribut posé par PlanGate) : sinon elles passaient au-dessus. */
 html[data-plan-modal] .guide-layer { display: none !important; }
+
+/* ── Pages SEO « spoofer » (SpooferMockup / SpooferVisuals) ──
+   Une boucle de 10 s : la source est scannée, les liens se tracent, puis les
+   copies arrivent une à une avec leurs nouvelles métadonnées. L'état « fini »
+   est l'état de base : sans animation (reduced motion), tout est visible. */
+.sp-loop { animation-duration: 9s; animation-iteration-count: infinite; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); animation-fill-mode: both; }
+@keyframes sp-scan { 0%, 3% { opacity: 0; transform: translateY(-10%); } 6% { opacity: 1; } 20% { opacity: 1; transform: translateY(900%); } 23%, 100% { opacity: 0; transform: translateY(900%); } }
+@keyframes sp-path-0 { 0%, 15% { stroke-dashoffset: 1; } 25%, 100% { stroke-dashoffset: 0; } }
+@keyframes sp-path-1 { 0%, 19% { stroke-dashoffset: 1; } 29%, 100% { stroke-dashoffset: 0; } }
+@keyframes sp-path-2 { 0%, 23% { stroke-dashoffset: 1; } 33%, 100% { stroke-dashoffset: 0; } }
+@keyframes sp-copy-0 { 0%, 22% { opacity: 0; transform: translateX(-24px) scale(0.94); } 30%, 91% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: scale(0.97); } }
+@keyframes sp-copy-1 { 0%, 27% { opacity: 0; transform: translateX(-24px) scale(0.94); } 35%, 91% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: scale(0.97); } }
+@keyframes sp-copy-2 { 0%, 32% { opacity: 0; transform: translateX(-24px) scale(0.94); } 40%, 91% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: scale(0.97); } }
+@keyframes sp-chip-0 { 0%, 31% { opacity: 0; transform: translateY(5px); } 37%, 100% { opacity: 1; transform: none; } }
+@keyframes sp-chip-1 { 0%, 36% { opacity: 0; transform: translateY(5px); } 42%, 100% { opacity: 1; transform: none; } }
+@keyframes sp-chip-2 { 0%, 41% { opacity: 0; transform: translateY(5px); } 47%, 100% { opacity: 1; transform: none; } }
+@keyframes sp-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes sp-bar-full { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+@keyframes sp-row { 0% { opacity: 0; transform: translateX(10px); } 100% { opacity: 1; transform: none; } }
+.sp-scan   { animation-name: sp-scan; }
+.sp-path   { stroke-dasharray: 1; }
+.sp-path-0 { animation-name: sp-path-0; } .sp-path-1 { animation-name: sp-path-1; } .sp-path-2 { animation-name: sp-path-2; }
+.sp-copy-0 { animation-name: sp-copy-0; } .sp-copy-1 { animation-name: sp-copy-1; } .sp-copy-2 { animation-name: sp-copy-2; }
+.sp-chip-0 { animation-name: sp-chip-0; } .sp-chip-1 { animation-name: sp-chip-1; } .sp-chip-2 { animation-name: sp-chip-2; }
+.sp-pulse { animation: sp-pulse 2.4s ease-in-out infinite; }
+.sp-bar   { transform-origin: left; animation: sp-bar-full 1.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sp-row   { animation: sp-row 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sp-lift  { transition: transform .45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow .45s; }
+.sp-lift:hover { transform: translateY(-6px) rotate(0deg) !important; }
+/* Navigateurs qui savent : les barres et lignes se jouent à l'entrée dans l'écran. */
+@supports (animation-timeline: view()) {
+  .sp-bar, .sp-row { animation-timeline: view(); animation-range: entry 10% cover 40%; animation-delay: 0s !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-loop, .sp-pulse, .sp-bar, .sp-row { animation: none !important; }
+  .sp-scan { opacity: 0; }
+  .sp-lift, .sp-lift:hover { transition: none; transform: none; }
+}
