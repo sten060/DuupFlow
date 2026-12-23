@@ -558,7 +558,7 @@ export const EXTRA_DOCS: HelpDoc[] = [
   /* ─────────────── Fast Edit (Pro & Agence) ───────────────
    * Chiffres relevés dans le code le 13/12/2026 :
    *   lib/fast-edit/templates.ts   FAST_EDIT_LIMITS (20 vidéos, 90 s, 2 Go, variantes 1–10)
-   *   api/fast-edit/render         MAX_RENDERS = 100 par lancement, 1 série à la fois
+   *   api/fast-edit/render         MAX_RENDERS = 120 par lancement, 1 série à la fois
    *   lib/fast-edit/template-doc.ts TPL_LIMITS (20 textes, 24 éléments, 4 images), HOOKS (6)
    *   lib/fast-edit/rush.ts        RUSH_DEFAULTS / RUSH_LIMITS (zoom 7–12 %, bornes 1–25 %…)
    *   lib/fast-edit/store / client séries affichées 2 h, copies de duplication 1 h
@@ -669,7 +669,7 @@ export const EXTRA_DOCS: HelpDoc[] = [
             ["Durée d'une vidéo", "90 secondes"],
             ["Poids d'une vidéo", "2 Go (sinon passe-la dans le Compresseur)"],
             ["Variantes par montage", "1 à 10"],
-            ["Vidéos produites par lancement", "100 (montages × variantes)"],
+            ["Vidéos produites par lancement", "120 (montages × variantes)"],
             ["Séries en même temps", "1 (attends la fin pour en lancer une autre)"],
             ["Templates perso", "50"],
           ] },
@@ -771,7 +771,7 @@ export const EXTRA_DOCS: HelpDoc[] = [
             ["Video length", "90 seconds"],
             ["Video size", "2 GB (otherwise run it through the Compressor)"],
             ["Variants per edit", "1 to 10"],
-            ["Videos produced per launch", "100 (edits × variants)"],
+            ["Videos produced per launch", "120 (edits × variants)"],
             ["Series at the same time", "1 (wait for it to finish before launching another)"],
             ["Personal templates", "50"],
           ] },
