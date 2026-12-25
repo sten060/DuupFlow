@@ -343,8 +343,8 @@ export function turnBiller(
   let pendingUsage = emptyUsage();
   const sumUsage = (a: TurnUsage, b: TurnUsage): TurnUsage => ({ input: a.input + b.input, output: a.output + b.output, cacheRead: a.cacheRead + b.cacheRead, cacheWrite: a.cacheWrite + b.cacheWrite, usd: a.usd + b.usd });
 
-  async function write(fromBalance: number) {
-    if (pendingIncluded <= 0 && fromBalance <= 0) return;
+  async function write(fromBalance: number): Promise<number> {
+    if (pendingIncluded <= 0 && fromBalance <= 0) return 0;
     let charged = fromBalance;
     const metadata = { ...meta, model, includedCents: pendingIncluded, costCents: pendingIncluded + fromBalance, usage: { ...pendingUsage, usd: Math.round(pendingUsage.usd * 10000) / 10000 } };
     let r = await recordTransaction({ userId: ownerId, deltaCents: -charged, reason, metadata: { ...metadata, chargedCents: charged } });
@@ -356,6 +356,7 @@ export function turnBiller(
     if (!r.ok) console.error("[ai-editor/chat] facturation échouée :", r.error);
     pendingIncluded = 0;
     pendingUsage = emptyUsage();
+    return r.ok ? charged : 0;
   }
 
   return {
@@ -366,16 +367,18 @@ export function turnBiller(
       const left = Math.max(0, a.includedLeftCents - pendingIncluded);
       return { ...a, includedLeftCents: left, canSend: left > 0 || a.balanceCents >= MIN_BALANCE_CENTS };
     },
-    /** Facture `cents` (coût d'un appel, marge comprise). */
-    async charge(cents: number, u: TurnUsage) {
-      if (cents <= 0) return;
+    /** Facture `cents` (coût d'un appel, marge comprise). Renvoie la part prise
+     *  sur le volume inclus et la part réellement débitée du solde. */
+    async charge(cents: number, u: TurnUsage): Promise<{ included: number; balance: number }> {
+      if (cents <= 0) return { included: 0, balance: 0 };
       const a = await allowanceFor(ownerId, plan);
       const left = Math.max(0, a.includedLeftCents - pendingIncluded);
       const fromIncluded = Math.min(cents, left);
       pendingIncluded += fromIncluded;
       pendingUsage = sumUsage(pendingUsage, u);
       const fromBalance = Math.min(cents - fromIncluded, a.balanceCents);
-      if (fromBalance > 0 || cents - fromIncluded > 0) await write(fromBalance);
+      const balance = fromBalance > 0 || cents - fromIncluded > 0 ? await write(fromBalance) : 0;
+      return { included: fromIncluded, balance };
     },
     /** Fin du tour : écrit la part incluse restée en attente. */
     async flush() { await write(0); },

@@ -162,8 +162,10 @@ const RENDER_DEADLINE_MS = Math.max(60_000, parseInt(process.env.AI_EDITOR_RENDE
 /* Le créneau vit dans le budget CPU COMMUN à la machine (src/lib/cpu-budget.ts),
    partagé avec la duplication : avant, chaque module avait sa file et ignorait
    l'autre → aux heures de pointe les deux saturaient les mêmes cœurs. */
-function acquireRenderSlot(): Promise<void> {
-  return acquireHeavySlot("render");
+/** `signal` : un rendu annulé pendant qu'il ATTEND son tour quitte la file tout
+ *  de suite (sans ça, il attendait qu'un créneau se libère pour s'arrêter). */
+function acquireRenderSlot(signal?: AbortSignal): Promise<void> {
+  return acquireHeavySlot("render", signal);
 }
 function releaseRenderSlot() {
   releaseHeavySlot("render");
@@ -1668,7 +1670,7 @@ export async function renderVariant(
   // Garde de concurrence : attend un créneau libre avant de lancer le moindre
   // ffmpeg lourd. Empêche qu'un pic de rendus (ou un rendu qui déraille) sature
   // le serveur pour tout le monde. Libéré dans le finally.
-  await acquireRenderSlot();
+  await acquireRenderSlot(extra?.signal);
   // Le créneau est obtenu → le travail commence VRAIMENT ici. Tout ce qui
   // précède était de l'attente en file : on le fait savoir à l'appelant.
   try { extra?.onStart?.(); } catch { /* purement informatif */ }

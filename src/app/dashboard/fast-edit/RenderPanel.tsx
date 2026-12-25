@@ -83,6 +83,8 @@ type Batch = {
   tokensCents?: number;
   /** Fin de la série (plus aucun montage en cours) : départ des 2 h d'affichage. */
   finishedAt?: number;
+  /** « Tout arrêter » : montages en file annulés et tokens IA remboursés. */
+  stopped?: { cancelled: number; refundedCents: number };
 };
 type Allowance = { includedLeftCents: number; balanceCents: number; canSend: boolean; unlimited?: boolean };
 
@@ -312,6 +314,35 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
     if (!r?.ok) { setCancelling((l) => l.filter((x) => x !== b.batchId)); setErr(body?.error ?? t("fastEdit.run.cancelErr")); return; }
     patch(b.batchId, (x) => ({ ...x, step: t("fastEdit.run.cancelling") }));
   };
+  /** « Tout arrêter » une série LANCÉE : le serveur annule les montages en file
+   *  (non comptés, tokens IA remboursés au prorata) ; ceux déjà en encodage vont
+   *  au bout et les vidéos prêtes restent. `ask` : false quand la barre du bas a
+   *  déjà demandé confirmation pour toutes les séries. */
+  const [stopping, setStopping] = useState<string[]>([]);
+  const stopBatch = async (b: Batch, ask = true) => {
+    if (ask && !window.confirm(t("fastEdit.run.confirmStop"))) return;
+    setErr(null);
+    setStopping((l) => [...l, b.batchId]);
+    const r = await fetch(`/api/fast-edit/render?batch=${b.batchId}`, { method: "DELETE" }).catch(() => null);
+    const body = r ? await r.json().catch(() => null) : null;
+    setStopping((l) => l.filter((x) => x !== b.batchId));
+    if (!r?.ok) { setErr(body?.error ?? t("fastEdit.run.stopErr")); return; }
+    const cancelled = Number(body?.cancelled) || 0, refundedCents = Number(body?.refundedCents) || 0;
+    patch(b.batchId, (x) => ({ ...x, stopped: { cancelled, refundedCents }, tokensCents: Math.max(0, (x.tokensCents ?? 0) - refundedCents) }));
+    if (refundedCents) void refreshAllowance();
+  };
+  /** Barre du bas : arrête TOUT ce qui tourne (préparations comprises), une seule confirmation. */
+  const stopAll = async () => {
+    if (!window.confirm(t("fastEdit.run.confirmStop"))) return;
+    const live = batches.filter((b) => b.status === "preparing" || (b.status === "launched" && !b.stopped && b.rows.some((r) => r.status === "running")));
+    for (const b of live) {
+      if (b.status === "preparing") {
+        setCancelling((l) => [...l, b.batchId]);
+        await fetch(`/api/fast-edit/render?batch=${b.batchId}`, { method: "DELETE" }).catch(() => null);
+        patch(b.batchId, (x) => ({ ...x, step: t("fastEdit.run.cancelling") }));
+      } else await stopBatch(b, false);
+    }
+  };
   const runningIds = batches.flatMap((b) => b.rows.filter((r) => r.jobId && r.status === "running").map((r) => r.jobId!));
   const watching = preparing.map((b) => b.batchId).join(",") + "|" + runningIds.join(",");
   useEffect(() => {
@@ -419,6 +450,9 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
   }
   const estCents = fastEditTokenEstimateCents(aiCalls, variants);
   const busy = !!sending || preparing.length > 0 || runningIds.length > 0;
+  /** Quelque chose peut encore être arrêté (préparation, ou montages d'une série pas déjà arrêtée). */
+  const canStop = !sending && batches.some((b) => (b.status === "preparing" && !cancelling.includes(b.batchId))
+    || (b.status === "launched" && !b.stopped && b.rows.some((r) => r.status === "running")));
   const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const summary = outputs
     ? `${plural(t, "fastEdit.unit.edit", edits)} × ${plural(t, "fastEdit.unit.variant", variants)} = ${plural(t, "fastEdit.unit.video", outputs)}${outputs < edits * variants ? ` ${t("fastEdit.unit.noText")}` : ""}`
@@ -430,6 +464,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
         {batches.map((b) => {
           const done = b.rows.filter((r) => r.status === "done").length;
           const failed = b.rows.filter((r) => r.status === "failed").length;
+          const cancelledRows = b.rows.filter((r) => r.status === "cancelled").length;
           const total = b.rows.length;
           const running = b.rows.some((r) => r.status === "running");
           const doneIds = b.rows.filter((r) => r.status === "done" && r.variantId);
@@ -449,7 +484,7 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
                     {b.tokensCents ? <>{t("fastEdit.tokens.used", { tokens: formatTokens(b.tokensCents) })} · </> : null}
                     {b.status === "preparing" ? b.step
                       : b.status === "cancelled" ? t("fastEdit.run.cancelled")
-                      : b.status === "launched" ? <>{plural(t, "fastEdit.run.progress", total, { done })}{failed ? ` · ${t("fastEdit.run.failedN", { n: failed })}` : ""}</>
+                      : b.status === "launched" ? <>{plural(t, "fastEdit.run.progress", total, { done })}{failed ? ` · ${t("fastEdit.run.failedN", { n: failed })}` : ""}{cancelledRows ? ` · ${t("fastEdit.run.cancelledN", { n: cancelledRows })}` : ""}</>
                       : <span className="text-danger">{b.error}</span>}
                   </p>
                 </div>
@@ -458,6 +493,11 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
                   {b.status === "launched" && !running && doneIds.length > 0 && !b.dup && (
                     <Button variant="secondary" onClick={() => duplicate(b)} disabled={dupSending !== null}>
                       {dupSending === b.batchId ? t("fastEdit.dup.runningShort") : plural(t, "fastEdit.dup.cta", doneIds.length)}
+                    </Button>
+                  )}
+                  {b.status === "launched" && running && (
+                    <Button variant="danger" onClick={() => void stopBatch(b)} disabled={!!b.stopped || stopping.includes(b.batchId)}>
+                      {b.stopped || stopping.includes(b.batchId) ? t("fastEdit.run.stopping") : t("fastEdit.run.stopAll")}
                     </Button>
                   )}
                   {b.status === "preparing" && (
@@ -471,6 +511,12 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
                 </div>
               </div>
 
+              {b.stopped && (
+                <p className="mb-4 rounded-control bg-subtle px-3 py-2 text-xs text-ink-muted">
+                  {running ? t("fastEdit.run.stopFinishing") : plural(t, "fastEdit.run.stopped", b.stopped.cancelled)}
+                  {b.stopped.refundedCents > 0 && <> · {t("fastEdit.run.refunded", { tokens: formatTokens(b.stopped.refundedCents) })}</>}
+                </p>
+              )}
               {b.status === "preparing" && (
                 <div className="h-2 overflow-hidden rounded-pill bg-subtle"><div className="h-full w-1/3 animate-pulse rounded-pill bg-primary" /></div>
               )}
@@ -535,6 +581,8 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
                         )}
                         {r.status === "done" && r.variantId ? (
                           <video src={url(r)} controls playsInline preload="metadata" className="h-full w-full object-cover" />
+                        ) : r.status === "cancelled" ? (
+                          <p className="px-3 text-center text-xs text-white/80">{t("fastEdit.run.rowCancelled")}</p>
                         ) : r.status === "failed" ? (
                           <p className="px-3 text-center text-xs text-white/80">{r.error || t("fastEdit.run.failed")}</p>
                         ) : (
@@ -610,9 +658,16 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
               </p>
             )}
           </div>
-          <Button onClick={launch} disabled={!edits || !!blocked || busy}>
-            {sending ?? (busy ? t("fastEdit.run.rendering") : t("fastEdit.launch"))}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {canStop && (
+              <Button variant="danger" onClick={() => void stopAll()} disabled={stopping.length > 0}>
+                {stopping.length > 0 ? t("fastEdit.run.stopping") : t("fastEdit.run.stopAll")}
+              </Button>
+            )}
+            <Button onClick={launch} disabled={!edits || !!blocked || busy}>
+              {sending ?? (busy ? t("fastEdit.run.rendering") : t("fastEdit.launch"))}
+            </Button>
+          </div>
         </Card>
       </div>
     </>

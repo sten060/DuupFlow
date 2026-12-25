@@ -39,7 +39,7 @@ export function aiDupBilling(ownerId: string, plan: string | null, meta: Record<
     totalCents += due;
     const u = pending;
     pending = emptyUsage();
-    queue = queue.then(() => biller.charge(due, u)).catch((e) => console.error("[ai-dup/billing] débit échoué :", e));
+    queue = queue.then(async () => { await biller.charge(due, u); }).catch((e) => console.error("[ai-dup/billing] débit échoué :", e));
   };
   return {
     onUsage,

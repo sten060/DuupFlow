@@ -6,8 +6,12 @@
 //   → { batchId, renders }  TOUT DE SUITE (préparation en tâche de fond)
 // GET  /api/fast-edit/render?batch=<batchId> → { status, step, projectId, jobs, notes, error }
 // GET  /api/fast-edit/render?ids=<jobId,…>    → état de chaque montage
-// DELETE /api/fast-edit/render?batch=<batchId> → annule une série EN PRÉPARATION
-//   (s'arrête à la prochaine étape ; quota rendu, aucune vidéo comptée)
+// DELETE /api/fast-edit/render?batch=<batchId> → arrête une série :
+//   • EN PRÉPARATION : s'arrête à la prochaine étape (quota rendu, rien compté) ;
+//   • LANCÉE (« Tout arrêter ») : les montages EN FILE sont annulés, ceux EN COURS
+//     vont au bout, les vidéos déjà livrées restent. Quota : seules les vidéos
+//     livrées comptent (settleWhenDone). Tokens IA : la part des vidéos annulées
+//     est remboursée au prorata (refundStopped).
 //
 // MONTAGE EN SÉRIE : chaque case cochée (vidéo × template) = un rendu par le
 // MOTEUR de l'Éditeur IA (render.ts), le même que l'éditeur manuel et les
@@ -32,7 +36,7 @@ import path from "path";
 import { fastEditGate } from "@/lib/fast-edit/access";
 import { createProject, addMaterial, removeMaterial } from "@/lib/ai-editor/store";
 import { editorScopeForUser } from "@/lib/ai-editor/scope";
-import { startRenderJob, getRenderJob, isQueued, queuePosition, runningJobsFor, waitForJob, type RenderJob } from "@/lib/ai-editor/render-jobs";
+import { startRenderJob, getRenderJob, cancelRenderJob, isQueued, queuePosition, runningJobsFor, waitForJob, type RenderJob } from "@/lib/ai-editor/render-jobs";
 import { resolveUpload } from "@/lib/fast-edit/uploads";
 import { fastEditPlanError } from "@/lib/fast-edit/quota";
 import { reserveUsage, logUsageEvent, logAiEditorRender } from "@/lib/usage";
@@ -49,6 +53,7 @@ import { applySheet, styledElements, MAX_VARIANTS } from "@/lib/fast-edit/varian
 import { resolveSheets, type ResolvedSheets } from "@/lib/fast-edit/variant-store";
 import { sampleFrames, ensureLegible, type Frames } from "@/lib/fast-edit/legibility";
 import { readJsonCapped, RENDER_BODY_MAX } from "@/lib/fast-edit/body";
+import { recordTransaction } from "@/lib/tokens-server";
 import { VARIANTS_MODEL } from "@/lib/fast-edit/variants-ai";
 import { grabFrameJpeg } from "@/lib/fast-edit/art-director";
 import { randomRush, sanitizeRushOptions, type RushOptions } from "@/lib/fast-edit/rush";
@@ -142,8 +147,15 @@ type Batch = {
   step: string; projectId: string | null;
   jobs: { jobId: string | null; job: number; variant: number; error?: string }[];
   notes: string[]; error: string | null;
-  /** Tokens IA débités pour les variantes (en centimes, comme le solde). */
+  /** Tokens IA débités pour les variantes (en centimes, comme le solde),
+   *  remboursements déduits. */
   tokensCents: number;
+  /** Répartition du débit (volume inclus / solde payé), pour rembourser au prorata. */
+  chargedIncluded: number; chargedBalance: number;
+  /** Payeur des tokens (le propriétaire en mode équipe) et nombre de rendus lancés. */
+  payerId: string; renders: number;
+  /** « Tout arrêter » déjà demandé (un seul remboursement par série). */
+  stopped?: boolean;
 };
 const G = globalThis as unknown as { __feBatches?: Map<string, Batch>; __feLaunching?: Set<string> };
 const BATCHES = (G.__feBatches ??= new Map<string, Batch>());
@@ -265,6 +277,7 @@ async function launchBatch(req: NextRequest, userId: string, storeKey: string): 
   const batch: Batch = {
     id: crypto.randomBytes(12).toString("hex"), storeKey, createdAt: Date.now(),
     status: "preparing", step: "Préparation des vidéos…", projectId: null, jobs: [], notes: [], error: null, tokensCents: 0,
+    chargedIncluded: 0, chargedBalance: 0, payerId, renders: 0,
   };
   BATCHES.set(batch.id, batch);
   void prepareAndLaunch({ batch, userId: user.id, storeKey, jobs, docs, files, names, nVariants, variantsOf, varyCaption, variantAi, varyRush, rushOpts, ledger, payerId, plan, sounds, aiMaskVideos });
@@ -416,7 +429,8 @@ async function prepareAndLaunch(o: {
             if (due > 0) {
               batch.tokensCents += due;
               const u = pending; pending = emptyUsage();
-              await biller.charge(due, u).catch((e) => console.error("[fast-edit/render] débit tokens", e));
+              const got = await biller.charge(due, u).catch((e) => { console.error("[fast-edit/render] débit tokens", e); return null; });
+              if (got) { batch.chargedIncluded += got.included; batch.chargedBalance += got.balance; }
             }
           }
           if (r.error === "tokens épuisés") noTokens = true;
@@ -485,6 +499,7 @@ async function prepareAndLaunch(o: {
 
     batch.projectId = project.id;
     batch.jobs = out;
+    batch.renders = out.length;
     batch.notes = [...new Set(notes)];
     batch.status = "launched";
     batch.step = "";
@@ -544,10 +559,45 @@ export async function DELETE(req: NextRequest) {
   const { storeKey } = await editorScopeForUser(g.user!.id, req);
   const b = BATCHES.get(req.nextUrl.searchParams.get("batch") ?? "");
   if (!b || b.storeKey !== storeKey) return NextResponse.json({ error: await feT("Série introuvable.") }, { status: 404 });
-  if (b.status !== "preparing") return NextResponse.json({ status: b.status }); // déjà lancée / finie : rien à annuler ici
-  b.cancel = true;
-  b.step = "Annulation…";
-  return NextResponse.json({ status: "cancelling" });
+  if (b.status === "preparing") {
+    b.cancel = true;
+    b.step = "Annulation…";
+    return NextResponse.json({ status: "cancelling" });
+  }
+  if (b.status !== "launched") return NextResponse.json({ status: b.status }); // échouée / annulée : rien à arrêter
+  if (b.stopped) return NextResponse.json({ status: "stopped", cancelled: 0, running: 0, refundedCents: 0 });
+  // « Tout arrêter » : on vide la file, les montages déjà en encodage vont au bout.
+  let cancelled = 0, running = 0;
+  for (const { jobId } of b.jobs) {
+    const j = jobId ? getRenderJob(jobId) : null;
+    if (!j || j.userId !== storeKey || j.status !== "running") continue;
+    if (isQueued(j)) { if (cancelRenderJob(j) === "cancelled") cancelled++; }
+    else running++;
+  }
+  b.stopped = true;
+  const refundedCents = await refundStopped(b, cancelled);
+  return NextResponse.json({ status: "stopped", cancelled, running, refundedCents });
+}
+
+/** Rembourse les tokens IA des vidéos annulées, au prorata des rendus lancés :
+ *  les variantes sont écrites une fois pour toute la série, donc chaque vidéo en
+ *  porte une part égale. Les vidéos livrées (ou en cours) restent facturées.
+ *  Même découpage que le débit : la part prise sur le volume inclus est rendue
+ *  au volume (includedCents négatif), la part payée revient sur le solde. */
+async function refundStopped(b: Batch, cancelled: number): Promise<number> {
+  if (cancelled <= 0 || b.renders <= 0 || b.tokensCents <= 0) return 0;
+  const ratio = Math.min(1, cancelled / b.renders);
+  const inc = Math.floor(b.chargedIncluded * ratio);
+  const bal = Math.floor(b.chargedBalance * ratio);
+  if (inc + bal <= 0) return 0;
+  const r = await recordTransaction({
+    userId: b.payerId, deltaCents: bal, reason: "fast_edit",
+    metadata: { feature: "fast_edit", batch: b.id, refund: true, cancelledVideos: cancelled, renders: b.renders, includedCents: -inc, chargedCents: -bal, costCents: -(inc + bal) },
+  }).catch((e) => ({ ok: false as const, error: String(e), balanceCents: 0 }));
+  if (!r.ok) { console.error("[fast-edit/render] remboursement tokens", r.error); return 0; }
+  b.tokensCents = Math.max(0, b.tokensCents - inc - bal);
+  b.chargedIncluded -= inc; b.chargedBalance -= bal;
+  return inc + bal;
 }
 
 export async function GET(req: NextRequest) {
@@ -574,7 +624,7 @@ export async function GET(req: NextRequest) {
       const j = getRenderJob(id);
       if (!j || j.userId !== storeKey) return { id, status: "unknown" };
       return {
-        id, status: j.status, queued: isQueued(j), position: queuePosition(j),
+        id, status: j.cancelled && j.status === "failed" ? "cancelled" : j.status, queued: isQueued(j), position: queuePosition(j),
         variantId: j.result?.variant.id ?? null, durationSec: j.result?.durationSec ?? null,
         poster: j.result?.variant.poster ?? null, error: j.error,
       };

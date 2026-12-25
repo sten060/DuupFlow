@@ -90,7 +90,8 @@ export function startRenderJob(
       else { job.status = "done"; job.result = res; }
     } catch (e) {
       job.status = "failed";
-      job.error = `Rendu échoué : ${(e as Error)?.message?.slice(0, 200) ?? "erreur interne"}`;
+      job.error = job.cancelled ? "Rendu annulé à ta demande — rien n'est facturé."
+        : `Rendu échoué : ${(e as Error)?.message?.slice(0, 200) ?? "erreur interne"}`;
     } finally {
       job.finishedAt = Date.now();
       if (job.status === "done" && opts?.onDone) { try { await opts.onDone(job); } catch { /* best-effort */ } }
