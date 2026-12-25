@@ -81,18 +81,36 @@ type Batch = {
   rows: Row[]; dup: Dup | null;
   /** Tokens IA débités pour les variantes de cette série (centimes). */
   tokensCents?: number;
+  /** Fin de la série (plus aucun montage en cours) : départ des 2 h d'affichage. */
+  finishedAt?: number;
 };
 type Allowance = { includedLeftCents: number; balanceCents: number; canSend: boolean; unlimited?: boolean };
 
 const BATCHES_KEY = "duup.fastEdit.batches.v1";
-const BATCH_TTL_MS = 2 * 3600_000; // 2 h à l'écran (le serveur garde les vidéos 6 h)
+/** 2 h à l'écran comptées depuis la FIN de la série (dernière vidéo sortie) —
+ *  même durée que le serveur (FAST_EDIT_KEEP_MS, lib/ai-editor/store.ts). */
+const BATCH_TTL_MS = 2 * 3600_000;
+/** Garde-fou : une série qui ne se termine jamais (onglet fermé, serveur
+ *  redémarré…) ne reste pas indéfiniment. */
+const UNFINISHED_MAX_MS = 24 * 3600_000;
+/** Série finie = lancée (ou échouée) et plus aucun montage en cours. */
+function isFinished(b: Batch): boolean {
+  return b.status !== "preparing" && !b.rows.some((r) => r.status === "running");
+}
+function isAlive(b: Batch, now = Date.now()): boolean {
+  return b.finishedAt ? now - b.finishedAt < BATCH_TTL_MS : now - b.createdAt < UNFINISHED_MAX_MS;
+}
 /** Les copies de duplication sont effacées du serveur 1 h après leur création. */
 const DUP_TTL_MS = 3600_000;
 const MAX_KEPT = 6;
 function readBatches(): Batch[] {
   try {
     const l = JSON.parse(localStorage.getItem(scopedKey(BATCHES_KEY)) ?? "[]") as Batch[];
-    return Array.isArray(l) ? l.filter((b) => b?.batchId && Date.now() - b.createdAt < BATCH_TTL_MS) : [];
+    if (!Array.isArray(l)) return [];
+    // Séries enregistrées avant finishedAt : on part de leur lancement (prudent).
+    return l.filter((b) => b?.batchId)
+      .map((b) => (!b.finishedAt && isFinished(b) ? { ...b, finishedAt: b.createdAt } : b))
+      .filter((b) => isAlive(b));
   } catch { return []; }
 }
 
@@ -175,12 +193,12 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
 
   // Séries gardées : relues au chargement, réécrites à chaque changement.
   useEffect(() => { setBatches(readBatches()); setLoaded(true); }, []);
-  // Page restée ouverte : les séries de plus de 2 h disparaissent d'elles-mêmes.
+  // Page restée ouverte : les séries finies depuis plus de 2 h disparaissent d'elles-mêmes.
   const [, setNow] = useState(0);
   useEffect(() => {
     const id = window.setInterval(() => {
       setNow(Date.now());
-      setBatches((l) => (l.some((b) => Date.now() - b.createdAt >= BATCH_TTL_MS) ? l.filter((b) => Date.now() - b.createdAt < BATCH_TTL_MS) : l));
+      setBatches((l) => (l.some((b) => !isAlive(b)) ? l.filter((b) => isAlive(b)) : l));
     }, 60_000);
     return () => window.clearInterval(id);
   }, []);
@@ -188,6 +206,12 @@ export function RenderPanel({ edits, outputs, variants, varyCaption, variantAi, 
     if (!loaded) return;
     try { localStorage.setItem(scopedKey(BATCHES_KEY), JSON.stringify(batches.slice(0, MAX_KEPT))); } catch { /* plein : tant pis */ }
   }, [batches, loaded]);
+  // Dernière vidéo sortie → les 2 h d'affichage commencent maintenant.
+  useEffect(() => {
+    if (batches.some((b) => !b.finishedAt && isFinished(b))) {
+      setBatches((l) => l.map((b) => (!b.finishedAt && isFinished(b) ? { ...b, finishedAt: Date.now() } : b)));
+    }
+  }, [batches]);
   const patch = (id: string, f: (b: Batch) => Batch) => setBatches((l) => l.map((b) => (b.batchId === id ? f(b) : b)));
 
   const launch = async () => {

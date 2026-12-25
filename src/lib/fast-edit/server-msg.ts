@@ -47,7 +47,7 @@ const EN: Record<string, string> = {
   "Préparation du son…": "Preparing the sound…",
   "Aucune vidéo à télécharger.": "No video to download.",
   "Une conversion est déjà en cours : attends qu'elle se termine.": "A conversion is already running: wait for it to finish.",
-  "Une vidéo a expiré (gardée 1 h) : relance la série.": "A video has expired (kept 1 h): launch the series again.",
+  "Une vidéo a expiré (gardée 2 h après la fin de la série) : relance la série.": "A video has expired (kept 2 h after the series finished): launch the series again.",
   "La conversion a échoué : réessaie.": "The conversion failed: try again.",
   "Copie du son impossible.": "Couldn't copy the sound.",
   "Le son ajouté est introuvable sur le serveur : il va être renvoyé.": "The added sound is missing on the server: it will be sent again.",

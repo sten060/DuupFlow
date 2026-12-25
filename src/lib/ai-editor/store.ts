@@ -341,12 +341,14 @@ export async function cleanupOldVariants(maxAgeMs: number): Promise<number> {
       // Skip bon marché hors verrou (évite de verrouiller les projets sans variante).
       const quick = await getProject(ue.name, pe.name);
       if (!quick || !quick.variants.length) continue;
+      // Fast Edit : rétention propre (2 h APRÈS la fin de la série) → cleanupFastEditProjects.
+      if (quick.origin === "fastedit") continue;
       // Mutation SOUS VERROU (comme toutes les écritures) avec RE-LECTURE de l'état
       // frais → ne clobbere pas un addMaterial/addVariant concurrent. touch:false →
       // ne fait pas basculer getLatestProject sur ce vieux projet.
       removed += await withLock(ue.name, pe.name, async () => {
         const p = await getProject(ue.name, pe.name);
-        if (!p || !p.variants.length) return 0;
+        if (!p || !p.variants.length || p.origin === "fastedit") return 0;
         const keep: ProjectVariant[] = [];
         let cnt = 0;
         for (const v of p.variants) {
@@ -363,14 +365,20 @@ export async function cleanupOldVariants(maxAgeMs: number): Promise<number> {
   return removed;
 }
 
+/** Rétention Fast Edit : 2 h comptées à partir de la FIN de la série (dernière
+ *  vidéo rendue), pas de son lancement. La page affiche la série aussi longtemps
+ *  (FAST_EDIT_KEEP_MS côté RenderPanel). */
+export const FAST_EDIT_KEEP_MS = 2 * 3600_000;
+
 /** Ménage Fast Edit : chaque lot de montages vit dans un projet CACHÉ (origin
- *  "fastedit") qui garde les rushes copiés. Sans ce ménage ils restaient pour
- *  toujours (les montages rendus, eux, expirent comme les autres variantes).
- *  Un lot est supprimé EN ENTIER (rushes + montages + project.json) quand il
- *  n'a plus bougé depuis `maxAgeMs` (plancher 6 h) ET qu'aucun montage n'y
- *  tourne encore. Ne touche jamais aux projets de l'Éditeur IA ni de l'IA auto. */
+ *  "fastedit") qui garde les rushes copiés et les montages rendus (exclus de
+ *  cleanupOldVariants). Un lot est supprimé EN ENTIER (rushes + montages +
+ *  project.json) quand AUCUN montage n'y tourne plus ET que sa dernière vidéo
+ *  est sortie depuis plus de `keepMs`. Ne touche jamais aux projets de
+ *  l'Éditeur IA ni de l'IA auto. */
 export async function cleanupFastEditProjects(maxAgeMs: number, isBusy: (userId: string, projectId: string) => boolean): Promise<number> {
-  const keepMs = Math.max(maxAgeMs, 6 * 3600_000);
+  // Plancher : le cron peut passer 1 h, jamais moins que la promesse affichée.
+  const keepMs = Math.max(maxAgeMs, FAST_EDIT_KEEP_MS);
   const now = Date.now();
   let removed = 0;
   let userDirs: import("fs").Dirent[];
@@ -385,8 +393,12 @@ export async function cleanupFastEditProjects(maxAgeMs: number, isBusy: (userId:
         let p: Project;
         try { p = JSON.parse(await fs.readFile(projectFile(ue.name, pe.name), "utf8")) as Project; } catch { return 0; }
         if (p.origin !== "fastedit") return 0;
-        if (now - (p.updatedAt || p.createdAt || now) <= keepMs) return 0;
+        // Tant qu'un montage tourne ou attend son tour, la série n'est pas finie.
         if (isBusy(ue.name, pe.name)) return 0;
+        // Fin de série = la dernière vidéo rendue (à défaut, la dernière écriture).
+        const lastVideo = (p.variants ?? []).reduce((m, v) => Math.max(m, v.createdAt || 0), 0);
+        const finishedAt = lastVideo || p.updatedAt || p.createdAt || now;
+        if (now - finishedAt <= keepMs) return 0;
         await fs.rm(projectDir(ue.name, pe.name), { recursive: true, force: true }).catch(() => {});
         return 1;
       });

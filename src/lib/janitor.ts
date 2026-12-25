@@ -41,7 +41,7 @@ export async function diskUsage(): Promise<DiskInfo[]> {
     !!d && arr.findIndex((x) => x && x.totalGb === d.totalGb && x.freeGb === d.freeGb) === i);
 }
 
-/** Lots Fast Edit terminés depuis plus de 6 h (rushes compris). */
+/** Lots Fast Edit finis depuis plus de 2 h (rushes et montages compris). */
 export async function cleanFastEdit(maxAgeMs: number): Promise<number> {
   const { cleanupFastEditProjects } = await import("@/lib/ai-editor/store");
   const { projectHasLiveJob } = await import("@/lib/ai-editor/render-jobs");
@@ -56,7 +56,8 @@ export async function runJanitor(): Promise<number> {
     const { cleanupOldVariants } = await import("@/lib/ai-editor/store");
     const files = await cleanupOldFiles(3600_000).catch(() => 0);
     const variants = await cleanupOldVariants(3600_000).catch(() => 0);
-    const fastEdit = await cleanFastEdit(3600_000);
+    const { FAST_EDIT_KEEP_MS } = await import("@/lib/ai-editor/store");
+    const fastEdit = await cleanFastEdit(FAST_EDIT_KEEP_MS);
     S.lastRunAt = Date.now();
     S.lastDeleted = files + variants + fastEdit;
     const disks = (await diskUsage()).map((d) => `${d.path} ${d.freeGb}/${d.totalGb} Go libres (${d.freePct} %)`).join(" · ");

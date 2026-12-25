@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
         const dest = path.join(dir, qualityStoredName(v.storedName, quality));
         const ready = quality === 1080 || await fs.stat(dest).then((st) => st.size > 0, () => false);
         if (!ready) {
-          if (!(await fs.stat(src).then(() => true, () => false))) throw new Error("Une vidéo a expiré (gardée 1 h) : relance la série.");
+          if (!(await fs.stat(src).then(() => true, () => false))) throw new Error("Une vidéo a expiré (gardée 2 h après la fin de la série) : relance la série.");
           const err = await exportVideoAt(src, dest, quality);
           if (err) { console.error("[fast-edit/export]", err); throw new Error("La conversion a échoué : réessaie."); }
         }
