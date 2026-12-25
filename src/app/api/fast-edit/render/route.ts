@@ -61,7 +61,7 @@ export const maxDuration = 300;
 
 const MAX_JOBS = 60;
 /** Rendus max par lancement (montages × variantes). */
-const MAX_RENDERS = 120;
+const MAX_RENDERS = FAST_EDIT_LIMITS.rendersPerLaunch;
 
 async function gate() {
   const g = await fastEditGate();

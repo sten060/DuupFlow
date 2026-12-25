@@ -57,7 +57,9 @@ export const FAST_EDIT_TEMPLATES: BaseStyle[] = [
 /** Bornes du module. */
 /** uploadBytes : ~5 min de 4K iPhone (partagé navigateur + serveur).
  *  maxSec : durée max d'un rush = VARIANT_MAX_SEC du moteur (render.ts) — décision Sten 12/12 : on garde 90 s. */
-export const FAST_EDIT_LIMITS = { videos: 20, variants: { min: 1, max: 10 }, uploadBytes: 2 * 1024 ** 3, maxSec: 90 } as const;
+/** rendersPerLaunch : vidéos max par lancement (montages × variantes). C'est AUSSI
+ *  le plafond du téléchargement (conversion 720p/4K, suivi) : un seul chiffre. */
+export const FAST_EDIT_LIMITS = { videos: 20, rendersPerLaunch: 120, variants: { min: 1, max: 10 }, uploadBytes: 2 * 1024 ** 3, maxSec: 90 } as const;
 
 /* ── Tokens IA des variantes (estimation affichée avant lancement) ─────────────
  * Seule la reformulation des captions (« Varier la caption ») appelle Claude

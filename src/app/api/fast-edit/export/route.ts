@@ -14,10 +14,12 @@ import { getProject, projectPaths } from "@/lib/ai-editor/store";
 import { exportVideoAt } from "@/lib/ai-editor/render";
 import { parseQuality, qualityStoredName } from "@/lib/fast-edit/export-quality";
 import { feT, feLang, feMsg } from "@/lib/fast-edit/server-msg";
+import { FAST_EDIT_LIMITS } from "@/lib/fast-edit/templates";
 
 export const dynamic = "force-dynamic";
 
-const MAX_IDS = 100;
+/** Tout un lancement doit pouvoir se télécharger d'un coup (même plafond). */
+const MAX_IDS = FAST_EDIT_LIMITS.rendersPerLaunch;
 type Job = { id: string; storeKey: string; status: "running" | "done" | "failed"; done: number; total: number; error: string | null; at: number };
 const G = globalThis as unknown as { __feExports?: Map<string, Job> };
 const JOBS = (G.__feExports ??= new Map<string, Job>());
