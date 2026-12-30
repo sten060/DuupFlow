@@ -24,6 +24,7 @@ export default function ClientActions({ userId, email, plan, paysViaStripe, isGu
   const [type, setType] = useState<"videos" | "images" | "ai_signatures">("videos");
   const [amount, setAmount] = useState("");
   const [giftTo, setGiftTo] = useState("pro");
+  const [giftDays, setGiftDays] = useState("0");
   const [reason, setReason] = useState("");
 
   const planLocked = paysViaStripe || isGuest;
@@ -40,7 +41,7 @@ export default function ClientActions({ userId, email, plan, paysViaStripe, isGu
       if (open === "refund") r = await refundQuota(userId, type, Number(amount), reason);
       else if (open === "reset") r = await resetCounters(userId, reason);
       else if (open === "tokens") r = await giftTokens(userId, Number(amount), reason);
-      else if (open === "plan") r = await giftPlan(userId, giftTo, reason);
+      else if (open === "plan") r = await giftPlan(userId, giftTo, reason, Number(giftDays));
       else r = await removeGiftedPlan(userId, reason);
       setResult(r);
       if (r.ok) { router.refresh(); setTimeout(() => setOpen(null), 1400); }
@@ -111,7 +112,17 @@ export default function ClientActions({ userId, email, plan, paysViaStripe, isGu
                   <Select value={giftTo} onChange={(e) => setGiftTo(e.target.value)}>
                     {PLANS.map((p) => <option key={p.k} value={p.k}>{p.label}</option>)}
                   </Select>
-                  <span className="mt-1.5 block text-xs text-ink-muted">Actif tout de suite, sans durée limite, jusqu&apos;à ce que tu le retires.</span>
+                  <span className="mb-1.5 mt-4 block text-sm font-medium text-ink-muted">Durée</span>
+                  <Select value={giftDays} onChange={(e) => setGiftDays(e.target.value)}>
+                    <option value="0">Sans limite</option>
+                    <option value="7">7 jours (essai)</option>
+                    <option value="15">15 jours (essai)</option>
+                    <option value="30">30 jours (essai)</option>
+                  </Select>
+                  <span className="mt-1.5 block text-xs text-ink-muted">
+                    {giftDays === "0" ? <>Actif tout de suite, sans durée limite, jusqu&apos;à ce que tu le retires.</>
+                      : <>Actif tout de suite. À la fin des {giftDays} jours, le client repasse en gratuit tout seul.</>}
+                  </span>
                 </label>
               )}
               {open === "reset" && <p className="text-sm leading-relaxed text-ink-muted">Vidéos, images et masquage IA repartent à 0 pour ce mois-ci. La date de renouvellement ne bouge pas.</p>}

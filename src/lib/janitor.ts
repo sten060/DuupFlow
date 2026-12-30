@@ -77,5 +77,10 @@ export function startJanitor() {
   S.started = true;
   setTimeout(() => { runJanitor().catch(() => {}); }, FIRST_RUN_MS).unref();
   setInterval(() => { runJanitor().catch(() => {}); }, EVERY_MS).unref();
+  // Plans offerts à durée limitée : vérifiés toutes les heures (au plus 1 h de
+  // retard sur la date affichée), indépendamment du ménage des fichiers.
+  const gifts = () => { void import("@/lib/gift-expiry").then((m) => m.expireGiftedPlans()).catch(() => {}); };
+  setTimeout(gifts, 2 * 60_000).unref();
+  setInterval(gifts, 3600_000).unref();
   console.log("[janitor] ménage automatique actif (toutes les 6 h)");
 }
